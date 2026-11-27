@@ -1,0 +1,698 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Dungeon Crawler Demo</title>
+<style>
+  :root{
+    --bg:#0c0f0a; --panel:#171c12; --panel2:#1f2718; --line:#3a472c;
+    --ink:#e8e4cf; --dim:#a8ad8f; --gold:#e9c46a; --red:#e4572e; --green:#7fb069;
+    --moss:#5a7247; --stone:#4a4f45;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:Georgia,"Times New Roman",serif;
+    display:flex; flex-direction:column; height:100dvh; overflow:hidden;
+    user-select:none; -webkit-user-select:none;
+  }
+  /* ---------- HUD ---------- */
+  #hud{
+    display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center;
+    padding:8px 12px; background:var(--panel); border-bottom:2px solid var(--line);
+    font-size:15px; line-height:1.2; z-index:3;
+  }
+  #hud .stat{display:flex; align-items:center; gap:6px; white-space:nowrap;}
+  #hud .lbl{color:var(--dim); font-size:11px; letter-spacing:.08em; text-transform:uppercase;}
+  #hud b{font-weight:700;}
+  .hpwrap{display:flex; align-items:center; gap:6px;}
+  .hpbar{width:110px; height:12px; background:#2a140f; border:1px solid #000; border-radius:3px; overflow:hidden;}
+  .hpfill{height:100%; background:linear-gradient(180deg,#e76f51,#c1440e); transition:width .25s;}
+  #drinkBtn{
+    font-family:inherit; font-size:14px; cursor:pointer; min-height:38px; min-width:44px;
+    background:var(--panel2); color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:4px 10px;
+  }
+  #drinkBtn:active{background:var(--moss);}
+  /* ---------- Board ---------- */
+  #stage{flex:1; position:relative; min-height:0; background:#060705;}
+  canvas{position:absolute; inset:0; width:100%; height:100%; display:block;}
+  /* ---------- Log ---------- */
+  #log{
+    height:92px; overflow-y:auto; padding:6px 12px; background:var(--panel);
+    border-top:2px solid var(--line); font-size:14px; line-height:1.35; z-index:3;
+  }
+  #log div{white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  #log div:first-child{color:var(--ink);}
+  #log div{color:var(--dim);}
+  /* ---------- Touch controls ---------- */
+  #touch{
+    display:none; gap:8px; justify-content:center; align-items:center;
+    padding:8px; background:var(--panel); border-top:1px solid var(--line); z-index:3;
+  }
+  #touch button{
+    width:52px; height:52px; font-size:20px; cursor:pointer; font-family:inherit;
+    background:var(--panel2); color:var(--ink); border:1px solid var(--line); border-radius:8px;
+  }
+  #touch button:active{background:var(--moss);}
+  @media (pointer:coarse){ #touch{display:flex;} #log{height:80px; font-size:13px;} #hud{font-size:13px; padding:6px 10px;} .hpbar{width:76px;} }
+  /* ---------- Overlays ---------- */
+  .overlay{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    background:rgba(5,7,4,.82); z-index:5; padding:16px;
+  }
+  .card{
+    max-width:520px; width:100%; background:var(--panel); border:2px solid var(--line);
+    border-radius:10px; padding:26px 28px; text-align:center;
+    box-shadow:0 10px 40px rgba(0,0,0,.6);
+  }
+  .card h1{margin:0 0 6px; font-size:30px; letter-spacing:.02em; color:var(--gold);}
+  .card h2{margin:0 0 10px; font-size:15px; font-weight:400; color:var(--dim); font-style:italic;}
+  .card p{margin:10px 0; font-size:15px; line-height:1.5;}
+  .card .controls{
+    margin:14px auto 4px; text-align:left; display:inline-block; font-size:14px; line-height:1.7; color:var(--dim);
+  }
+  .card .controls b{color:var(--ink);}
+  .bigbtn{
+    margin-top:16px; font-family:inherit; font-size:17px; cursor:pointer; min-height:48px;
+    padding:10px 26px; background:#6d4c1f; color:#ffe9b0; border:1px solid var(--gold); border-radius:8px;
+  }
+  .bigbtn:hover{background:#84601f;}
+  .summary{display:flex; gap:10px; justify-content:center; margin:16px 0 4px; flex-wrap:wrap;}
+  .summary div{background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:10px 16px; min-width:96px;}
+  .summary .n{font-size:24px; font-weight:700; color:var(--gold);}
+  .summary .t{font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--dim);}
+  .hidden{display:none !important;}
+</style>
+</head>
+<body>
+
+<div id="hud">
+  <span class="stat hpwrap"><span class="lbl">HP</span>
+    <span class="hpbar"><span class="hpfill" id="hpfill" style="display:block;width:100%"></span></span>
+    <b id="hpnum">32/32</b>
+  </span>
+  <span class="stat"><span class="lbl">Floor</span><b id="floorNum">1</b></span>
+  <span class="stat"><span class="lbl">Gold</span><b id="goldNum" style="color:var(--gold)">0</b></span>
+  <span class="stat"><span class="lbl">Kills</span><b id="killNum">0</b></span>
+  <span class="stat"><span class="lbl">Weapon</span><b id="weapName">Rusty Sword</b> <span class="lbl">ATK</span><b id="atkNum">4</b></span>
+  <span class="stat"><span class="lbl">Potions</span><b id="potNum">1</b>
+    <button id="drinkBtn" title="Drink a potion (Q)">🧪 Drink</button>
+  </span>
+</div>
+
+<div id="stage">
+  <canvas id="game"></canvas>
+
+  <div class="overlay" id="startScreen">
+    <div class="card">
+      <h1>⚔️ The Mossy Crypt</h1>
+      <h2>A torch-lit roguelike — five floors down, one way out</h2>
+      <p>You are a knight with a torch and a rusty sword. Descend through five floors of mossy stone crypts, slay skeletons, bats and slimes, and on <b>Floor 5</b> defeat the <b style="color:var(--gold)">Bone King</b> to win. Death is permanent — there are no continues.</p>
+      <div class="controls">
+        <div><b>Move / Attack</b> — Arrow keys or WASD (bump an enemy to hit it)</div>
+        <div><b>Drink potion</b> — Q &nbsp;·&nbsp; <b>Stairs</b> — walk onto them to descend</div>
+        <div><b>Touch</b> — on-screen pad on phones</div>
+      </div>
+      <br>
+      <button class="bigbtn" id="startBtn">Enter the Crypt</button>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="endScreen">
+    <div class="card">
+      <h1 id="endTitle">You Died</h1>
+      <h2 id="endSub">The crypt keeps its secrets.</h2>
+      <div class="summary">
+        <div><div class="n" id="sumFloor">1</div><div class="t">Floor reached</div></div>
+        <div><div class="n" id="sumKills">0</div><div class="t">Kills</div></div>
+        <div><div class="n" id="sumGold">0</div><div class="t">Gold</div></div>
+      </div>
+      <button class="bigbtn" id="againBtn">New Run</button>
+    </div>
+  </div>
+</div>
+
+<div id="log" aria-live="polite"></div>
+
+<div id="touch">
+  <button data-dir="left" aria-label="Move left">◀</button>
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <button data-dir="up" aria-label="Move up">▲</button>
+    <button data-dir="down" aria-label="Move down">▼</button>
+  </div>
+  <button data-dir="right" aria-label="Move right">▶</button>
+</div>
+
+<script>
+"use strict";
+/* ================= Config ================= */
+var COLS = 26, ROWS = 17, LAST_FLOOR = 5;
+var TILE_WALL = 0, TILE_FLOOR = 1;
+
+var WEAPONS = [
+  {name:"Rusty Sword", atk:4},
+  {name:"Iron Sword", atk:6},
+  {name:"Knight's Blade", atk:8},
+  {name:"Rune Sword", atk:11},
+  {name:"Kingsbane", atk:14}
+];
+
+/* ================= State ================= */
+var grid, player, enemies, items, stairs, floorNum, kills, gold, gameState;
+var floats = [];      // floating damage numbers
+var messages = [];
+var turnCount = 0;
+
+function resetRun(){
+  floorNum = 1; kills = 0; gold = 0;
+  player = { x:1, y:1, hp:32, maxhp:32, weaponIdx:0, potions:1, flash:0 };
+  gameState = "playing";
+  genFloor();
+  messages = [];
+  logMsg("You descend into the Mossy Crypt. Find the stairs down.");
+  updateHUD();
+}
+
+/* ================= Audio (WebAudio) ================= */
+var AC = null;
+function audio(){ if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+  if(AC && AC.state === "suspended") AC.resume(); return AC; }
+function tone(freq, dur, type, vol, slideTo, delay){
+  var ac = audio(); if(!ac) return;
+  var t = ac.currentTime + (delay||0);
+  var o = ac.createOscillator(), g = ac.createGain();
+  o.type = type||"square"; o.frequency.setValueAtTime(freq, t);
+  if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t+dur);
+  g.gain.setValueAtTime(vol||0.12, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t+dur);
+  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+dur+0.02);
+}
+var sfx = {
+  hit:    function(){ tone(180,0.09,"square",0.14,70); },
+  bump:   function(){ tone(90,0.07,"square",0.10,55); },
+  hurt:   function(){ tone(140,0.14,"sawtooth",0.13,60); },
+  kill:   function(){ tone(320,0.16,"square",0.12,60); tone(520,0.12,"square",0.08,90,0.05); },
+  pickup: function(){ tone(660,0.08,"sine",0.13); tone(990,0.10,"sine",0.13,null,0.07); },
+  potion: function(){ tone(420,0.10,"sine",0.13,700); tone(700,0.14,"sine",0.12,980,0.09); },
+  weapon: function(){ tone(520,0.09,"triangle",0.14); tone(780,0.12,"triangle",0.14,null,0.08); tone(1040,0.16,"triangle",0.12,null,0.16); },
+  stairs: function(){ tone(392,0.12,"sine",0.13); tone(330,0.12,"sine",0.13,null,0.11); tone(262,0.20,"sine",0.13,null,0.22); },
+  boss:   function(){ tone(98,0.5,"sawtooth",0.16,65); tone(147,0.4,"sawtooth",0.12,98,0.15); tone(196,0.5,"square",0.10,130,0.3); },
+  death:  function(){ tone(300,0.7,"sawtooth",0.14,40); },
+  win:    function(){ [523,659,784,1046].forEach(function(f,i){ tone(f,0.22,"triangle",0.14,null,i*0.13); }); }
+};
+
+/* ================= Helpers ================= */
+function rnd(a,b){ return a + Math.floor(Math.random()*(b-a+1)); }
+function choice(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function dist(ax,ay,bx,by){ return Math.abs(ax-bx)+Math.abs(ay-by); }
+function enemyAt(x,y){ for(var i=0;i<enemies.length;i++) if(enemies[i].x===x && enemies[i].y===y) return enemies[i]; return null; }
+function itemAt(x,y){ for(var i=0;i<items.length;i++) if(items[i].x===x && items[i].y===y) return items[i]; return null; }
+function isFloor(x,y){ return x>=0 && y>=0 && x<COLS && y<ROWS && grid[y][x]===TILE_FLOOR; }
+function freeTile(x,y){ return isFloor(x,y) && !enemyAt(x,y) && !(player.x===x && player.y===y) && !(stairs && stairs.x===x && stairs.y===y); }
+
+/* ================= Floor generation ================= */
+function genFloor(){
+  grid = []; enemies = []; items = []; floats = [];
+  for(var y=0;y<ROWS;y++){ grid.push(new Array(COLS).fill(TILE_WALL)); }
+
+  // Rooms
+  var rooms = [], tries = 0;
+  var want = rnd(5,7);
+  while(rooms.length < want && tries < 300){
+    tries++;
+    var w = rnd(4,7), h = rnd(3,5);
+    var rx = rnd(1, COLS-w-1), ry = rnd(1, ROWS-h-1);
+    var overlap = false;
+    for(var i=0;i<rooms.length;i++){
+      var r = rooms[i];
+      if(rx-1 < r.x+r.w && rx+w+1 > r.x && ry-1 < r.y+r.h && ry+h+1 > r.y){ overlap = true; break; }
+    }
+    if(overlap) continue;
+    rooms.push({x:rx,y:ry,w:w,h:h,cx:rx+Math.floor(w/2),cy:ry+Math.floor(h/2)});
+  }
+  rooms.forEach(function(r){
+    for(var yy=r.y; yy<r.y+r.h; yy++) for(var xx=r.x; xx<r.x+r.w; xx++) grid[yy][xx] = TILE_FLOOR;
+  });
+  // Corridors between consecutive room centres (guarantees one connected dungeon)
+  for(var c=1;c<rooms.length;c++){
+    var a = rooms[c-1], b = rooms[c];
+    var x = a.cx, yy2 = a.cy;
+    while(x !== b.cx){ grid[yy2][x] = TILE_FLOOR; x += Math.sign(b.cx-x); }
+    while(yy2 !== b.cy){ grid[yy2][x] = TILE_FLOOR; yy2 += Math.sign(b.cy-yy2); }
+    grid[yy2][x] = TILE_FLOOR;
+  }
+
+  // Player starts in first room; stairs in the farthest room (always reachable)
+  var start = rooms[0];
+  player.x = start.cx; player.y = start.cy;
+  var far = rooms[0], farD = -1;
+  rooms.forEach(function(r){ var d = dist(start.cx,start.cy,r.cx,r.cy); if(d>farD){ farD=d; far=r; } });
+  stairs = (floorNum < LAST_FLOOR) ? {x:far.cx, y:far.cy} : null;
+  if(stairs && stairs.x===player.x && stairs.y===player.y) stairs.x += 1;
+
+  // Scatter helper: random floor tile in a room, away from the player
+  function scatter(minD){
+    for(var t=0;t<200;t++){
+      var r = choice(rooms);
+      var sx = rnd(r.x, r.x+r.w-1), sy = rnd(r.y, r.y+r.h-1);
+      if(dist(sx,sy,player.x,player.y) < (minD||2)) continue;
+      if(stairs && sx===stairs.x && sy===stairs.y) continue;
+      if(enemyAt(sx,sy) || itemAt(sx,sy)) continue;
+      return {x:sx,y:sy};
+    }
+    return null;
+  }
+
+  // Enemies — numbers and strength rise each floor
+  if(floorNum === LAST_FLOOR){
+    var bossPos = {x:far.cx, y:far.cy};
+    enemies.push(makeEnemy("king", bossPos.x, bossPos.y));
+    var nBoss = 3;
+    for(var b2=0;b2<nBoss;b2++){ var bp = scatter(3); if(bp) enemies.push(makeEnemy(choice(["skeleton","bat","slime"]), bp.x, bp.y)); }
+  } else {
+    var base = 2 + floorNum*2; // 4,6,8,10 at full strength
+    var n = floorNum <= 2 ? Math.max(2, Math.round(base*0.75)) : base; // gentler floors 1–2: 3,5,8,10
+    for(var e=0;e<n;e++){
+      var p = scatter(3); if(!p) continue;
+      var type = choice(["skeleton","skeleton","bat","slime"]);
+      enemies.push(makeEnemy(type, p.x, p.y));
+    }
+  }
+
+  // Loot: gold piles, potions, and one weapon upgrade (floors 1–4)
+  var g = rnd(3,5);
+  for(var gi=0; gi<g; gi++){ var gp = scatter(1); if(gp) items.push({kind:"gold", x:gp.x, y:gp.y, amt:rnd(5,20)+floorNum*3}); }
+  var pn = rnd(1,2);
+  for(var pi=0; pi<pn; pi++){ var pp = scatter(1); if(pp) items.push({kind:"potion", x:pp.x, y:pp.y}); }
+  if(floorNum === 1 && !items.some(function(it){ return it.kind === "potion"; })){
+    var gp2 = scatter(1); if(gp2) items.push({kind:"potion", x:gp2.x, y:gp2.y}); // floor 1 always has a potion
+  }
+  if(floorNum < LAST_FLOOR && player.weaponIdx < WEAPONS.length-1){
+    var wp = scatter(2);
+    if(wp) items.push({kind:"weapon", x:wp.x, y:wp.y, idx:player.weaponIdx+1});
+  }
+  if(floorNum === LAST_FLOOR){
+    var kp = scatter(1); if(kp) items.push({kind:"potion", x:kp.x, y:kp.y});
+  }
+}
+
+function makeEnemy(type, x, y){
+  var f = floorNum;
+  var base = {
+    skeleton:{ name:"Skeleton", glyph:"💀", hp:6 + f*3,  atk:3 + Math.floor((f-1)/2), color:"#e8e4cf" },
+    bat:     { name:"Bat",      glyph:"🦇", hp:4 + f*2,  atk:2 + Math.floor((f-1)/2), color:"#b088d8" },
+    slime:   { name:"Slime",    glyph:"🟢", hp:8 + f*3,  atk:3 + Math.floor((f-1)/2), color:"#7fb069" },
+    king:    { name:"The Bone King", glyph:"👑", hp:50, atk:6, color:"#e9c46a" }
+  }[type];
+  return { type:type, name:base.name, glyph:base.glyph, x:x, y:y,
+           hp:base.hp, maxhp:base.hp, atk:base.atk, color:base.color, flash:0, boss:(type==="king"),
+           lastSpit:-99 };
+}
+
+/* ================= Combat & turns ================= */
+function addFloat(x,y,text,color){ floats.push({x:x,y:y,text:text,color:color,life:1}); }
+
+function playerAttack(e){
+  var dmg = WEAPONS[player.weaponIdx].atk + rnd(0,2);
+  e.hp -= dmg; e.flash = 1;
+  addFloat(e.x, e.y, "-"+dmg, "#ffd166");
+  sfx.hit();
+  if(e.hp <= 0){
+    var dropX = e.x, dropY = e.y;
+    enemies.splice(enemies.indexOf(e),1);
+    kills++;
+    var loot = rnd(2,9);
+    gold += loot;
+    sfx.kill();
+    logMsg("You slew the " + e.name + "! (+" + loot + " gold)");
+    if(!e.boss && Math.random() < 0.35 && !itemAt(dropX, dropY)){
+      items.push({kind:"potion", x:dropX, y:dropY});
+      logMsg("The " + e.name + " dropped a potion!");
+    }
+    if(e.boss){ winGame(); }
+  } else {
+    logMsg("You hit the " + e.name + " for " + dmg + ". (" + e.hp + "/" + e.maxhp + " HP left)");
+  }
+}
+
+function enemyDamagePlayer(e, dmg, label){
+  player.hp -= dmg; player.flash = 1;
+  addFloat(player.x, player.y, "-"+dmg, "#ff6b4a");
+  sfx.hurt();
+  logMsg(label || (e.name + " hits you for " + dmg + "."));
+  if(player.hp <= 0){ player.hp = 0; loseGame(); }
+}
+
+function tryMove(dx, dy){
+  if(gameState !== "playing") return;
+  audio();
+  var nx = player.x + dx, ny = player.y + dy;
+  var e = enemyAt(nx, ny);
+  if(e){ playerAttack(e); endTurn(); return; }
+  if(!isFloor(nx, ny)){ sfx.bump(); return; } // bumping a wall costs no turn
+  player.x = nx; player.y = ny;
+
+  // Pick up loot underfoot
+  var it = itemAt(nx, ny);
+  if(it){
+    items.splice(items.indexOf(it),1);
+    if(it.kind === "gold"){ gold += it.amt; sfx.pickup(); logMsg("Picked up " + it.amt + " gold."); }
+    if(it.kind === "potion"){ player.potions++; sfx.pickup(); logMsg("Picked up a potion. (Q to drink)"); }
+    if(it.kind === "weapon"){ player.weaponIdx = it.idx; sfx.weapon(); logMsg("Found the " + WEAPONS[it.idx].name + "! Attack is now " + WEAPONS[it.idx].atk + "."); }
+  }
+
+  // Stairs — descending costs a turn: the dungeon acts while you climb down
+  if(stairs && nx === stairs.x && ny === stairs.y){ descend(); endTurn(); return; }
+  endTurn();
+}
+
+function drinkPotion(){
+  if(gameState !== "playing") return;
+  audio();
+  if(player.potions <= 0){ logMsg("No potions left."); sfx.bump(); return; }
+  if(player.hp >= player.maxhp){ logMsg("You are already at full health."); return; }
+  player.potions--;
+  var heal = 16;
+  player.hp = Math.min(player.maxhp, player.hp + heal);
+  addFloat(player.x, player.y, "+"+heal, "#8be08b");
+  sfx.potion();
+  logMsg("You drink a potion and recover " + heal + " HP.");
+  endTurn();
+}
+
+function descend(){
+  floorNum++;
+  sfx.stairs();
+  genFloor();
+  logMsg("You descend to floor " + floorNum + ".");
+  if(floorNum === LAST_FLOOR){
+    sfx.boss();
+    logMsg("👑 The Bone King awaits on this floor. Slay him to escape the crypt!");
+  }
+  updateHUD();
+}
+
+function endTurn(){
+  turnCount++;
+  enemyTurn();
+  updateHUD();
+}
+
+function enemyTurn(){
+  // iterate over a copy — enemies may die only on the player's turn, but be safe
+  var list = enemies.slice();
+  for(var i=0;i<list.length;i++){
+    if(gameState !== "playing") return;
+    var e = list[i];
+    if(enemies.indexOf(e) === -1) continue;
+    var d = dist(e.x, e.y, player.x, player.y);
+    if(d > 12) continue; // only the far side of the dungeon slumbers until you draw near
+
+    if(e.type === "bat"){
+      // Wanders at random; bites if it lands next to the hero
+      if(d === 1){ enemyDamagePlayer(e, e.atk); continue; }
+      var dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+      var dir = choice(dirs);
+      var nx = e.x + dir[0], ny = e.y + dir[1];
+      if(freeTile(nx,ny)){ e.x = nx; e.y = ny; }
+    }
+    else if(e.type === "slime"){
+      // Adjacent: bump-attacks in melee like any other enemy, every turn.
+      // At range 2–3 with a clear line it spits acid for 2,
+      // but spitting has a 1-turn cooldown — on the off turn it oozes closer,
+      // so a slime acts every single turn and never just idles.
+      if(d === 1){ enemyDamagePlayer(e, e.atk); }
+      else if(d <= 3 && hasLineOfSight(e) && turnCount - e.lastSpit >= 2){
+        var spit = 2;
+        e.lastSpit = turnCount;
+        enemyDamagePlayer(e, spit, e.name + " spits acid at you for " + spit + ".");
+      }
+      else { stepToward(e); }
+    }
+    else { // skeleton + Bone King chase
+      if(d === 1){
+        if(e.boss && turnCount % 4 === 0){
+          enemyDamagePlayer(e, e.atk + 4, "👑 The Bone King unleashes BONE SHATTER for " + (e.atk+4) + "!");
+        } else {
+          enemyDamagePlayer(e, e.atk);
+        }
+      } else {
+        stepToward(e);
+      }
+    }
+  }
+}
+
+function hasLineOfSight(e){
+  // Acid spit travels in a straight line: same row or column, no wall between
+  if(e.x !== player.x && e.y !== player.y) return false;
+  var dx = Math.sign(player.x - e.x), dy = Math.sign(player.y - e.y);
+  var x = e.x + dx, y = e.y + dy;
+  while(x !== player.x || y !== player.y){
+    if(!isFloor(x,y)) return false;
+    x += dx; y += dy;
+  }
+  return true;
+}
+function stepToward(e){
+  var opts = [];
+  var dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+  for(var i=0;i<dirs.length;i++){
+    var nx = e.x+dirs[i][0], ny = e.y+dirs[i][1];
+    if(freeTile(nx,ny)) opts.push({x:nx,y:ny,d:dist(nx,ny,player.x,player.y)});
+  }
+  opts.sort(function(a,b){ return a.d-b.d; });
+  if(opts.length && opts[0].d < dist(e.x,e.y,player.x,player.y)){ e.x = opts[0].x; e.y = opts[0].y; }
+}
+function stepAway(e){
+  var opts = [];
+  var dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+  for(var i=0;i<dirs.length;i++){
+    var nx = e.x+dirs[i][0], ny = e.y+dirs[i][1];
+    if(freeTile(nx,ny)) opts.push({x:nx,y:ny,d:dist(nx,ny,player.x,player.y)});
+  }
+  opts.sort(function(a,b){ return b.d-a.d; });
+  if(opts.length && opts[0].d > dist(e.x,e.y,player.x,player.y)){ e.x = opts[0].x; e.y = opts[0].y; }
+}
+
+/* ================= Win / lose ================= */
+function showEnd(win, title, sub){
+  gameState = win ? "won" : "dead";
+  document.getElementById("endTitle").textContent = title;
+  document.getElementById("endSub").textContent = sub;
+  document.getElementById("sumFloor").textContent = floorNum;
+  document.getElementById("sumKills").textContent = kills;
+  document.getElementById("sumGold").textContent = gold;
+  document.getElementById("endScreen").classList.remove("hidden");
+  updateHUD();
+}
+function loseGame(){ sfx.death(); logMsg("You have fallen in the crypt…"); showEnd(false, "☠️ You Died", "The Bone King's crypt claims another knight."); }
+function winGame(){ sfx.win(); logMsg("👑 The Bone King crumbles to dust. You win!"); showEnd(true, "👑 Victory!", "The Bone King is defeated and the crypt's gold is yours."); }
+
+/* ================= HUD & log ================= */
+function updateHUD(){
+  document.getElementById("hpnum").textContent = player.hp + "/" + player.maxhp;
+  document.getElementById("hpfill").style.width = Math.max(0, (player.hp/player.maxhp)*100) + "%";
+  document.getElementById("floorNum").textContent = floorNum;
+  document.getElementById("goldNum").textContent = gold;
+  document.getElementById("killNum").textContent = kills;
+  document.getElementById("weapName").textContent = WEAPONS[player.weaponIdx].name;
+  document.getElementById("atkNum").textContent = WEAPONS[player.weaponIdx].atk;
+  document.getElementById("potNum").textContent = player.potions;
+}
+function logMsg(msg){
+  messages.unshift(msg);
+  if(messages.length > 4) messages.pop();
+  var logEl = document.getElementById("log");
+  logEl.innerHTML = messages.map(function(m){
+    return "<div>" + m.replace(/</g,"&lt;") + "</div>";
+  }).join("");
+  logEl.scrollTop = 0; // newest message sits at the top — keep it in view
+}
+
+/* ================= Rendering ================= */
+var canvas = document.getElementById("game");
+var ctx = canvas.getContext("2d");
+var light = document.createElement("canvas");
+var lctx = light.getContext("2d");
+var tile = 32, offX = 0, offY = 0;
+
+function resize(){
+  var stage = document.getElementById("stage");
+  var w = stage.clientWidth, h = stage.clientHeight;
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = w*dpr; canvas.height = h*dpr; ctx.setTransform(dpr,0,0,dpr,0,0);
+  light.width = w; light.height = h;
+  tile = Math.floor(Math.min(w/COLS, h/ROWS));
+  offX = Math.floor((w - tile*COLS)/2); offY = Math.floor((h - tile*ROWS)/2);
+}
+window.addEventListener("resize", resize);
+
+function draw(now){
+  requestAnimationFrame(draw);
+  var w = canvas.clientWidth, h = canvas.clientHeight;
+  ctx.clearRect(0,0,w,h);
+  ctx.fillStyle = "#060705"; ctx.fillRect(0,0,w,h);
+  if(!grid) return;
+
+  var flick = Math.sin(now/90)*0.5 + Math.sin(now/37)*0.3 + Math.random()*0.25;
+
+  // Tiles — mossy stone
+  for(var y=0;y<ROWS;y++) for(var x=0;x<COLS;x++){
+    var px = offX + x*tile, py = offY + y*tile;
+    if(grid[y][x] === TILE_WALL){
+      ctx.fillStyle = ((x*7+y*13)%5===0) ? "#3d4438" : "#454c40";
+      ctx.fillRect(px,py,tile,tile);
+      ctx.fillStyle = "rgba(90,114,71,.35)"; // moss patches
+      if((x*31+y*17)%4===0) ctx.fillRect(px+tile*0.15, py+tile*0.55, tile*0.4, tile*0.25);
+      ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.strokeRect(px+0.5,py+0.5,tile-1,tile-1);
+    } else {
+      ctx.fillStyle = ((x+y)%2===0) ? "#585d50" : "#52584c";
+      ctx.fillRect(px,py,tile,tile);
+      ctx.fillStyle = "rgba(90,114,71,.18)";
+      if((x*13+y*29)%6===0) ctx.fillRect(px+tile*0.6, py+tile*0.1, tile*0.3, tile*0.2);
+      ctx.strokeStyle = "rgba(0,0,0,.18)"; ctx.strokeRect(px+0.5,py+0.5,tile-1,tile-1);
+    }
+  }
+
+  // Stairs
+  if(stairs){
+    var sx = offX + stairs.x*tile, sy = offY + stairs.y*tile;
+    ctx.fillStyle = "#2c2f28"; ctx.fillRect(sx+2,sy+2,tile-4,tile-4);
+    ctx.font = Math.floor(tile*0.85) + "px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("🪜", sx+tile/2, sy+tile/2+1);
+    ctx.font = "bold " + Math.max(9, tile*0.32) + "px Georgia,serif"; ctx.fillStyle = "#e9c46a";
+    ctx.fillText("DOWN", sx+tile/2, sy+tile-5);
+  }
+
+  // Items
+  items.forEach(function(it){
+    var px = offX + it.x*tile, py = offY + it.y*tile;
+    ctx.font = Math.floor(tile*0.72) + "px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    var glyph = it.kind==="gold" ? "🪙" : it.kind==="potion" ? "🧪" : "🗡️";
+    ctx.fillText(glyph, px+tile/2, py+tile/2);
+  });
+
+  // Enemies (with HP number + bar)
+  enemies.forEach(function(e){
+    var px = offX + e.x*tile, py = offY + e.y*tile;
+    var size = e.boss ? tile*1.7 : tile*0.95;
+    if(e.flash > 0){ ctx.fillStyle = "rgba(255,80,50,.55)"; ctx.fillRect(px- (e.boss?tile*0.35:0), py-(e.boss?tile*0.35:0), e.boss?tile*1.7:tile, e.boss?tile*1.7:tile); e.flash = Math.max(0, e.flash-0.08); }
+    ctx.font = Math.floor(size) + "px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(e.glyph, px+tile/2, py+tile/2);
+    // HP bar + number
+    var bw = e.boss ? tile*1.6 : tile-4, bx = px+tile/2-bw/2, by = py-7;
+    ctx.fillStyle = "#1a0d08"; ctx.fillRect(bx, by, bw, 5);
+    ctx.fillStyle = e.boss ? "#e9c46a" : "#e4572e"; ctx.fillRect(bx, by, bw*Math.max(0,e.hp/e.maxhp), 5);
+    ctx.font = "bold " + Math.max(9, Math.floor(tile*0.34)) + "px Georgia,serif";
+    ctx.fillStyle = "#fff"; ctx.strokeStyle = "rgba(0,0,0,.8)"; ctx.lineWidth = 3;
+    var label = e.hp + (e.boss ? " BONE KING" : "");
+    ctx.strokeText(label, px+tile/2, by-6); ctx.fillText(label, px+tile/2, by-6);
+  });
+
+  // Hero — torch-bearing knight
+  var hx = offX + player.x*tile, hy = offY + player.y*tile;
+  if(player.flash > 0){ ctx.fillStyle = "rgba(255,80,50,.5)"; ctx.fillRect(hx,hy,tile,tile); player.flash = Math.max(0, player.flash-0.08); }
+  ctx.font = Math.floor(tile*0.95) + "px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("🛡️", hx+tile/2, hy+tile/2);
+  ctx.font = Math.floor(tile*0.5) + "px serif";
+  ctx.fillText("🔥", hx+tile*0.82, hy+tile*0.16); // the torch
+  // hero HP number
+  ctx.font = "bold " + Math.max(9, Math.floor(tile*0.34)) + "px Georgia,serif";
+  ctx.fillStyle = "#bff0bf"; ctx.strokeStyle = "rgba(0,0,0,.8)"; ctx.lineWidth = 3;
+  ctx.strokeText(player.hp+"", hx+tile/2, hy-6); ctx.fillText(player.hp+"", hx+tile/2, hy-6);
+
+  /* Torch light: darkness with a flickering hole around the hero */
+  lctx.clearRect(0,0,w,h);
+  lctx.fillStyle = "rgba(4,5,2,0.70)"; lctx.fillRect(0,0,w,h);
+  lctx.globalCompositeOperation = "destination-out";
+  var cxp = hx+tile/2, cyp = hy+tile/2;
+  var radius = tile*(6 + flick*0.35);
+  var grad = lctx.createRadialGradient(cxp,cyp,tile*0.6, cxp,cyp,radius);
+  grad.addColorStop(0,"rgba(0,0,0,1)"); grad.addColorStop(0.65,"rgba(0,0,0,0.92)"); grad.addColorStop(1,"rgba(0,0,0,0)");
+  lctx.fillStyle = grad;
+  lctx.beginPath(); lctx.arc(cxp,cyp,radius,0,Math.PI*2); lctx.fill();
+  // small glows on the stairs so the goal is always findable
+  if(stairs){
+    var sg = lctx.createRadialGradient(offX+stairs.x*tile+tile/2, offY+stairs.y*tile+tile/2, 2, offX+stairs.x*tile+tile/2, offY+stairs.y*tile+tile/2, tile*1.1);
+    sg.addColorStop(0,"rgba(0,0,0,0.85)"); sg.addColorStop(1,"rgba(0,0,0,0)");
+    lctx.fillStyle = sg;
+    lctx.beginPath(); lctx.arc(offX+stairs.x*tile+tile/2, offY+stairs.y*tile+tile/2, tile*1.1, 0, Math.PI*2); lctx.fill();
+  }
+  lctx.globalCompositeOperation = "source-over";
+  ctx.drawImage(light, 0, 0, w, h);
+  // warm tint near the torch
+  var warm = ctx.createRadialGradient(cxp,cyp,4, cxp,cyp,radius*0.8);
+  warm.addColorStop(0,"rgba(255,170,60,0.14)"); warm.addColorStop(1,"rgba(255,170,60,0)");
+  ctx.fillStyle = warm; ctx.fillRect(0,0,w,h);
+
+  // Floating damage numbers (drawn above the dark so they always read)
+  floats = floats.filter(function(f){ return f.life > 0; });
+  floats.forEach(function(f){
+    f.life -= 0.016;
+    var px2 = offX + f.x*tile + tile/2, py2 = offY + f.y*tile - (1-f.life)*tile*1.1;
+    ctx.font = "bold " + Math.max(12, Math.floor(tile*0.5)) + "px Georgia,serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.globalAlpha = Math.max(0, f.life);
+    ctx.strokeStyle = "rgba(0,0,0,.85)"; ctx.lineWidth = 4;
+    ctx.strokeText(f.text, px2, py2); ctx.fillStyle = f.color; ctx.fillText(f.text, px2, py2);
+    ctx.globalAlpha = 1;
+  });
+}
+
+/* ================= Input ================= */
+var DIRS = { up:[0,-1], down:[0,1], left:[-1,0], right:[1,0] };
+document.addEventListener("keydown", function(ev){
+  var k = ev.key.toLowerCase();
+  if(gameState === "start"){
+    if(ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); startGame(); }
+    return;
+  }
+  if(gameState !== "playing"){
+    if(ev.key === "Enter"){ startGame(); }
+    return;
+  }
+  var d = null;
+  if(ev.key === "ArrowUp" || k === "w") d = DIRS.up;
+  else if(ev.key === "ArrowDown" || k === "s") d = DIRS.down;
+  else if(ev.key === "ArrowLeft" || k === "a") d = DIRS.left;
+  else if(ev.key === "ArrowRight" || k === "d") d = DIRS.right;
+  else if(k === "q"){ drinkPotion(); return; }
+  if(d){ ev.preventDefault(); tryMove(d[0], d[1]); }
+});
+document.querySelectorAll("#touch button").forEach(function(btn){
+  btn.addEventListener("click", function(){
+    var d = DIRS[btn.getAttribute("data-dir")];
+    if(d) tryMove(d[0], d[1]);
+  });
+});
+document.getElementById("drinkBtn").addEventListener("click", drinkPotion);
+
+function startGame(){
+  audio();
+  document.getElementById("startScreen").classList.add("hidden");
+  document.getElementById("endScreen").classList.add("hidden");
+  resetRun();
+}
+document.getElementById("startBtn").addEventListener("click", startGame);
+document.getElementById("againBtn").addEventListener("click", startGame);
+
+/* ================= Boot ================= */
+gameState = "start";
+player = { x:1, y:1, hp:32, maxhp:32, weaponIdx:0, potions:1, flash:0 };
+floorNum = 1; kills = 0; gold = 0;
+// Portrait screens (phones): run the dungeon taller than wide, so tiles stay
+// large and the board fills the screen instead of shrinking into a thin strip
+// with dead black bands above and below.
+if(window.innerHeight > window.innerWidth){ COLS = 15; ROWS = 24; }
+genFloor();           // a backdrop dungeon behind the start screen
+updateHUD();
+resize();
+requestAnimationFrame(function(){ resize(); requestAnimationFrame(draw); });
+</script>
+</body>
+</html>

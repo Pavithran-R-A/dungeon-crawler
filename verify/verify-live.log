@@ -1,0 +1,13 @@
+page target: file:///home/hatch/workspace/demo-windows-20261127/dungeon-crawler/app/index.html
+start screen state: {"title":"Dungeon Crawler Demo","h1":"⚔️ The Mossy Crypt","startVisible":true,"canvas":true,"state":"start"}
+PASS | app launches, start screen visible | ⚔️ The Mossy Crypt
+saved screenshot-start.png
+after Enter: {"state":"playing","startHidden":true,"p":{"x":3,"y":12,"hp":32,"maxhp":32,"weaponIdx":0,"potions":1,"flash":0},"hp":"32/32"}
+PASS | Enter starts the run | hp=32/32
+PASS | hero moves with arrow keys | right {"x":3,"y":12} -> {"x":4,"y":12}
+final: {"state":"playing","kills":1,"gold":4,"hp":21,"hudKills":"1","log":"You slew the Slime! (+4 gold)Slime hits you for 3.You hit the Slime for 4. (2/11 HP left)Slime hits you for 3."} | steps: 9 | bumps: 3
+PASS | bump-attack kill works | kills 0 -> 1, gold 0 -> 4, hud=1
+PASS | hero survives the fight | hp=21
+saved screenshot-after-kill.png
+combat log tail: You slew the Slime! (+4 gold)Slime hits you for 3.You hit the Slime for 4. (2/11 HP left)Slime hits you for 3.
+ALL CHECKS PASSED
