@@ -37,6 +37,8 @@
     background:var(--panel2); color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:4px 10px;
   }
   #drinkBtn:active{background:var(--moss);}
+  /* Accessibility: visible keyboard focus on every button */
+  button:focus-visible{ outline:3px solid var(--gold); outline-offset:2px; }
   /* ---------- Board ---------- */
   #stage{flex:1; position:relative; min-height:0; background:#060705;}
   canvas{position:absolute; inset:0; width:100%; height:100%; display:block;}
@@ -116,6 +118,7 @@
         <div><b>Move / Attack</b> — Arrow keys or WASD (bump an enemy to hit it)</div>
         <div><b>Drink potion</b> — Q &nbsp;·&nbsp; <b>Stairs</b> — walk onto them to descend</div>
         <div><b>Touch</b> — on-screen pad on phones</div>
+        <div><b>Gamepad</b> — D-pad / left stick to move, A to start, X to drink a potion</div>
       </div>
       <br>
       <button class="bigbtn" id="startBtn">Enter the Crypt</button>
@@ -168,7 +171,7 @@ var messages = [];
 var turnCount = 0;
 
 function resetRun(){
-  floorNum = 1; kills = 0; gold = 0;
+  floorNum = 1; kills = 0; gold = 0; turnCount = 0;
   player = { x:1, y:1, hp:32, maxhp:32, weaponIdx:0, potions:1, flash:0 };
   gameState = "playing";
   genFloor();
@@ -180,7 +183,7 @@ function resetRun(){
 /* ================= Audio (WebAudio) ================= */
 var AC = null;
 function audio(){ if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
-  if(AC && AC.state === "suspended") AC.resume(); return AC; }
+  if(AC && AC.state === "suspended"){ try{ var pr = AC.resume(); if(pr && pr.catch) pr.catch(function(){}); }catch(e){} } return AC; }
 function tone(freq, dur, type, vol, slideTo, delay){
   var ac = audio(); if(!ac) return;
   var t = ac.currentTime + (delay||0);
@@ -270,6 +273,12 @@ function genFloor(){
   // Enemies — numbers and strength rise each floor
   if(floorNum === LAST_FLOOR){
     var bossPos = {x:far.cx, y:far.cy};
+    // Single-room edge: the farthest room IS the start room, so the boss
+    // would spawn on the player's tile — unhittable (bumping needs an
+    // adjacent tile) and never attacking (its distance is 0, never 1).
+    // Shift it one tile, mirroring the stairs shift above; centre+1 is
+    // always inside the room (width >= 4).
+    if(bossPos.x === player.x && bossPos.y === player.y) bossPos.x += 1;
     enemies.push(makeEnemy("king", bossPos.x, bossPos.y));
     var nBoss = 3;
     for(var b2=0;b2<nBoss;b2++){ var bp = scatter(3); if(bp) enemies.push(makeEnemy(choice(["skeleton","bat","slime"]), bp.x, bp.y)); }
@@ -468,16 +477,6 @@ function stepToward(e){
   opts.sort(function(a,b){ return a.d-b.d; });
   if(opts.length && opts[0].d < dist(e.x,e.y,player.x,player.y)){ e.x = opts[0].x; e.y = opts[0].y; }
 }
-function stepAway(e){
-  var opts = [];
-  var dirs = [[1,0],[-1,0],[0,1],[0,-1]];
-  for(var i=0;i<dirs.length;i++){
-    var nx = e.x+dirs[i][0], ny = e.y+dirs[i][1];
-    if(freeTile(nx,ny)) opts.push({x:nx,y:ny,d:dist(nx,ny,player.x,player.y)});
-  }
-  opts.sort(function(a,b){ return b.d-a.d; });
-  if(opts.length && opts[0].d > dist(e.x,e.y,player.x,player.y)){ e.x = opts[0].x; e.y = opts[0].y; }
-}
 
 /* ================= Win / lose ================= */
 function showEnd(win, title, sub){
@@ -519,13 +518,17 @@ var canvas = document.getElementById("game");
 var ctx = canvas.getContext("2d");
 var light = document.createElement("canvas");
 var lctx = light.getContext("2d");
+// A 2D context can come back null (context loss / constrained environment).
+// resize() and draw() no-op on a missing context instead of throwing at
+// boot, so the HUD/log keep working and the failure is visible, not a
+// blank crash. (Boot logs a message in that case, see below.)
 var tile = 32, offX = 0, offY = 0;
 
 function resize(){
   var stage = document.getElementById("stage");
   var w = stage.clientWidth, h = stage.clientHeight;
   var dpr = Math.min(window.devicePixelRatio || 1, 2);
-  canvas.width = w*dpr; canvas.height = h*dpr; ctx.setTransform(dpr,0,0,dpr,0,0);
+  canvas.width = w*dpr; canvas.height = h*dpr; if(ctx) ctx.setTransform(dpr,0,0,dpr,0,0);
   light.width = w; light.height = h;
   tile = Math.floor(Math.min(w/COLS, h/ROWS));
   offX = Math.floor((w - tile*COLS)/2); offY = Math.floor((h - tile*ROWS)/2);
@@ -534,6 +537,8 @@ window.addEventListener("resize", resize);
 
 function draw(now){
   requestAnimationFrame(draw);
+  pollGamepad(now);
+  if(!ctx || !lctx) return; // no 2D context: skip the frame, keep the loop alive
   var w = canvas.clientWidth, h = canvas.clientHeight;
   ctx.clearRect(0,0,w,h);
   ctx.fillStyle = "#060705"; ctx.fillRect(0,0,w,h);
@@ -672,6 +677,58 @@ document.querySelectorAll("#touch button").forEach(function(btn){
 });
 document.getElementById("drinkBtn").addEventListener("click", drinkPotion);
 
+/* ================= Gamepad ================= */
+// Standard-mapping pad, polled once per animation frame from draw().
+// D-pad (12/13/14/15) or left stick moves — the same tryMove() path as the
+// arrow keys. A (0) / Start (9) starts or restarts — the same startGame()
+// path as Enter. X (2) / B (1) drinks a potion — the same drinkPotion()
+// path as Q. Buttons are edge-triggered (one action per press); a held
+// direction repeats every ~170 ms so a held stick walks steadily.
+// A missing or broken gamepad API must never break the game: every access
+// is guarded and the whole poll is try/catch-wrapped.
+var __padPrev = { buttons: [] };
+var __padLastMove = 0, __padLastDir = "";
+function pollGamepad(now){
+  try{
+    if(!navigator.getGamepads) return;
+    var pads = navigator.getGamepads();
+    var gp = null;
+    for(var i=0;i<pads.length;i++){ if(pads[i] && pads[i].connected){ gp = pads[i]; break; } }
+    if(!gp){ __padPrev = { buttons: [] }; return; }
+    var b = gp.buttons || [];
+    function pressed(idx){ return !!(b[idx] && b[idx].pressed); }
+    function edge(idx){ return pressed(idx) && !__padPrev.buttons[idx]; }
+    // Start / confirm: A or Start, only off the playing state (start/death/win screens)
+    if(gameState !== "playing" && (edge(0) || edge(9))){ startGame(); }
+    // Potion: X or B
+    else if(gameState === "playing" && (edge(2) || edge(1))){ drinkPotion(); }
+    // Movement
+    if(gameState === "playing"){
+      var dx = 0, dy = 0;
+      if(pressed(14)) dx = -1; else if(pressed(15)) dx = 1;
+      else if(pressed(12)) dy = -1; else if(pressed(13)) dy = 1;
+      else {
+        var ax = (gp.axes && gp.axes[0]) || 0, ay = (gp.axes && gp.axes[1]) || 0;
+        if(Math.abs(ax) > 0.5 || Math.abs(ay) > 0.5){
+          if(Math.abs(ax) > Math.abs(ay)) dx = ax > 0 ? 1 : -1; else dy = ay > 0 ? 1 : -1;
+        }
+      }
+      var dirKey = dx + "," + dy;
+      if(dx || dy){
+        var t = (typeof now === "number") ? now : 0;
+        if(dirKey !== __padLastDir || t - __padLastMove >= 170){
+          __padLastDir = dirKey; __padLastMove = t;
+          tryMove(dx, dy);
+        }
+      } else { __padLastDir = ""; }
+    }
+    __padPrev = { buttons: b.map(function(x){ return !!x.pressed; }) };
+  }catch(e){ /* a broken gamepad must never break the game */ }
+}
+window.addEventListener("gamepadconnected", function(ev){
+  try{ logMsg("Gamepad connected — D-pad / stick moves, A starts, X drinks a potion."); }catch(e){}
+});
+
 function startGame(){
   audio();
   document.getElementById("startScreen").classList.add("hidden");
@@ -691,6 +748,7 @@ floorNum = 1; kills = 0; gold = 0;
 if(window.innerHeight > window.innerWidth){ COLS = 15; ROWS = 24; }
 genFloor();           // a backdrop dungeon behind the start screen
 updateHUD();
+if(!ctx || !lctx) logMsg("Canvas 2D is unavailable in this browser — the board cannot be drawn.");
 resize();
 requestAnimationFrame(function(){ resize(); requestAnimationFrame(draw); });
 </script>
