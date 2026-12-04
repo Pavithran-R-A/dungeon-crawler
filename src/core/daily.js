@@ -11,6 +11,11 @@
  * Design contract: docs/release/PHASE4-DESIGN.md §1 row 3, §2 WS-2, §5
  * (daily-seed + seeded-run freezes).
  *
+ * Phase 7 WS-2 (D-7.2): startDailyRun() stamps runStats.dailyDateKey
+ * (the UTC start date, "YYYYMMDD") after resetRun(); recordDailyResult()
+ * records under the stamped key when present, so a daily run ending
+ * after UTC midnight still counts for its start date.
+ *
  * No deceptive patterns: the daily seed and the player's seed are shown
  * truthfully (start-screen #dailyInfo, end-screen run summary line, and
  * the log line a daily run writes). A daily run is the same dungeon for
@@ -81,7 +86,10 @@ function consumePendingSeed(){
  * hides the overlays, resets the run through the single seed seam, and
  * logs the seed truthfully. A typed seed is discarded — the player
  * chose the daily run, not the typed one. Returns false while a run is
- * already playing (the dispatcher also gates this). Never throws. */
+ * already playing (the dispatcher also gates this). Never throws.
+ * Phase 7 WS-2 (D-7.2): stamps runStats.dailyDateKey with the UTC
+ * start date after resetRun(), so the run is recorded under its start
+ * date even if it ends after UTC midnight. */
 function startDailyRun(){
   try{
     if(typeof gameState !== "undefined" && gameState === "playing") return false;
@@ -95,8 +103,20 @@ function startDailyRun(){
       if(es && es.classList) es.classList.add("hidden");
     }
     resetRun((typeof selectedClassId !== "undefined") ? selectedClassId : "knight", seed);
+    // Phase 7 WS-2 (D-7.2): stamp the run-start UTC date on the run
+    // stats AFTER resetRun() — resetRun calls resetRunStats(), which
+    // would wipe a stamp made before it. recordDailyResult() uses this
+    // key, so a daily run ending after UTC midnight is still recorded
+    // under its start date. A non-daily run never gets a stamp.
+    try{
+      if(typeof runStats !== "undefined" && runStats && typeof dailyDateKey === "function")
+        runStats.dailyDateKey = dailyDateKey(new Date());
+    }catch(e){}
     if(typeof logMsg === "function")
       logMsg("Daily run — seed " + seed + ". The same dungeon for every player today.");
+    // Phase 7 WS-3 (D-7.6): a daily run also leaves the start/end
+    // overlay — release its focus trap (startGame does the same).
+    if(typeof releaseFocus === "function"){ try{ releaseFocus(); }catch(e){} }
     if(typeof focusEl === "function" && typeof document !== "undefined" && document)
       focusEl(document.getElementById("game"));
     if(typeof updateDailyDisplay === "function"){ try{ updateDailyDisplay(); }catch(e){} }
@@ -115,18 +135,32 @@ function _dailyBestIsBetter(a, b){
 }
 
 /* Record a finished run's result as the day's best, but ONLY when the
- * run used today's daily seed (summary.seed === dailySeedForDate(today)):
- * random and custom-seeded runs never touch the daily best. Called from
- * endRun() (Phase 4 WS-2 patch in serialization.js) so every finished
- * run flows through it exactly once. Returns true when the stored best
- * was written or improved, false otherwise (not a daily run, or the
- * existing best stands). Never throws. */
+ * run used the daily seed for its start date: random and custom-seeded
+ * runs never touch the daily best. Called from endRun() (Phase 4 WS-2
+ * patch in serialization.js) so every finished run flows through it
+ * exactly once. Returns true when the stored best was written or
+ * improved, false otherwise (not a daily run, or the existing best
+ * stands). Never throws.
+ *
+ * Phase 7 WS-2 (D-7.2): the run's start date comes from
+ * summary.dailyDateKey (stamped by startDailyRun()) when present, and
+ * falls back to today's key otherwise — so a daily run that ends after
+ * UTC midnight is recorded under its start date. The daily seed for a
+ * "YYYYMMDD" key is the key itself as a number (dailySeedForDate
+ * returns y*10000+m*100+d), so the seed check compares against the
+ * stamped date's seed, not the end-time date's. A summary with no
+ * stamp behaves exactly as before (today's key, today's seed). */
 function recordDailyResult(summary){
   try{
     if(!summary || typeof summary !== "object") return false;
     if(typeof loadMeta !== "function" || typeof saveMeta !== "function") return false;
-    if(summary.seed !== dailySeedForDate(new Date())) return false;
-    var key = dailyDateKey(new Date());
+    var key = null;
+    if(typeof summary.dailyDateKey === "string" && /^\d{8}$/.test(summary.dailyDateKey))
+      key = summary.dailyDateKey;
+    else
+      key = dailyDateKey(new Date());
+    var expectedSeed = parseInt(key, 10);
+    if(summary.seed !== expectedSeed) return false;
     var floors = (typeof summary.floorsReached === "number") ? summary.floorsReached : 0;
     var kills = (typeof summary.kills === "number") ? summary.kills : 0;
     var entry = { date:key, floorsReached:floors, kills:kills, won:!!summary.wins };

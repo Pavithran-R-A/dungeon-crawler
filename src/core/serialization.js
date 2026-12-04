@@ -8,22 +8,45 @@
  *   totalPotionsDrunk, genPotionsPlaced, genPotionsBefore,
  *   genDrunkBefore, genWeaponDueIdx, lastGenAttempts (state.js /
  *   generation.js), newRunStats (core/achievements.js), loadMeta,
- *   recordRun, storageGet, storageSet, storageRemove, SUSPEND_KEY
+ *   recordRun, storageGet, storageSet, storageRemove, SUSPEND_KEY,
+ *   SUSPEND_BACKUP_KEY (defined here, Phase 7 WS-2)
  *   (platform/persistence.js), updateHUD (presentation/interface.js)
  *
  * Save/load round-trip for a run. serializeRun() returns a JSON string
- * {version:1, seed, rngState, floorNum, player, enemies, items, grid,
+ * {version:2, seed, rngState, floorNum, player, enemies, items, grid,
  * stairs, gold, kills, turnCount, relics, classId, difficultyId, traps,
- * ...}; restoreRun(json) validates everything BEFORE mutating any game
- * state and returns {ok:true} or {ok:false, reason} — corrupted JSON
- * and unknown schema versions fail cleanly and never throw. The RNG
- * stream position (RNG._state) is saved and restored, so the run
- * continues deterministically after a restore. UI wiring is Phase 7;
+ * shrines, vaults, fountains, lastReliefFloor, ...}; restoreRun(json)
+ * validates everything BEFORE mutating any game state and returns
+ * {ok:true} or {ok:false, reason} — corrupted JSON and unknown schema
+ * versions fail cleanly and never throw. The RNG stream position
+ * (RNG._state) is saved and restored, so the run continues
+ * deterministically after a restore. UI wiring is Phase 7;
  * suspendRun() / resumeRun() are the proven primitives.
+ *
+ * Phase 7 WS-2 (save v2, D-7.4/D-7.5): SERIAL_VERSION 1 -> 2.
+ * serializeRun() now includes shrines, vaults, fountains and
+ * lastReliefFloor (guarded with typeof: mysteries.js / pacing.js may be
+ * absent in a partial harness boot). restoreRun() accepts v1 saves via
+ * migration: the missing v2 fields default to empty arrays / 0 and the
+ * restored run records migratedFrom:1 on runStats. suspendRun() writes
+ * the primary SUSPEND_KEY AND the backup SUSPEND_BACKUP_KEY, then reads
+ * the primary back and validates it before returning ok; resumeRun()
+ * falls back to the backup when the primary is corrupt/unreadable, and
+ * deletes BOTH keys on a successful resume. suspendRun() refuses unless
+ * gameState === "playing", so a suspend can never become a checkpoint
+ * taken from the start / dead / won screens.
  */
 "use strict";
 
-var SERIAL_VERSION = 1;
+var SERIAL_VERSION = 2;
+
+/* Phase 7 WS-2 (D-7.5): backup key for the atomic suspend. Defined
+ * here, not in persistence.js (WS-2 must not touch that file).
+ * Guarded with typeof so a partial harness boot without persistence.js
+ * never throws at load; in the full game SUSPEND_KEY is always defined
+ * (persistence.js loads first) and this is SUSPEND_KEY + ".bak". */
+var SUSPEND_BACKUP_KEY = (typeof SUSPEND_KEY !== "undefined" && typeof SUSPEND_KEY === "string" && SUSPEND_KEY)
+  ? SUSPEND_KEY + ".bak" : null;
 
 function _deepCopy(v){
   try{ return JSON.parse(JSON.stringify(v)); }catch(e){ return null; }
@@ -166,6 +189,18 @@ function serializeRun(){
   var trapsCopy = [];
   try{ if(typeof traps !== "undefined" && traps) trapsCopy = _deepCopy(traps) || []; }catch(e){}
   if(playerCopy === null || enemiesCopy === null || itemsCopy === null || gridCopy === null) return null;
+  // Phase 7 WS-2 (D-7.4): v2 feature state. Guarded with typeof:
+  // mysteries.js / pacing.js may be absent in a partial harness boot,
+  // in which case the fields default to empty / 0 (never undefined,
+  // so a v2 save always carries all four fields).
+  var shrinesCopy = [];
+  try{ if(typeof shrines !== "undefined" && shrines) shrinesCopy = _deepCopy(shrines) || []; }catch(e){}
+  var vaultsCopy = [];
+  try{ if(typeof vaults !== "undefined" && vaults) vaultsCopy = _deepCopy(vaults) || []; }catch(e){}
+  var fountainsCopy = [];
+  try{ if(typeof fountains !== "undefined" && fountains) fountainsCopy = _deepCopy(fountains) || []; }catch(e){}
+  var reliefFloor = 0;
+  try{ if(typeof lastReliefFloor !== "undefined" && _isNum(lastReliefFloor)) reliefFloor = lastReliefFloor; }catch(e){}
   var save = {
     version:SERIAL_VERSION,
     seed:(typeof getRunSeed === "function") ? getRunSeed() : 0,
@@ -183,6 +218,10 @@ function serializeRun(){
     classId:(player && player.classId) ? player.classId : (runStats ? runStats.classId : "knight"),
     difficultyId:runStats ? runStats.difficultyId : "wanderer",
     traps:trapsCopy,
+    shrines:shrinesCopy,
+    vaults:vaultsCopy,
+    fountains:fountainsCopy,
+    lastReliefFloor:reliefFloor,
     gameState:gameState,
     floats:_deepCopy(floats) || [],
     messages:_deepCopy(messages) || [],
@@ -200,10 +239,13 @@ function serializeRun(){
 function _isNum(v){ return typeof v === "number" && !isNaN(v); }
 
 /* Validate a parsed save object without touching game state. Returns
-   null when valid, else a human-readable reason. */
+   null when valid, else a human-readable reason. Accepts version 1
+   (migration: the v2 fields are optional and default on restore) and
+   version 2 (the v2 fields are required and must be well-typed);
+   any other version fails. */
 function _validateSave(save){
   if(!save || typeof save !== "object" || Array.isArray(save)) return "save is not an object";
-  if(save.version !== SERIAL_VERSION) return "unsupported version: " + save.version;
+  if(save.version !== 1 && save.version !== SERIAL_VERSION) return "unsupported version: " + save.version;
   if(!_isNum(save.seed)) return "missing/invalid seed";
   if(!_isNum(save.floorNum) || save.floorNum < 1 || save.floorNum > 25) return "invalid floorNum: " + save.floorNum;
   if(!save.player || typeof save.player !== "object") return "missing player";
@@ -214,6 +256,21 @@ function _validateSave(save){
   if(!Array.isArray(save.enemies)) return "missing/invalid enemies";
   if(!Array.isArray(save.items)) return "missing/invalid items";
   if(!_isNum(save.gold) || !_isNum(save.kills) || !_isNum(save.turnCount)) return "invalid gold/kills/turnCount";
+  // Phase 7 WS-2 (D-7.4): v2 feature state. A v2 save must carry all
+  // four fields with the right types; a v1 save has none of them and
+  // is migrated on restore. A v2 save with a mistyped field is
+  // corrupt, not migratable — it fails here, before any mutation.
+  if(save.version === SERIAL_VERSION){
+    if(!Array.isArray(save.shrines)) return "missing/invalid shrines";
+    if(!Array.isArray(save.vaults)) return "missing/invalid vaults";
+    if(!Array.isArray(save.fountains)) return "missing/invalid fountains";
+    if(!_isNum(save.lastReliefFloor)) return "missing/invalid lastReliefFloor";
+  } else {
+    if(save.shrines !== undefined && !Array.isArray(save.shrines)) return "invalid shrines";
+    if(save.vaults !== undefined && !Array.isArray(save.vaults)) return "invalid vaults";
+    if(save.fountains !== undefined && !Array.isArray(save.fountains)) return "invalid fountains";
+    if(save.lastReliefFloor !== undefined && !_isNum(save.lastReliefFloor)) return "invalid lastReliefFloor";
+  }
   if(save.gameState !== undefined && save.gameState !== "playing") return "cannot restore a finished run (gameState: " + save.gameState + ")";
   return null;
 }
@@ -253,7 +310,25 @@ function restoreRun(json){
     if(save.genWeaponDueIdx !== undefined) genWeaponDueIdx = save.genWeaponDueIdx;
     if(_isNum(save.lastGenAttempts)) lastGenAttempts = save.lastGenAttempts;
     if(Array.isArray(save.traps) && typeof traps !== "undefined") traps = _deepCopy(save.traps);
+    // Phase 7 WS-2 (D-7.4): v2 feature state. A v1 save carries none
+    // of these fields: they default to empty arrays / 0 — the
+    // documented one-time migration cost (that floor's shrines /
+    // vaults / fountains were generated live under v1 and never
+    // serialised, so they are lost, not re-placed). A v2 save restores
+    // them exactly (validated as arrays / number by _validateSave
+    // before any mutation above). Guarded with typeof so a partial
+    // harness boot without mysteries.js / pacing.js never throws.
+    var migrated = (save.version === 1);
+    if(Array.isArray(save.shrines) && typeof shrines !== "undefined") shrines = _deepCopy(save.shrines);
+    else if(typeof shrines !== "undefined") shrines = [];
+    if(Array.isArray(save.vaults) && typeof vaults !== "undefined") vaults = _deepCopy(save.vaults);
+    else if(typeof vaults !== "undefined") vaults = [];
+    if(Array.isArray(save.fountains) && typeof fountains !== "undefined") fountains = _deepCopy(save.fountains);
+    else if(typeof fountains !== "undefined") fountains = [];
+    if(_isNum(save.lastReliefFloor) && typeof lastReliefFloor !== "undefined") lastReliefFloor = save.lastReliefFloor;
+    else if(typeof lastReliefFloor !== "undefined") lastReliefFloor = 0;
     if(save.stats && typeof save.stats === "object") runStats = _deepCopy(save.stats);
+    if(migrated && runStats) runStats.migratedFrom = 1;
     if(save.classId && player) player.classId = save.classId;
     if(save.difficultyId && runStats) runStats.difficultyId = save.difficultyId;
     if(save.relics && player) player.relics = _deepCopy(save.relics);
@@ -261,35 +336,130 @@ function restoreRun(json){
     return { ok:false, reason:"restore failed: " + e.message };
   }
   try{ if(typeof updateHUD === "function") updateHUD(); }catch(e){}
-  return { ok:true };
+  return migrated ? { ok:true, migratedFrom:1 } : { ok:true };
 }
 
-/* ---- Suspend / resume (Phase 7 UI calls these) ---- */
+/* ---- Suspend / resume (Phase 7 UI calls these) ----
+ * Phase 7 WS-2 (D-7.5): atomic suspend + no-checkpoint-exploit.
+ *
+ * suspendRun() refuses unless gameState === "playing" — no suspend
+ * from the start / dead / won screens, so a suspend can never be a
+ * checkpoint taken outside a live run. It then writes the backup key
+ * FIRST and the primary second, and reads the primary back and
+ * validates it (JSON.parse + _validateSave) before returning ok.
+ * Backup-first ordering is deliberate: if the primary write throws,
+ * the pre-existing primary is still intact, so the old suspend
+ * survives; if the backup write throws, nothing was overwritten at
+ * all. On any failure after writes began, the previously stored
+ * primary + backup are restored best-effort, so a failed suspend
+ * leaves any pre-existing suspend intact whenever the storage layer
+ * allows it. A write failure returns {ok:false} and never reports ok
+ * for a half-written primary.
+ *
+ * resumeRun() reads the primary; when it is corrupt or unreadable it
+ * falls back to the backup. A successful resume deletes BOTH keys, so
+ * the suspend is consumed — a second resume fails with
+ * "no suspended run". A failed resume deletes nothing and leaves the
+ * live run untouched (restoreRun validates before mutating). */
 function suspendRun(){
+  try{
+    if(typeof gameState !== "undefined" && gameState !== "playing")
+      return { ok:false, reason:"cannot suspend while gameState is '" + gameState + "'" };
+  }catch(e){}
   var json = null;
   try{ json = serializeRun(); }catch(e){ return { ok:false, reason:"serialize failed: " + e.message }; }
   if(json === null) return { ok:false, reason:"serialize failed" };
+  if(typeof storageSet !== "function" || typeof SUSPEND_KEY === "undefined")
+    return { ok:false, reason:"no storage available" };
+  // Capture the pre-existing suspend so a failed write can put it back.
+  var oldPrimary = null, oldBackup = null;
+  try{ if(typeof storageGet === "function") oldPrimary = storageGet(SUSPEND_KEY); }catch(e){}
+  try{ if(typeof storageGet === "function" && SUSPEND_BACKUP_KEY) oldBackup = storageGet(SUSPEND_BACKUP_KEY); }catch(e){}
+  function _restoreOld(){
+    try{
+      if(oldPrimary !== null && oldPrimary !== undefined) storageSet(SUSPEND_KEY, oldPrimary);
+      else if(typeof storageRemove === "function") storageRemove(SUSPEND_KEY);
+    }catch(e){}
+    try{
+      if(SUSPEND_BACKUP_KEY){
+        if(oldBackup !== null && oldBackup !== undefined) storageSet(SUSPEND_BACKUP_KEY, oldBackup);
+        else if(typeof storageRemove === "function") storageRemove(SUSPEND_BACKUP_KEY);
+      }
+    }catch(e){}
+  }
   try{
-    if(typeof storageSet === "function" && typeof SUSPEND_KEY !== "undefined"){
-      if(storageSet(SUSPEND_KEY, json)) return { ok:true };
+    // Backup first, primary second (see header note above).
+    if(SUSPEND_BACKUP_KEY && !storageSet(SUSPEND_BACKUP_KEY, json))
+      return { ok:false, reason:"storage write failed (backup)" };
+    if(!storageSet(SUSPEND_KEY, json)){
+      _restoreOld();
       return { ok:false, reason:"storage write failed" };
     }
-  }catch(e){ return { ok:false, reason:"suspend failed: " + e.message }; }
-  return { ok:false, reason:"no storage available" };
+  }catch(e){
+    _restoreOld();
+    return { ok:false, reason:"suspend failed: " + e.message };
+  }
+  // Read the primary back and validate it before reporting ok — a
+  // half-written or truncated primary must never pass as a suspend.
+  var checkJson = null;
+  try{
+    if(typeof storageGet === "function") checkJson = storageGet(SUSPEND_KEY);
+  }catch(e){ _restoreOld(); return { ok:false, reason:"suspend read-back failed: " + e.message }; }
+  if(checkJson === null || checkJson === undefined){
+    _restoreOld();
+    return { ok:false, reason:"suspend read-back failed: primary missing after write" };
+  }
+  var parsed = null;
+  try{ parsed = JSON.parse(checkJson); }catch(e){
+    _restoreOld();
+    return { ok:false, reason:"suspend read-back failed: primary is not valid JSON" };
+  }
+  var verr = null;
+  try{ verr = _validateSave(parsed); }catch(e){ verr = "validation failed: " + e.message; }
+  if(verr){
+    _restoreOld();
+    return { ok:false, reason:"suspend read-back failed: " + verr };
+  }
+  return { ok:true };
 }
 
 function resumeRun(){
   var json = null;
+  var primaryReason = null;
   try{
     if(typeof storageGet === "function" && typeof SUSPEND_KEY !== "undefined")
       json = storageGet(SUSPEND_KEY);
-  }catch(e){ return { ok:false, reason:"suspend read failed: " + e.message }; }
-  if(json === null || json === undefined) return { ok:false, reason:"no suspended run" };
-  var result = restoreRun(json);
-  if(result.ok){
-    try{ if(typeof storageRemove === "function") storageRemove(SUSPEND_KEY); }catch(e){}
+  }catch(e){ primaryReason = "unreadable: " + e.message; }
+  if(json !== null && json !== undefined){
+    var result = restoreRun(json);
+    if(result.ok){
+      try{ if(typeof storageRemove === "function") storageRemove(SUSPEND_KEY); }catch(e){}
+      try{ if(typeof storageRemove === "function" && SUSPEND_BACKUP_KEY) storageRemove(SUSPEND_BACKUP_KEY); }catch(e){}
+      return result;
+    }
+    primaryReason = result.reason;
   }
-  return result;
+  // Primary absent, unreadable, or corrupt: fall back to the backup.
+  // (An absent primary with a live backup happens when a suspend was
+  // interrupted between its backup write and its primary write.)
+  if(SUSPEND_BACKUP_KEY){
+    var backupJson = null;
+    try{
+      if(typeof storageGet === "function") backupJson = storageGet(SUSPEND_BACKUP_KEY);
+    }catch(e){ backupJson = null; }
+    if(backupJson !== null && backupJson !== undefined){
+      var backupResult = restoreRun(backupJson);
+      if(backupResult.ok){
+        try{ if(typeof storageRemove === "function") storageRemove(SUSPEND_KEY); }catch(e){}
+        try{ if(typeof storageRemove === "function") storageRemove(SUSPEND_BACKUP_KEY); }catch(e){}
+        return backupResult;
+      }
+      return { ok:false, reason:"suspended run is corrupt (primary and backup): " + backupResult.reason };
+    }
+  }
+  if(json === null || json === undefined)
+    return { ok:false, reason:"no suspended run" };
+  return { ok:false, reason:"suspended run is corrupt: " + (primaryReason || "unreadable") };
 }
 
 function hasSuspendedRun(){

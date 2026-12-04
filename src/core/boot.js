@@ -85,7 +85,20 @@ if(typeof updateBoonDisplay === "function") updateBoonDisplay(); // Phase 4 WS-5
   }
 })();
 if(typeof updateDailyDisplay === "function") updateDailyDisplay();
-if(!ctx || !lctx) showCanvasError(!ctx ? "game board" : "lighting");
+// Phase 7 WS-5: wire the screens module (Continue button + overlay
+// buttons) and show Continue only when a suspended run exists. Both
+// calls are guarded: pre-integration (screens.js not yet loaded) they
+// are no-ops, and screens.js self-inits on load as well, so either
+// load order ends wired. buildScreens() is idempotent.
+if(typeof buildScreens === "function"){ try{ buildScreens(); }catch(e){} }
+if(typeof refreshContinueButton === "function"){ try{ refreshContinueButton(); }catch(e){} }
 resize();
 focusEl(document.getElementById("startBtn")); // G14: start screen owns focus at boot
+// Phase 7 WS-3 (D-7.6): trap Tab inside the start overlay while it is
+// visible; startGame()/startDailyRun() release it on game start. The
+// trap is installed BEFORE showCanvasError below, so when the board
+// cannot be drawn the (topmost) error overlay's trap replaces it, and
+// dismissing the error re-traps the start screen (renderer.js).
+try{ if(typeof trapFocus === "function") trapFocus(document.getElementById("startScreen")); }catch(e){}
+if(!ctx || !lctx) showCanvasError(!ctx ? "game board" : "lighting");
 requestAnimationFrame(function(){ resize(); requestAnimationFrame(draw); });
