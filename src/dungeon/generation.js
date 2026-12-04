@@ -3,7 +3,13 @@
  * Globals used: ROWS, COLS, TILE_WALL, TILE_FLOOR, grid, player, enemies, items,
  *   floats, stairs, floorNum, LAST_FLOOR, lastGenAttempts, genPotionsBefore,
  *   genDrunkBefore, genPotionsPlaced, genWeaponDueIdx, totalPotionsDrunk, rnd,
- *   choice, dist, isFloor, enemyAt, itemAt, makeEnemy, WEAPONS, console
+ *   choice, dist, isFloor, enemyAt, itemAt, makeEnemy, WEAPONS, console,
+ *   isBossFloor, getBiomeForFloor (dungeon/biomes.js), applyDifficultyToEnemy,
+ *   goldMult, potionDropMult (core/difficulty.js), weaponIdxForFloor
+ *   (progression/equipment.js), pickSpawnType, spawnGroupSize
+ *   (combat/enemies.js), placeTraps, placeSecretRoom, placeElites,
+ *   placeMerchant, spawnConsumableLoot, traps, secretRoom, merchant,
+ *   merchantOpen (dungeon/features.js)
  * Extracted verbatim from app/index.html lines 291-506 at c01e2a1 (Phase 2). No logic changes.
  */
 "use strict";
@@ -59,16 +65,16 @@ function validateFloor(){
     }
   }
   if(Object.keys(seen).length !== floorTiles) return fail("unreachable floor tiles: " + Object.keys(seen).length + "/" + floorTiles);
-  // Reachable stairs (floors 1-4) / reachable boss (floor 5).
-  if(floorNum < LAST_FLOOR){
+  // Reachable stairs (non-boss floors) / reachable boss (boss floors 5/10/15/20/25).
+  if(!isBossFloor(floorNum)){
     if(!stairs) return fail("no stairs on floor " + floorNum);
     if(!isFloor(stairs.x, stairs.y)) return fail("stairs tile is not a floor tile");
     if(!seen[key(stairs.x, stairs.y)]) return fail("stairs unreachable");
   } else {
     var king = null;
     for(var bi=0;bi<enemies.length;bi++) if(enemies[bi].boss){ king = enemies[bi]; break; }
-    if(!king) return fail("no Bone King on floor " + LAST_FLOOR);
-    if(!seen[key(king.x, king.y)]) return fail("Bone King unreachable");
+    if(!king) return fail("no boss on floor " + floorNum);
+    if(!seen[key(king.x, king.y)]) return fail("boss unreachable on floor " + floorNum);
   }
   // No overlapping critical objects; every enemy/item on a floor tile.
   var occupied = {};
@@ -109,6 +115,10 @@ function validateFloor(){
 
 function genFloorAttempt(){
   grid = []; enemies = []; items = []; floats = [];
+  // WS-5: feature state is floor-scoped — reset every attempt so a
+  // validateFloor() retry never carries stale traps/merchant state.
+  // Guarded: features.js may be absent in a partial harness boot.
+  if(typeof traps !== "undefined"){ traps = []; secretRoom = null; merchant = null; merchantOpen = false; }
   // G04 bookkeeping for validateFloor(): potion/weapon accounting.
   genPotionsBefore = player.potions;
   genDrunkBefore = totalPotionsDrunk;
@@ -148,7 +158,7 @@ function genFloorAttempt(){
   player.x = start.cx; player.y = start.cy;
   var far = rooms[0], farD = -1;
   rooms.forEach(function(r){ var d = dist(start.cx,start.cy,r.cx,r.cy); if(d>farD){ farD=d; far=r; } });
-  stairs = (floorNum < LAST_FLOOR) ? {x:far.cx, y:far.cy} : null;
+  stairs = (!isBossFloor(floorNum)) ? {x:far.cx, y:far.cy} : null;
   if(stairs && stairs.x===player.x && stairs.y===player.y) stairs.x += 1;
 
   // Scatter helper: random floor tile in a room, away from the player
@@ -184,7 +194,13 @@ function genFloorAttempt(){
   }
 
   // Enemies — numbers and strength rise each floor
-  if(floorNum === LAST_FLOOR){
+  // WS-3: biome id for spawn weights (WS-1 getBiomeForFloor). The short
+  // id is the spawn-table key in enemies.js (weights are keyed
+  // "mossy"/"flooded"/...); the long id would match zero weights and
+  // every spawn would fall back to skeleton. "mossy" fallback keeps
+  // this working on a pre-WS-1 base.
+  var biomeId = (typeof getBiomeForFloor === "function") ? (getBiomeForFloor(floorNum).shortId || getBiomeForFloor(floorNum).id) : "mossy";
+  if(isBossFloor(floorNum)){
     var bossPos = {x:far.cx, y:far.cy};
     // Single-room edge: the farthest room IS the start room, so the boss
     // would spawn on the player's tile — unhittable (bumping needs an
@@ -192,35 +208,70 @@ function genFloorAttempt(){
     // Shift it one tile, mirroring the stairs shift above; centre+1 is
     // always inside the room (width >= 4).
     if(bossPos.x === player.x && bossPos.y === player.y) bossPos.x += 1;
-    enemies.push(makeEnemy("king", bossPos.x, bossPos.y));
+    // WS-1 (b3) as corrected at integration: makeBoss(floorNum, x, y)
+    // returns null for floor 5 (the Bone King is built by
+    // makeEnemy("king")), so floor 5 keeps makeEnemy("king") and only
+    // floors 10/15/20/25 use makeBoss. Every boss is difficulty-scaled.
+    var bossEnemy = (floorNum === 5)
+      ? makeEnemy("king", bossPos.x, bossPos.y)
+      : ((typeof makeBoss === "function") ? makeBoss(floorNum, bossPos.x, bossPos.y) : makeEnemy("king", bossPos.x, bossPos.y));
+    enemies.push(applyDifficultyToEnemy(bossEnemy));
     var nBoss = 3;
-    for(var b2=0;b2<nBoss;b2++){ var bp = scatter(3); if(bp) enemies.push(makeEnemy(choice(["skeleton","bat","slime"]), bp.x, bp.y)); }
+    for(var b2=0;b2<nBoss;b2++){ var bp = scatter(3); if(bp) enemies.push(applyDifficultyToEnemy(makeEnemy(pickSpawnType(biomeId, floorNum), bp.x, bp.y))); }
   } else {
     var base = 2 + floorNum*2; // 4,6,8,10 at full strength
     var n = floorNum <= 2 ? Math.max(2, Math.round(base*0.75)) : base; // gentler floors 1–2: 3,5,8,10
     for(var e=0;e<n;e++){
       var p = scatter(3); if(!p) continue;
-      var type = choice(["skeleton","skeleton","bat","slime"]);
-      enemies.push(makeEnemy(type, p.x, p.y));
+      // WS-3: biome-weighted pick (full 20-type table with minFloor);
+      // swarmers arrive in groups of 3–5 (each group member gets its
+      // own scatter so validateFloor's no-overlap invariant still
+      // holds). WS-1: every spawn is difficulty-scaled.
+      var type = pickSpawnType(biomeId, floorNum);
+      var group = spawnGroupSize(type);
+      enemies.push(applyDifficultyToEnemy(makeEnemy(type, p.x, p.y)));
+      for(var g2=1;g2<group;g2++){
+        var gp3 = scatter(3); if(!gp3) break;
+        enemies.push(applyDifficultyToEnemy(makeEnemy(type, gp3.x, gp3.y)));
+      }
     }
   }
 
   // Loot: gold piles, potions, and one weapon upgrade (floors 1–4)
   var g = rnd(3,5);
-  for(var gi=0; gi<g; gi++){ var gp = scatter(1); if(gp) items.push({kind:"gold", x:gp.x, y:gp.y, amt:rnd(5,20)+floorNum*3}); }
+  for(var gi=0; gi<g; gi++){ var gp = scatter(1); if(gp) items.push({kind:"gold", x:gp.x, y:gp.y, amt:Math.round((rnd(5,20)+floorNum*3) * goldMult())}); }
   var pn = rnd(1,2);
+  // Nightmare (0.75x potion drops): a chance to place one fewer potion.
+  // No extra RNG draw when the multiplier is 1, so Delver/Wanderer
+  // generation streams are unchanged.
+  if(potionDropMult() < 1 && RNG.next() > potionDropMult()) pn = Math.max(1, pn-1);
   for(var pi=0; pi<pn; pi++){ var pp = placeEssential(1); if(pp) items.push({kind:"potion", x:pp.x, y:pp.y}); }
   if(floorNum === 1 && !items.some(function(it){ return it.kind === "potion"; })){
     var gp2 = placeEssential(1); if(gp2) items.push({kind:"potion", x:gp2.x, y:gp2.y}); // floor 1 always has a potion
   }
-  if(floorNum < LAST_FLOOR && player.weaponIdx < WEAPONS.length-1){
-    genWeaponDueIdx = player.weaponIdx+1;
+  if(!isBossFloor(floorNum) && player.weaponIdx < WEAPONS.length-1){
+    // WS-4: the due weapon is the next-tier pick for this floor (seeded
+    // rnd within the tier the floor band unlocks), clamped strictly above
+    // the current weapon so progression is monotonic — a player who
+    // skipped a pickup is never owed a downgrade. validateFloor()'s
+    // weapon-due check (genWeaponDueIdx) is unchanged and still green.
+    genWeaponDueIdx = weaponIdxForFloor(floorNum);
+    if(genWeaponDueIdx <= player.weaponIdx) genWeaponDueIdx = player.weaponIdx + 1;
     var wp = placeEssential(2);
-    if(wp) items.push({kind:"weapon", x:wp.x, y:wp.y, idx:player.weaponIdx+1});
+    if(wp) items.push({kind:"weapon", x:wp.x, y:wp.y, idx:genWeaponDueIdx});
   }
-  if(floorNum === LAST_FLOOR){
+  if(isBossFloor(floorNum)){
     var kp = placeEssential(1); if(kp) items.push({kind:"potion", x:kp.x, y:kp.y});
   }
   // G04 — snapshot for validateFloor(): how many potions this attempt placed.
   genPotionsPlaced = items.filter(function(it){ return it.kind === "potion"; }).length;
+  // WS-5: dungeon features — traps, secret room, elites, merchant, consumable loot.
+  // Every placement helper only uses free floor tiles (never the player
+  // spawn, stairs, an enemy, an item, or another trap/merchant), and
+  // traps never block movement, so validateFloor() stays green.
+  if(typeof placeTraps === "function") placeTraps(grid, rooms, floorNum);
+  if(typeof placeSecretRoom === "function") placeSecretRoom(rooms, floorNum);
+  if(typeof placeElites === "function") placeElites(floorNum);
+  if(typeof placeMerchant === "function") placeMerchant(rooms, floorNum);
+  if(typeof spawnConsumableLoot === "function") spawnConsumableLoot(rooms, floorNum);
 }
