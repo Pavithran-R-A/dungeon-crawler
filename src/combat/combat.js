@@ -222,7 +222,7 @@ function enemyTurn(){
       if(e.boss && e.telegraph){
         e.telegraph = false;
         if(e.specialName) logMsg(e.name + "'s " + e.specialName + " fizzles as you slip away into the dark.");
-        else logMsg("👑 The Bone King's BONE SHATTER fizzles as you slip away into the dark.");
+        else logMsg("The Bone King's BONE SHATTER fizzles as you slip away into the dark.");
       }
       if(!e.alerted) continue; // only the far side of the dungeon slumbers until you draw near
     }
@@ -281,7 +281,7 @@ function enemyTurn(){
         var healed = Math.min(4, patient.maxhp - patient.hp);
         patient.hp += healed;
         addFloat(patient.x, patient.y, "+"+healed, "#8be08b");
-        logMsg("🌿 The " + e.name + " mends the " + patient.name + " for " + healed + ".");
+        logMsg("The " + e.name + " mends the " + patient.name + " for " + healed + ".");
       }
       else if(d === 1){ enemyDamagePlayer(e, e.atk); }
       else { stepToward(e); }
@@ -296,7 +296,7 @@ function enemyTurn(){
           var bx = e.x + rnd(-3,3), by = e.y + rnd(-3,3);
           if(freeTile(bx, by)){ e.x = bx; e.y = by; burrowed = true; break; }
         }
-        if(burrowed) logMsg("🦡 The Molefiend burrows through the dark!");
+        if(burrowed) logMsg("The Molefiend burrows through the dark!");
       }
       if(!burrowed){
         if(d === 1){ enemyDamagePlayer(e, e.atk); }
@@ -313,7 +313,7 @@ function enemyTurn(){
           var wx = player.x + bdirs[wi][0], wy = player.y + bdirs[wi][1];
           if(freeTile(wx, wy)){ e.x = wx; e.y = wy; blinked = true; break; }
         }
-        if(blinked) logMsg("👻 The Hollow Wraith blinks through the dark!");
+        if(blinked) logMsg("The Hollow Wraith blinks through the dark!");
       }
       if(!blinked){
         if(d === 1){ enemyDamagePlayer(e, e.atk); }
@@ -325,9 +325,9 @@ function enemyTurn(){
       // then crashes down on even turns: +2 damage adjacent, or a
       // 2-tile charge to close in. Acts every turn, never stalls.
       if(turnCount % 2 === 1){
-        logMsg("👹 The Crypt Ogre rears up — get clear!");
+        logMsg("The Crypt Ogre rears up — get clear!");
       } else if(d === 1){
-        enemyDamagePlayer(e, e.atk + 2, "👹 The Crypt Ogre slams you for " + (e.atk+2) + "!");
+        enemyDamagePlayer(e, e.atk + 2, "The Crypt Ogre slams you for " + (e.atk+2) + "!");
       } else {
         stepToward(e); stepToward(e);
       }
@@ -339,7 +339,7 @@ function enemyTurn(){
         if(gameState === "playing" && gold > 0){
           var stolen = Math.min(gold, rnd(3, 8));
           gold -= stolen;
-          logMsg("🥷 The Crypt Thief snatches " + stolen + " gold!");
+          logMsg("The Crypt Thief snatches " + stolen + " gold!");
         }
       }
       else { stepToward(e); }
@@ -357,7 +357,7 @@ function enemyTurn(){
           var sx = e.x + sdirs[si][0], sy = e.y + sdirs[si][1];
           if(freeTile(sx, sy)){ enemies.push(makeEnemy("mite", sx, sy)); summoned = true; break; }
         }
-        if(summoned) logMsg("🧙 The Ember Cultist summons a Slime Mite!");
+        if(summoned) logMsg("The Ember Cultist summons a Slime Mite!");
         else stepToward(e);
       }
       else if(d <= 3 && hasLineOfSight(e) && turnCount - e.lastSpit >= 2){
@@ -370,7 +370,7 @@ function enemyTurn(){
       // Aura: at range 1–2 its spores bite for 2 before it acts; adjacent
       // it also lands its melee hit; otherwise it closes in.
       if(d <= 2){
-        enemyDamagePlayer(e, 2, "🦠 The Sporefiend's spores choke you for 2.");
+        enemyDamagePlayer(e, 2, "The Sporefiend's spores choke you for 2.");
         if(gameState !== "playing") return;
       }
       if(d === 1){ enemyDamagePlayer(e, e.atk); }
@@ -456,10 +456,10 @@ function enemyTurn(){
           // king deals 22 damage per 4-turn cycle instead of 28.
           if(e.telegraph){
             e.telegraph = false;
-            enemyDamagePlayer(e, e.atk + 4, "👑 The Bone King unleashes BONE SHATTER for " + (e.atk+4) + "!");
+            enemyDamagePlayer(e, e.atk + 4, "The Bone King unleashes BONE SHATTER for " + (e.atk+4) + "!");
           } else if(turnCount % 4 === 0){
             e.telegraph = true;
-            logMsg("👑 The Bone King raises his shattered blade — BONE SHATTER is coming! Step away!");
+            logMsg("The Bone King raises his shattered blade — BONE SHATTER is coming! Step away!");
           } else {
             enemyDamagePlayer(e, e.atk);
           }
@@ -470,7 +470,7 @@ function enemyTurn(){
         // The hero stepped out of reach after the telegraph: the shatter
         // fizzles, and the king closes in again instead of striking air.
         e.telegraph = false;
-        logMsg("👑 The Bone King's BONE SHATTER fizzles — you stepped out of reach!");
+        logMsg("The Bone King's BONE SHATTER fizzles — you stepped out of reach!");
         stepToward(e);
       } else {
         stepToward(e);

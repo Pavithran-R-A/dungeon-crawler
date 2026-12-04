@@ -162,7 +162,7 @@ function onEnemyDeath(e, dropX, dropY){
     if(dist(dropX, dropY, player.x, player.y) === 1){
       // Phase 4 WS-1: the blast is its own damage source — the recap
       // must say "explosion", not "combat".
-      enemyDamagePlayer(e, 4, "💥 The " + e.name + " explodes for 4!", "blast");
+      enemyDamagePlayer(e, 4, "The " + e.name + " explodes for 4!", "blast");
     }
     var blastBoss = null;
     for(var j=enemies.length-1;j>=0;j--){
