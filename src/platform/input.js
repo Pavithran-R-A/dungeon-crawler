@@ -47,6 +47,11 @@
 // gameplay actions are inert there. While playing, "start" is ignored,
 // so Enter mid-run can never restart the run.
 //
+// Pause (Phase 7): P toggles the pause menu, I toggles the inventory
+// (both playing-only, edge-triggered). While paused, or while any
+// Phase 7 screen overlay is open, move / drink / merchant / consumable
+// / buy actions are inert — see the gate inside dispatchAction below.
+//
 // Escape is intentionally unhandled (G14): it does nothing in every game
 // state — it never dismisses an overlay, restarts, or spends a turn.
 var DIRS = { up:[0,-1], down:[0,1], left:[-1,0], right:[1,0] };
@@ -60,7 +65,8 @@ var BINDINGS = {
   w: "up", s: "down", a: "left", d: "right",
   q: "drink", Enter: "start", " ": "start",
   "1": "select-knight", "2": "select-rogue", "3": "select-acolyte", "4": "select-ranger",
-  m: "merchant", b: "bomb", n: "bandage", v: "smoke", y: "daily", u: "cycle-boon"
+  m: "merchant", b: "bomb", n: "bandage", v: "smoke", y: "daily", u: "cycle-boon",
+  p: "pause", i: "inventory"
 };
 var INPUT_REPEAT_MS = 120;
 var windowFocused = true; // assumed focused until a blur event says otherwise
@@ -117,7 +123,40 @@ function dispatchAction(type, payload){
     if(dailyStarted && typeof sfx !== "undefined" && typeof sfx.uiClick === "function") sfx.uiClick();
     return dailyStarted;
   }
+  // Phase 7 integration (WS-5 gap): P pauses, I opens the inventory.
+  // Edge-triggered; playing only (showPause / showInventory enforce
+  // their own guards: no pause while the merchant or another screen is
+  // open, no inventory while paused). No turn is ever spent. Placed
+  // before the menus gate below: while paused, "pause" must still get
+  // through to resume (the pause gate further down only blocks
+  // gameplay actions).
+  if(type === "pause"){
+    if(gameState !== "playing") return false;
+    if(payload.repeat) return false;
+    if(typeof togglePause === "function") togglePause();
+    return true;
+  }
+  if(type === "inventory"){
+    if(gameState !== "playing") return false;
+    if(payload.repeat) return false;
+    if(typeof toggleInventory === "function") toggleInventory();
+    return true;
+  }
   if(gameState !== "playing") return false; // menus: only "start" gets through
+  // Phase 7 integration (WS-5 gap): while paused, or while any Phase 7
+  // screen overlay is open (pause / inventory / tutorial / achievements
+  // / stats / credits), gameplay actions are inert — the game is frozen
+  // or the board is covered, so a move key must never step the hero
+  // blind. The gate lives here so every input path (keyboard, touch,
+  // gamepad) inherits it. "pause" / "inventory" themselves are handled
+  // above and never reach this gate. The merchant overlay is NOT gated
+  // (pre-existing Phase 3 behaviour: buying costs no turn and the game
+  // stays live behind it — deliberately untouched here).
+  if((typeof isPaused === "function" && isPaused()) ||
+     (typeof isAnyScreenOpen === "function" && isAnyScreenOpen())){
+    if(type === "move" || type === "drink" || type === "merchant" ||
+       type === "bomb" || type === "bandage" || type === "smoke" || type === "buy") return false;
+  }
   if(type === "move"){
     var dx = Math.sign(payload.dx || 0), dy = Math.sign(payload.dy || 0);
     if(!dx && !dy) return false;
@@ -211,6 +250,10 @@ document.addEventListener("keydown", function(ev){
     dispatchAction("cycle-boon", { repeat: ev.repeat });
   } else if(action === "merchant" || action === "bomb" || action === "bandage" || action === "smoke"){
     dispatchAction(action, { repeat: ev.repeat });
+  } else if(action === "pause" || action === "inventory"){
+    // Phase 7 integration: P pauses, I opens the inventory (playing
+    // only; dispatchAction enforces the gate + edge-triggering).
+    dispatchAction(action, { repeat: ev.repeat });
   } else if(action === "daily"){
     dispatchAction("daily", { repeat: ev.repeat });
   } else {
@@ -295,6 +338,10 @@ function maybeStartMenuMusic(){
 
 function startGame(){
   audio();
+  // Phase 7 WS-3 (D-7.6): leaving the start/end overlay releases its
+  // focus trap (focus returns to the invoking element); the canvas
+  // takes focus below, so gameplay keys keep working.
+  try{ if(typeof releaseFocus === "function") releaseFocus(); }catch(e){}
   document.getElementById("startScreen").classList.add("hidden");
   document.getElementById("endScreen").classList.add("hidden");
   // Phase 4 WS-2: a seed typed on the start screen starts a seeded run

@@ -16,7 +16,17 @@
  * Meta shape (version 1):
  *   { version:1,
  *     settings:{ sound:true, difficultyId:"wanderer", classId:"knight",
- *       audio:{ master:0.8, music:0.7, ambience:0.6, sfx:0.9, muted:false } },
+ *       audio:{ master:0.8, music:0.7, ambience:0.6, sfx:0.9, muted:false },
+ *       a11y:{ textScale:1, darkness:0.6, contrast:1, reducedMotion:false,
+ *         flashing:true, colorblind:false } },
+ *
+ * Phase 7 WS-4: settings.a11y holds the six persistent accessibility
+ * fields (see defaultA11y below). Meta version stays 1 — this is a
+ * settings field, not a meta migration. Defaults preserve current
+ * behaviour exactly (darkness 0.6 = today's torch alpha; flashing true
+ * = today's hit flash; textScale 1 = today's sizes). No screen-shake
+ * setting exists: no shake exists in the renderer, and unvalidated
+ * features are never advertised.
  *     unlocks:{},                 // future unlock flags, key -> true
  *     achievements:[ids],         // unlocked achievement ids
  *     totals:{ totalKills, totalBossesSlain, totalEliteKills, totalWins,
@@ -58,10 +68,17 @@ function defaultAudio(){
   return { master:0.8, music:0.7, ambience:0.6, sfx:0.9, muted:false };
 }
 
+/* Phase 7 WS-4: the frozen default accessibility settings (design
+ * D-7.7). Kept in one place so defaultMeta() and _sanitizeMeta() can
+ * never drift apart. */
+function defaultA11y(){
+  return { textScale:1, darkness:0.6, contrast:1, reducedMotion:false, flashing:true, colorblind:false };
+}
+
 function defaultMeta(){
   return {
     version:1,
-    settings:{ sound:true, difficultyId:"wanderer", classId:"knight", audio:defaultAudio() },
+    settings:{ sound:true, difficultyId:"wanderer", classId:"knight", audio:defaultAudio(), a11y:defaultA11y() },
     unlocks:{},
     achievements:[],
     totals:newTotals(),
@@ -140,6 +157,23 @@ function _sanitizeMeta(raw){
       if(typeof rawAudio.muted === "boolean") au.muted = rawAudio.muted;
     } else if(raw.settings.sound === false){
       meta.settings.audio.muted = true;
+    }
+    // Phase 7 WS-4: accessibility settings — numbers only, clamped
+    // (textScale 0.75..1.5, darkness 0..0.9, contrast 0.5..2); booleans
+    // boolean-only; mistyped / missing / NaN fields fall back to the
+    // defaults, same pattern as the audio sanitise above.
+    var rawA11y = raw.settings.a11y;
+    if(rawA11y && typeof rawA11y === "object" && !Array.isArray(rawA11y)){
+      var ay = meta.settings.a11y;
+      var an = rawA11y.textScale;
+      if(typeof an === "number" && !isNaN(an)) ay.textScale = Math.max(0.75, Math.min(1.5, an));
+      an = rawA11y.darkness;
+      if(typeof an === "number" && !isNaN(an)) ay.darkness = Math.max(0, Math.min(0.9, an));
+      an = rawA11y.contrast;
+      if(typeof an === "number" && !isNaN(an)) ay.contrast = Math.max(0.5, Math.min(2, an));
+      if(typeof rawA11y.reducedMotion === "boolean") ay.reducedMotion = rawA11y.reducedMotion;
+      if(typeof rawA11y.flashing === "boolean") ay.flashing = rawA11y.flashing;
+      if(typeof rawA11y.colorblind === "boolean") ay.colorblind = rawA11y.colorblind;
     }
   }
   if(raw.unlocks && typeof raw.unlocks === "object") meta.unlocks = raw.unlocks;
