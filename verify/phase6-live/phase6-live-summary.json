@@ -1,0 +1,52 @@
+{
+  "failures": [],
+  "pageExceptions": [],
+  "renderResults": [
+    {
+      "piece": "menu",
+      "file": "phase6-menu-motif.wav",
+      "seconds": 30,
+      "bytes": 5292044,
+      "samples": 1323000
+    },
+    {
+      "piece": "boss",
+      "file": "phase6-boss-theme-duchess.wav",
+      "seconds": 18.5,
+      "bytes": 3263444,
+      "samples": 815850
+    },
+    {
+      "piece": "ambience",
+      "file": "phase6-ambience-bed-mossy-crypt.wav",
+      "seconds": 20,
+      "bytes": 3528044,
+      "samples": 882000,
+      "plips": 4
+    },
+    {
+      "piece": "medley",
+      "file": "phase6-sfx-medley.wav",
+      "seconds": 22.2,
+      "bytes": 3916124,
+      "samples": 0,
+      "slotsFired": [
+        "footstep",
+        "sword",
+        "armor",
+        "enemyAttack",
+        "coin",
+        "merchant",
+        "trap",
+        "secret",
+        "relic",
+        "achievement",
+        "heal",
+        "bossRoar",
+        "uiClick",
+        "win",
+        "death"
+      ]
+    }
+  ]
+}

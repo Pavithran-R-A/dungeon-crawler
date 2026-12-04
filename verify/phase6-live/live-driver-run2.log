@@ -1,0 +1,49 @@
+page target: file:///home/hatch/workspace/dungeon-crawler-worktrees/mc-phase6-ws6/app/index.html
+start screen state: {"title":"The Mossy Crypt","h1":" The Mossy Crypt","startVisible":true,"canvas":true,"state":"start","sliders":["80","70","60","90"],"muteLbl":"Sound","levels":{"master":0.8,"music":0.7,"ambience":0.6,"sfx":0.9,"muted":false},"ws6":{"ac":0,"osc":0,"gain":0,"bufSrc":0,"filt":0,"connects":0}}
+PASS | app launches, start screen visible |  The Mossy Crypt
+PASS | audio settings UI: 4 sliders with defaults 80/70/60/90 | sliders=["80","70","60","90"]
+PASS | no AudioContext created before any gesture | ac=0
+PASS | getAudioLevels defaults 0.8/0.7/0.6/0.9 unmuted | {"master":0.8,"music":0.7,"ambience":0.6,"sfx":0.9,"muted":false}
+saved p6-screenshot-start.png
+after Enter: {"state":"playing","startHidden":true,"hp":"40/40","acState":"running","audioReady":true,"ws6":{"ac":1,"osc":5,"gain":9,"bufSrc":1,"filt":1,"connects":16}}
+PASS | Enter starts the run | hp=40/40
+PASS | AudioContext created on gesture | ac=1
+PASS | ambience scheduled real nodes (oscillators + gains + connects) | osc=5 gain=9 connects=16
+AC state after start: running | audioReady: true
+PASS | hero moves with arrow keys | right {"x":22,"y":10} -> {"x":23,"y":10}
+PASS | movement scheduled SFX nodes (footstep) | osc 5 -> 6
+after kill drive: {"state":"playing","kills":1,"gold":24,"hp":30,"hudKills":"1","ws6":{"ac":1,"osc":44,"gain":55,"bufSrc":8,"filt":8,"connects":115},"acState":"running","log":"bomb.The Elite Skeleton drops a relic: Golden Chalice! (+17 gold)You gain the Golden Chalice — +25% gold from all sources.You slew the Elite Skeleton! (+7 gold)"} | steps: 8 | bumps: 3
+PASS | bump-attack kill works | kills 0 -> 1, gold 0 -> 24, hud=1
+PASS | combat scheduled SFX nodes (sword/armor/kill/coin) | osc 6 -> 44
+PASS | hero survives the fight | hp=30
+saved p6-screenshot-after-kill.png
+after mute click: {"levels":{"master":0.8,"music":0.7,"ambience":0.6,"sfx":0.9,"muted":true},"masterVal":0,"lbl":"Muted","acState":"running"}
+PASS | mute button mutes (levels.muted, master bus 0, label Muted) | {"levels":{"master":0.8,"music":0.7,"ambience":0.6,"sfx":0.9,"muted":true},"masterVal":0,"lbl":"Muted","acState":"running"}
+PASS | unmute restores master bus to 0.8 | {"levels":{"master":0.8,"music":0.7,"ambience":0.6,"sfx":0.9,"muted":false},"masterVal":0.800000011920929,"lbl":"Sound"}
+after music slider -> 45: {"levels":{"master":0.8,"music":0.45,"ambience":0.6,"sfx":0.9,"muted":false},"musicVal":0.44999998807907104,"out":"45%"}
+PASS | music slider applies live (levels.music 0.45, bus 0.45) | {"levels":{"master":0.8,"music":0.45,"ambience":0.6,"sfx":0.9,"muted":false},"musicVal":0.44999998807907104,"out":"45%"}
+after suspendAudio: {"afterSuspend":"suspended"}
+PASS | suspendAudio suspends the real AC | state=suspended
+after resumeAudio: {"afterResume":"running","ready":true}
+PASS | resumeAudio resumes the real AC | state=running ready=true
+blur/focus cycle: {"afterBlur":"suspended","afterFocus":"running"}
+PASS | window blur suspends the real AC | {"afterBlur":"suspended","afterFocus":"running"}
+PASS | window focus resumes the real AC (unmuted) | {"afterBlur":"suspended","afterFocus":"running"}
+run ended, state: dead floor: 2
+death drive end: {"state":"dead","endVisible":true,"endTitle":"You Died","ws6":{"ac":1,"osc":184,"gain":240,"bufSrc":53,"filt":53,"connects":530},"acState":"running"} | steps: 46
+PASS | fighting on ends the run (death screen) | state=dead title=You Died
+saved p6-screenshot-death.png
+PASS | no uncaught page exceptions during live play | 0 exceptions
+rendering menu ...
+rendered phase6-menu-motif.wav 5292044 bytes, 30s
+rendering boss ...
+rendered phase6-boss-theme-duchess.wav 3263444 bytes, 18.5s
+rendering ambience ...
+rendered phase6-ambience-bed-mossy-crypt.wav 3528044 bytes, 20s
+ambience hand-fired plips: 4
+rendering medley ...
+medley slots: ["footstep","sword","armor","enemyAttack","coin","merchant","trap","secret","relic","achievement","heal","bossRoar","uiClick","win","death"]
+rendered phase6-sfx-medley.wav 3916124 bytes, 22.2s
+medley slots fired: ["footstep","sword","armor","enemyAttack","coin","merchant","trap","secret","relic","achievement","heal","bossRoar","uiClick","win","death"]
+PASS | WAV renders produced (4 files, non-trivial size) | ["phase6-menu-motif.wav:5292044","phase6-boss-theme-duchess.wav:3263444","phase6-ambience-bed-mossy-crypt.wav:3528044","phase6-sfx-medley.wav:3916124"]
+ALL PHASE 6 LIVE CHECKS PASSED

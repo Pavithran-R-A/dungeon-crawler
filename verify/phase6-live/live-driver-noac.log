@@ -1,0 +1,14 @@
+page target: file:///home/hatch/workspace/dungeon-crawler-worktrees/mc-phase6-ws6/app/index.html
+no-AC start screen: {"hasAC":false,"state":"start","startVisible":true,"audioReady":false}
+PASS | page loads with no AudioContext present | hasAC=false
+PASS | start screen reached with no AC | start
+PASS | audioReady() false with no AC | ready=false
+after Enter (no AC): {"state":"playing","hp":"40/40","acNull":true}
+PASS | Enter starts the run with no AC | state=playing
+PASS | no AudioContext created (AC stays null) | acNull=true
+PASS | hero moves with no AC | right
+no-AC kill drive end: {"state":"playing","kills":1,"gold":30,"hp":40} | steps: 5
+PASS | bump-attack kill works with no AC | {"state":"playing","kills":1,"gold":30,"hp":40}
+PASS | no uncaught page exceptions with no AC | 0 exceptions
+saved p6-screenshot-noac-after-kill.png
+ALL NO-AC CHECKS PASSED
