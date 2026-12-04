@@ -13,7 +13,7 @@
 // is recorded in docs/release/PHASE4-INTEGRATION.md — the behaviour
 // itself is proven here, directly against the merged game.
 //
-//   A. Load order (29 modules, exact dependency order) + index.html
+//   A. Load order (33 modules, exact dependency order) + index.html
 //      script tags mirror + all new element ids present; boot + draw
 //      with shrine/fountain glyphs does not throw.
 //   B. Daily: same UTC date => same seed => same dungeon; daily-best
@@ -227,13 +227,13 @@ function freshRun(G, cls, seed) {
     'src/dungeon/features.js', 'src/dungeon/mysteries.js', 'src/progression/pacing.js',
     'src/combat/enemies.js', 'src/combat/bosses.js', 'src/combat/combat.js',
     'src/progression/economy.js', 'src/core/turn-engine.js', 'src/core/serialization.js',
-    'src/progression/recap.js', 'src/presentation/interface.js', 'src/presentation/renderer.js',
+    'src/progression/recap.js', 'src/presentation/sprites.js', 'src/presentation/sprites-tiles.js', 'src/presentation/sprites-entities.js', 'src/presentation/sprites-items.js', 'src/presentation/interface.js', 'src/presentation/renderer.js',
     'src/platform/input.js', 'src/core/boot.js'];
   const order = loadOrder();
-  check('A1 load-order.json lists 29 modules in the required dependency order',
+  check('A1 load-order.json lists 33 modules in the required dependency order',
     JSON.stringify(order) === JSON.stringify(EXPECTED), 'got ' + order.length + ' modules');
   const tagOrder = [...html.matchAll(/<script src="\.\.\/(src\/[^"]+\.js)"><\/script>/g)].map((m) => m[1]);
-  check('A2 index.html script tags mirror load-order.json (29, same order)',
+  check('A2 index.html script tags mirror load-order.json (33, same order)',
     JSON.stringify(tagOrder) === JSON.stringify(EXPECTED), 'got ' + tagOrder.length + ' tags');
   for (const id of PHASE4_IDS) {
     check('A3 index.html contains #' + id, html.includes('id="' + id + '"'));
@@ -494,7 +494,7 @@ function freshRun(G, cls, seed) {
   G.dispatchAction('move', { dx: t.dx, dy: t.dy });
   check('G1 first secret-room entry logs a lore line and bumps loreFound',
     G.runStats.loreFound === loreBefore + 1
-    && G.messages.join(' ').indexOf('📜') !== -1
+    && G.messages.some((m) => m.indexOf('Lore — ') === 0)
     && G.secretRoom.found === true,
     'loreFound=' + G.runStats.loreFound);
   const loreAfterFirst = G.runStats.loreFound;

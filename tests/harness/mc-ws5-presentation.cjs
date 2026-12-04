@@ -38,7 +38,12 @@ function makeCtxStub(rec) {
     measureText: () => ({ width: 10 }),
   };
   for (const m of ['clearRect', 'fillRect', 'strokeRect', 'fillText', 'strokeText',
-    'beginPath', 'arc', 'fill', 'drawImage', 'save', 'restore']) stub[m] = () => {};
+    'beginPath', 'arc', 'fill', 'drawImage', 'save', 'restore',
+    // Phase 5: the sprite engine draws through drawSprite(), which needs
+    // translate/scale, and sprite fns use path methods — the stub must
+    // provide them or draw() throws here (it did: ctx.translate).
+    'translate', 'scale', 'moveTo', 'lineTo', 'closePath', 'stroke',
+    'quadraticCurveTo', 'bezierCurveTo', 'rect', 'ellipse']) stub[m] = () => {};
   return stub;
 }
 function makeEl(id, bootCtx) {
@@ -269,7 +274,7 @@ function fireWin(ctx, type) { (ctx.bootCtx.winHandlers[type] || []).forEach((fn)
   // (The stub DOM starts every element with empty textContent, so the
   // initial label is checked against the markup instead.)
   check('W-MUTEa unmuted by default (state false, markup label "Sound")',
-    G.muted === false && /id="muteBtn"[^>]*>🔊 Sound</.test(html),
+    G.muted === false && /id="muteBtn"[^>]*>[\s\S]*?<svg[\s\S]*?<span class="lbl">Sound<\/span>/.test(html),
     'muted=' + G.muted);
   const osc0 = bootCtx.audioStats.osc;
   G.sfx.hit();

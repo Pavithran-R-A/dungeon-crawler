@@ -3,7 +3,7 @@
 //
 // Proves the MERGED Phase 3 game (all six workstreams integrated by the
 // coordinator) works end-to-end in the real game script:
-//   A. Load order (24 modules) + index.html markup (script tags, merchant
+//   A. Load order (33 modules) + index.html markup (script tags, merchant
 //      overlay, class select, difficulty line, HUD counters, end screen).
 //   B. Content tables: 25 floors / 5 biomes / 3 difficulties / 4 classes /
 //      24 weapons / 36 relics / 20 enemy types / 5 bosses / 30 achievements.
@@ -173,7 +173,7 @@ const KEY_FOR = { left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: '
 // ============ A. Load order + HTML ============
 {
   const order = loadOrder();
-  check('A1 load-order.json lists 29 modules', order.length === 29, 'got ' + order.length); // Phase 4: +5 modules (daily, unlocks, mysteries, pacing, recap)
+  check('A1 load-order.json lists 33 modules', order.length === 33, 'got ' + order.length); // Phase 5: +4 sprite modules (sprites, sprites-tiles, sprites-entities, sprites-items)
   const pos = (m) => order.indexOf(m);
   check('A2 difficulty/biomes/classes/equipment/relics load before state.js',
     pos('src/core/difficulty.js') < pos('src/core/state.js')
@@ -193,7 +193,7 @@ const KEY_FOR = { left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: '
     && pos('src/combat/bosses.js') < pos('src/combat/combat.js')
     && pos('src/progression/economy.js') > pos('src/combat/combat.js'));
   const tags = [...html.matchAll(/<script\s+src="([^"]+)"><\/script>/g)].map((m) => m[1]);
-  check('A6 index.html script tags match load order (24)',
+  check('A6 index.html script tags match load order (33)',
     JSON.stringify(tags) === JSON.stringify(order.map((m) => '../' + m)), tags.length + ' tags');
   check('A7 merchant overlay + buy/reroll/close buttons present',
     html.includes('id="merchantOverlay"') && html.includes('id="merchantBuy0"')

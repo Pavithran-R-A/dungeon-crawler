@@ -64,7 +64,7 @@ relicsSrc = applyPatch(relicsSrc,
     removed = p.relics.shift();
     if(typeof logMsg === "function") logMsg("Your " + (getRelic(removed) ? getRelic(removed).name : removed) + " fades away to make room for the " + relic.name + ".");
   }
-  if(typeof logMsg === "function") logMsg((relic.cursed ? "😈 Cursed relic! " : "") + "You gain the " + relic.name + " — " + relic.desc);
+  if(typeof logMsg === "function") logMsg((relic.cursed ? "Cursed relic! " : "") + "You gain the " + relic.name + " — " + relic.desc);
   return {ok:true, removed:removed};
 }`,
 `function applyRelic(p, id, opts){
@@ -87,7 +87,7 @@ relicsSrc = applyPatch(relicsSrc,
   }
   if(typeof logMsg === "function"){
     if(hideIdentity) logMsg("You gain a strange, unidentified relic. Its true nature is hidden until you descend.");
-    else logMsg((relic.cursed ? "😈 Cursed relic! " : "") + "You gain the " + relic.name + " — " + relic.desc);
+    else logMsg((relic.cursed ? "Cursed relic! " : "") + "You gain the " + relic.name + " — " + relic.desc);
   }
   return {ok:true, removed:removed};
 }`,
@@ -120,8 +120,8 @@ function identifyRelics(){
     ids.forEach(function(id){
       var relic = getRelic(id);
       if(typeof logMsg === "function"){
-        if(relic) logMsg("🔍 The strange relic reveals itself: " + relic.name + " — " + relic.desc);
-        else logMsg("🔍 A strange relic crumbles to dust before it can be identified.");
+        if(relic) logMsg("The strange relic reveals itself: " + relic.name + " — " + relic.desc);
+        else logMsg("A strange relic crumbles to dust before it can be identified.");
       }
     });
     return ids.length;
@@ -599,15 +599,15 @@ check('WS3-D1 placeVaults places a vault on a plausible share of floors (~35%)',
   G.player.x = 5; G.player.y = 5;
   G.messages = [];
   G.tryMove(1, 0); // still inside the secret room: first entry fires
-  const loreLine = G.messages.find((m) => m.indexOf('📜 ') === 0);
+  const loreLine = G.messages.find((m) => m.indexOf('Lore — ') === 0);
   check('WS3-F1 entering a secret room logs one lore line from the LORE table, bumps loreFound',
-    !!loreLine && G.LORE.indexOf(loreLine.slice(3)) !== -1
+    !!loreLine && G.LORE.indexOf(loreLine.slice(7)) !== -1
     && G.runStats.loreFound === 1 && G.runStats.secretsFound === 1,
     'loreFound=' + G.runStats.loreFound + ' line=' + loreLine);
   G.messages = [];
   G.tryMove(1, 0); // second move inside the same room
   check('WS3-F2 lore logs only once per secret room; loreFound does not climb',
-    G.runStats.loreFound === 1 && !G.messages.some((m) => m.indexOf('📜 ') === 0),
+    G.runStats.loreFound === 1 && !G.messages.some((m) => m.indexOf('Lore — ') === 0),
     'loreFound=' + G.runStats.loreFound);
 }
 

@@ -183,7 +183,7 @@ function applyOnce(script, anchor, replacement, label) {
   check('A-turn-engine.js contains §3 anchor', turnEngineSrc.includes(A5));
   check('A-interface.js contains §4 anchor', interfaceSrc.includes(A6));
   check('A-renderer.js contains §6 anchor', rendererSrc.includes(A7));
-  check('A-index.html contains §5a anchor', html.includes('<button id="muteBtn" title="Mute sound" aria-pressed="false">🔊 Sound</button>'));
+  check('A-index.html contains §5a anchor', html.includes('<button id="muteBtn" title="Mute sound" aria-pressed="false"><svg') && html.includes('<span class="lbl">Sound</span></button>'));
   check('A-spec contains #objectiveLine markup', spec.includes('<b id="objectiveLine">Find the stairs down — floor 1 of 25</b>'));
   check('A-spec contains pacing script tag', spec.includes('<script src="../src/progression/pacing.js"></script>'));
   check('A-spec contains load-order entry', spec.includes('"src/progression/pacing.js"'));
@@ -335,7 +335,7 @@ function freeAdjacent(G) {
   check('B2 FOUNTAIN_HEAL is 10', G.FOUNTAIN_HEAL === 10, 'got ' + G.FOUNTAIN_HEAL);
   check('B3 lastReliefFloor starts at 0', G.lastReliefFloor === 0, 'got ' + G.lastReliefFloor);
   check('B4 fountains starts empty', Array.isArray(G.fountains) && G.fountains.length === 0);
-  check('B5 FOUNTAIN_GLYPH is ⛲', G.FOUNTAIN_GLYPH === '⛲');
+  check('B5 FOUNTAIN_SPRITE is prop-fountain', G.FOUNTAIN_SPRITE === 'prop-fountain');
 }
 
 // ============ C. Relief tracking ============
