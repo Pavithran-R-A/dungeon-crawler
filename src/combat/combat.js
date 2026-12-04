@@ -1,46 +1,172 @@
 /* src/combat/combat.js
- * Globals defined: addFloat, playerAttack, enemyDamagePlayer, enemyTurn
+ * Globals defined: addFloat, playerAttack, enemyDamagePlayer, enemyTurn,
+ *   tryRangedAttack
  * Globals used: floats, WEAPONS, player, rnd, sfx, enemies, kills, gold, RNG,
+ *   getPlayerAtk, getCritChance, getDodgeChance, getLifesteal, getThorns,
+ *   getGoldMult, classHealOnKill, classAttackRange, classRangedPenalty
+ *   (progression/relics.js + progression/classes.js),
  *   itemAt, items, logMsg, winGame, loseGame, gameState, dist, choice, freeTile,
- *   turnCount, hasLineOfSight, stepToward
+ *   turnCount, hasLineOfSight, stepToward, onEnemyDeath, onEliteKilled,
+ *   goldMult, potionDropMult, onBossKilled, bumpStat, fireAchievementEvent
  * Extracted verbatim from app/index.html lines 521-553 and 614-700 at c01e2a1
  * (Phase 2). No logic changes. The two ranges are joined with a single blank line;
  * lines 555-613 (tryMove, drinkPotion, descend, endTurn) belong to WS-1's
  * src/core/turn-engine.js.
+ * Phase 3: playerAttack / enemyDamagePlayer are the MERGED versions of the
+ * WS-1 / WS-2 / WS-3 / WS-4 / WS-5 / WS-6 patch specs (see
+ * docs/release/PHASE3-INTEGRATION.md for the merge resolutions); enemyTurn
+ * is WS-3's patch B plus the WS-5 smoke skip.
  */
 "use strict";
 
 /* ================= Combat & turns ================= */
 function addFloat(x,y,text,color){ floats.push({x:x,y:y,text:text,color:color,life:1}); }
 
-function playerAttack(e){
-  var dmg = WEAPONS[player.weaponIdx].atk + rnd(0,2);
+function playerAttack(e, dmgOverride){
+  // Phase 3 MERGED playerAttack (WS-1 difficulty gold + WS-2 class
+  // crit/heal/ranged + WS-3 armor/death-effects + WS-4 relic helpers +
+  // WS-5 elite hook + WS-6 achievement hooks). Damage path, in order:
+  // base (weapon + class + relic via getPlayerAtk, or the Ranger's
+  // dmgOverride) -> crit x2 -> armor soak (min 1). The crit roll is
+  // skipped when the total crit chance is 0, so non-crit runs consume
+  // the seeded RNG stream exactly as before (WS-2).
+  var floorAtStart = floorNum;
+  var critChance = getCritChance();
+  var isCrit = critChance > 0 && RNG.next() < critChance;
+  var dmg = (typeof dmgOverride === "number")
+    ? dmgOverride
+    : getPlayerAtk() + rnd(0,2);
+  if(isCrit) dmg *= 2;
+  // WS-3 shielder (Aegis Wight): flat armor soaks damage, minimum 1.
+  dmg = Math.max(1, dmg - (e.armor || 0));
   e.hp -= dmg; e.flash = 1;
-  addFloat(e.x, e.y, "-"+dmg, "#ffd166");
+  addFloat(e.x, e.y, "-"+dmg + (isCrit ? "!" : ""), "#ffd166");
   sfx.hit();
+  // WS-4 lifesteal: heal a fraction of the damage dealt, capped at max HP.
+  var ls = getLifesteal();
+  if(ls > 0 && player.hp < player.maxhp){
+    var healed = Math.min(player.maxhp - player.hp, Math.max(1, Math.floor(dmg * ls)));
+    player.hp += healed;
+    addFloat(player.x, player.y, "+"+healed, "#8be08b");
+  }
+  // WS-4 pierce: a second enemy adjacent to the target takes half damage.
+  if(WEAPONS[player.weaponIdx].special === "pierce"){
+    for(var pi=0; pi<enemies.length; pi++){
+      var pe = enemies[pi];
+      if(pe !== e && dist(pe.x, pe.y, e.x, e.y) === 1){
+        var pdmg = Math.max(1, Math.floor(dmg/2));
+        pe.hp -= pdmg; pe.flash = 1;
+        addFloat(pe.x, pe.y, "-"+pdmg, "#ffd166");
+        logMsg("Your blow pierces through to the " + pe.name + " for " + pdmg + ".");
+        if(pe.hp <= 0){
+          enemies.splice(enemies.indexOf(pe),1);
+          kills++;
+          if(typeof onEnemyDeath === "function") onEnemyDeath(pe, pe.x, pe.y);
+          var ploot = Math.round(rnd(2,9) * goldMult() * getGoldMult());
+          gold += ploot;
+          if(typeof bumpStat === "function") bumpStat("goldEarned", ploot);
+          if(typeof fireAchievementEvent === "function") fireAchievementEvent("kill");
+          logMsg("You slew the " + pe.name + "! (+" + ploot + " gold)");
+          if(pe.elite && typeof onEliteKilled === "function") onEliteKilled(pe);
+          if(pe.boss){
+            if(typeof bumpStat === "function") bumpStat("bossesSlain", 1);
+            if(typeof fireAchievementEvent === "function") fireAchievementEvent("bossKill");
+            onBossKilled();
+          }
+        }
+        break;
+      }
+    }
+  }
+  // A pierce boss kill may have descended / won the run: the floor (and
+  // the original target) is gone — nothing left to process here. (The
+  // same guard covers a pierce explosion killing the hero.)
+  if(floorNum !== floorAtStart || gameState !== "playing") return;
   if(e.hp <= 0){
     var dropX = e.x, dropY = e.y;
     enemies.splice(enemies.indexOf(e),1);
     kills++;
-    var loot = rnd(2,9);
+    // WS-3 splitter / exploder death effects (src/combat/enemies.js).
+    // Called AFTER the splice so the dead enemy's tile is free for
+    // splitter children.
+    if(typeof onEnemyDeath === "function") onEnemyDeath(e, dropX, dropY);
+    // WS-2: Acolyte heals 4 HP on every kill (capped at max HP). Only
+    // while still playing: an exploder blast may have killed the hero
+    // a line above, and the dead must not be healed back up.
+    var heal = classHealOnKill(player.classId);
+    if(heal > 0 && gameState === "playing" && player.hp < player.maxhp){
+      var healed2 = Math.min(player.maxhp - player.hp, heal);
+      player.hp += healed2;
+      addFloat(player.x, player.y, "+"+healed2, "#8be08b");
+      logMsg("Your faith mends you for " + healed2 + " HP.");
+    }
+    var loot = Math.round(rnd(2,9) * goldMult() * getGoldMult());
     gold += loot;
+    if(typeof bumpStat === "function") bumpStat("goldEarned", loot);
+    if(typeof fireAchievementEvent === "function") fireAchievementEvent("kill");
     sfx.kill();
     logMsg("You slew the " + e.name + "! (+" + loot + " gold)");
-    if(!e.boss && RNG.next() < 0.35 && !itemAt(dropX, dropY)){
+    // WS-5: elites drop a relic + bonus gold (onEliteKilled, features.js).
+    if(e.elite){
+      if(typeof onEliteKilled === "function") onEliteKilled(e);
+      if(typeof bumpStat === "function") bumpStat("eliteKills", 1);
+      if(typeof fireAchievementEvent === "function") fireAchievementEvent("eliteKill");
+    }
+    if(!e.boss && RNG.next() < 0.35 * potionDropMult() && !itemAt(dropX, dropY)){
       items.push({kind:"potion", x:dropX, y:dropY});
       logMsg("The " + e.name + " dropped a potion!");
     }
-    if(e.boss){ winGame(); }
+    if(e.boss){
+      if(typeof bumpStat === "function") bumpStat("bossesSlain", 1);
+      if(typeof fireAchievementEvent === "function") fireAchievementEvent("bossKill");
+      onBossKilled();
+    }
   } else {
-    logMsg("You hit the " + e.name + " for " + dmg + ". (" + e.hp + "/" + e.maxhp + " HP left)");
+    logMsg((isCrit ? "Critical hit! " : "") + "You hit the " + e.name + " for " + dmg + ". (" + e.hp + "/" + e.maxhp + " HP left)");
   }
 }
 
+// Phase 3 WS-2: Ranger 2-tile shot. Called from tryMove (turn-engine.js)
+// when the bump target is empty: if an enemy stands exactly 2 tiles away
+// in the moved direction with a floor tile between, shoot it for base
+// damage -1 (min 1) instead of stepping. Returns true when a shot was
+// fired (the turn is spent, exactly like a bump attack).
+function tryRangedAttack(dx, dy){
+  if(classAttackRange(player.classId) < 2) return false;
+  var mx = player.x + dx, my = player.y + dy;
+  if(!isFloor(mx, my) || enemyAt(mx, my)) return false; // blocked, or an adjacent foe: normal bump
+  var tx = player.x + dx*2, ty = player.y + dy*2;
+  var e = enemyAt(tx, ty);
+  if(!e) return false;
+  var dmg = Math.max(1, getPlayerAtk() + rnd(0,2) - classRangedPenalty(player.classId));
+  playerAttack(e, dmg);
+  return true;
+}
+
 function enemyDamagePlayer(e, dmg, label){
+  // Phase 3 MERGED (WS-2 Rogue dodge + WS-4 relic dodge/thorns): one
+  // dodge roll against the total chance (class + relic). The roll is
+  // skipped when the total chance is 0, so other runs consume the
+  // seeded RNG stream exactly as before.
+  var dodgeChance = getDodgeChance();
+  if(dodgeChance > 0 && RNG.next() < dodgeChance){
+    addFloat(player.x, player.y, "DODGED", "#b088d8");
+    logMsg("You dodge the " + e.name + "'s attack!");
+    return;
+  }
   player.hp -= dmg; player.flash = 1;
   addFloat(player.x, player.y, "-"+dmg, "#ff6b4a");
   sfx.hurt();
   logMsg(label || (e.name + " hits you for " + dmg + "."));
+  // WS-4 thorns: retaliation can never land the killing blow (attacker
+  // is left at 1 HP); the playerAttack kill path owns kill rewards.
+  var th = getThorns();
+  if(e && th > 0 && e.hp > 1){
+    var thDmg = Math.min(th, e.hp - 1);
+    e.hp -= thDmg; e.flash = 1;
+    addFloat(e.x, e.y, "-"+thDmg, "#c77dff");
+    logMsg("Thorns strike the " + e.name + " for " + thDmg + ".");
+  }
   if(player.hp <= 0){ player.hp = 0; loseGame(); }
 }
 
@@ -52,6 +178,9 @@ function enemyTurn(){
     var e = list[i];
     if(enemies.indexOf(e) === -1) continue;
     var d = dist(e.x, e.y, player.x, player.y);
+    // WS-5: smoked enemies lose track of the hero for one turn. (Without
+    // this, the d<=12 re-alert below would undo useSmoke() immediately.)
+    if(e.smokeUntil !== undefined && turnCount <= e.smokeUntil){ e.alerted = false; continue; }
     // Slumber rule (kept, G01b): only the far side of the dungeon slumbers
     // until you draw near — but the gate is latched, not re-checked every
     // turn. A BFS detour around a wall is NOT monotonic in Manhattan
@@ -63,10 +192,11 @@ function enemyTurn(){
     // still slumbers.
     if(d <= 12) e.alerted = true;
     if(d > 12){
-      // A telegraphed shatter fizzles if the hero slips far away before it lands.
+      // A telegraphed shatter / special fizzles if the hero slips far away before it lands.
       if(e.boss && e.telegraph){
         e.telegraph = false;
-        logMsg("👑 The Bone King's BONE SHATTER fizzles as you slip away into the dark.");
+        if(e.specialName) logMsg(e.name + "'s " + e.specialName + " fizzles as you slip away into the dark.");
+        else logMsg("👑 The Bone King's BONE SHATTER fizzles as you slip away into the dark.");
       }
       if(!e.alerted) continue; // only the far side of the dungeon slumbers until you draw near
     }
@@ -91,6 +221,197 @@ function enemyTurn(){
         enemyDamagePlayer(e, spit, e.name + " spits acid at you for " + spit + ".");
       }
       else { stepToward(e); }
+    }
+    // ---- WS-3: new enemy behaviors (one branch per behavior) ----
+    else if(e.type === "archer"){
+      // Ranged: shoots an arrow for ATK from range 2–4 with a clear line,
+      // 2-turn cooldown (lastShot); adjacent it bites; otherwise it
+      // closes in. Never idles.
+      if(d === 1){ enemyDamagePlayer(e, e.atk); }
+      else if(d <= 4 && hasLineOfSight(e) && turnCount - e.lastShot >= 2){
+        e.lastShot = turnCount;
+        enemyDamagePlayer(e, e.atk, e.name + " shoots you for " + e.atk + ".");
+      }
+      else { stepToward(e); }
+    }
+    else if(e.type === "charger"){
+      // Charger: covers 2 tiles a turn (two BFS steps); bites on arrival
+      // next turn like any chaser. The second step is a no-op once adjacent.
+      if(d === 1){ enemyDamagePlayer(e, e.atk); }
+      else { stepToward(e); stepToward(e); }
+    }
+    else if(e.type === "broodslime" || e.type === "mite" || e.type === "rat" || e.type === "wisp" || e.type === "aegis"){
+      // Splitter / swarmer / exploder / shielder: their special is in
+      // death (onEnemyDeath) or in damage taken (armor); in life they
+      // chase and bite like a skeleton.
+      if(d === 1){ enemyDamagePlayer(e, e.atk); }
+      else { stepToward(e); }
+    }
+    else if(e.type === "acolyte"){
+      // Healer: mends the most-injured ally within 3 for 4 HP (capped at
+      // maxhp); if nobody needs mending it fights / closes in like a chaser.
+      var patient = nearestInjuredAlly(e, 3);
+      if(patient){
+        var healed = Math.min(4, patient.maxhp - patient.hp);
+        patient.hp += healed;
+        addFloat(patient.x, patient.y, "+"+healed, "#8be08b");
+        logMsg("🌿 The " + e.name + " mends the " + patient.name + " for " + healed + ".");
+      }
+      else if(d === 1){ enemyDamagePlayer(e, e.atk); }
+      else { stepToward(e); }
+    }
+    else if(e.type === "molefiend"){
+      // Burrower: on 25% of turns it tunnels through walls to a random
+      // floor tile within 3 (up to 8 tries); otherwise it chases.
+      // Never idles.
+      var burrowed = false;
+      if(RNG.next() < 0.25){
+        for(var bt=0;bt<8;bt++){
+          var bx = e.x + rnd(-3,3), by = e.y + rnd(-3,3);
+          if(freeTile(bx, by)){ e.x = bx; e.y = by; burrowed = true; break; }
+        }
+        if(burrowed) logMsg("🦡 The Molefiend burrows through the dark!");
+      }
+      if(!burrowed){
+        if(d === 1){ enemyDamagePlayer(e, e.atk); }
+        else { stepToward(e); }
+      }
+    }
+    else if(e.type === "wraith"){
+      // Blinker: at range 3–7 it has a 50% chance to blink to a free tile
+      // adjacent to the hero; otherwise it chases / bites like a chaser.
+      var blinked = false;
+      if(d >= 3 && d <= 7 && RNG.next() < 0.5){
+        var bdirs = [[1,0],[-1,0],[0,1],[0,-1]];
+        for(var wi=0;wi<4;wi++){
+          var wx = player.x + bdirs[wi][0], wy = player.y + bdirs[wi][1];
+          if(freeTile(wx, wy)){ e.x = wx; e.y = wy; blinked = true; break; }
+        }
+        if(blinked) logMsg("👻 The Hollow Wraith blinks through the dark!");
+      }
+      if(!blinked){
+        if(d === 1){ enemyDamagePlayer(e, e.atk); }
+        else { stepToward(e); }
+      }
+    }
+    else if(e.type === "ogre"){
+      // Bruiser: rears up on odd turns (a logged warning, no damage),
+      // then crashes down on even turns: +2 damage adjacent, or a
+      // 2-tile charge to close in. Acts every turn, never stalls.
+      if(turnCount % 2 === 1){
+        logMsg("👹 The Crypt Ogre rears up — get clear!");
+      } else if(d === 1){
+        enemyDamagePlayer(e, e.atk + 2, "👹 The Crypt Ogre slams you for " + (e.atk+2) + "!");
+      } else {
+        stepToward(e); stepToward(e);
+      }
+    }
+    else if(e.type === "thief"){
+      // Thief: a bite also lifts 3–8 gold from the hero's purse.
+      if(d === 1){
+        enemyDamagePlayer(e, e.atk);
+        if(gameState === "playing" && gold > 0){
+          var stolen = Math.min(gold, rnd(3, 8));
+          gold -= stolen;
+          logMsg("🥷 The Crypt Thief snatches " + stolen + " gold!");
+        }
+      }
+      else { stepToward(e); }
+    }
+    else if(e.type === "cultist"){
+      // Summoner: every 4th turn it calls a Slime Mite to a free adjacent
+      // tile (while the dungeon holds fewer than 24 enemies); otherwise it
+      // hurls a fireball (3 dmg, range 2–3, line of sight, 2-turn
+      // cooldown) or bites / closes in. Never idles.
+      if(d === 1){ enemyDamagePlayer(e, e.atk); }
+      else if(turnCount % 4 === 0 && enemies.length < 24){
+        var summoned = false;
+        var sdirs = [[1,0],[-1,0],[0,1],[0,-1]];
+        for(var si=0;si<4;si++){
+          var sx = e.x + sdirs[si][0], sy = e.y + sdirs[si][1];
+          if(freeTile(sx, sy)){ enemies.push(makeEnemy("mite", sx, sy)); summoned = true; break; }
+        }
+        if(summoned) logMsg("🧙 The Ember Cultist summons a Slime Mite!");
+        else stepToward(e);
+      }
+      else if(d <= 3 && hasLineOfSight(e) && turnCount - e.lastSpit >= 2){
+        e.lastSpit = turnCount;
+        enemyDamagePlayer(e, 3, e.name + " hurls a fireball at you for 3.");
+      }
+      else { stepToward(e); }
+    }
+    else if(e.type === "sporefiend"){
+      // Aura: at range 1–2 its spores bite for 2 before it acts; adjacent
+      // it also lands its melee hit; otherwise it closes in.
+      if(d <= 2){
+        enemyDamagePlayer(e, 2, "🦠 The Sporefiend's spores choke you for 2.");
+        if(gameState !== "playing") return;
+      }
+      if(d === 1){ enemyDamagePlayer(e, e.atk); }
+      else { stepToward(e); }
+    }
+    else if(e.type === "guardian"){
+      // Patroller: guards its ground — it chases while the hero is within
+      // 8, but beyond that it wanders at random instead of beelining
+      // across the dungeon. Acts every turn.
+      if(d <= 8){
+        if(d === 1){ enemyDamagePlayer(e, e.atk); }
+        else { stepToward(e); }
+      } else {
+        var gdirs = [[1,0],[-1,0],[0,1],[0,-1]];
+        var gdir = choice(gdirs);
+        var gx = e.x + gdir[0], gy = e.y + gdir[1];
+        if(freeTile(gx, gy)){ e.x = gx; e.y = gy; }
+      }
+    }
+    else if(e.type === "imp"){
+      // Skirmisher: bites, then darts away to the free adjacent tile
+      // farthest from the hero (stays put if cornered).
+      if(d === 1){
+        enemyDamagePlayer(e, e.atk);
+        if(gameState === "playing"){
+          var idirs = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+          var best = null, bestD = 1;
+          for(var ii=0;ii<idirs.length;ii++){
+            var ix = e.x + idirs[ii][0], iy = e.y + idirs[ii][1];
+            if(freeTile(ix, iy) && dist(ix, iy, player.x, player.y) > bestD){
+              bestD = dist(ix, iy, player.x, player.y); best = [ix, iy];
+            }
+          }
+          if(best){ e.x = best[0]; e.y = best[1]; }
+        }
+      }
+      else { stepToward(e); }
+    }
+    else if(e.boss && e.specialCycle){
+      // ---- WS-3 new-boss telegraphed special cycle (Duchess / Matriarch /
+      // Spore Mother / Sovereign) ----
+      // On a cycle turn (turnCount % specialCycle === 0) with the hero
+      // inside specialRange, the boss TELEGRAPHS instead of acting: the
+      // log warns and it deals NO damage that turn. On the FOLLOWING turn
+      // the telegraphed special strikes for ATK + specialBonus, but only
+      // if the hero is still inside specialRange; if the hero slipped out
+      // of range, it fizzles and the boss closes in instead. On any other
+      // turn the boss bites adjacent or closes in. Distinct from the Bone
+      // King's BONE SHATTER (adjacent-only, fixed +4, 4-turn cycle).
+      if(e.telegraph){
+        if(d <= e.specialRange){
+          e.telegraph = false;
+          e.lastSpecial = turnCount;
+          enemyDamagePlayer(e, e.atk + e.specialBonus, e.name + " unleashes " + e.specialName + " for " + (e.atk + e.specialBonus) + "!");
+        } else {
+          e.telegraph = false;
+          logMsg(e.name + "'s " + e.specialName + " fizzles — you slipped out of range!");
+          stepToward(e);
+        }
+      } else if(d <= e.specialRange && turnCount % e.specialCycle === 0){
+        e.telegraph = true;
+        logMsg(e.name + " gathers power — " + e.specialName + " is coming! Get out of range!");
+      } else if(d === 1){
+        enemyDamagePlayer(e, e.atk);
+      } else {
+        stepToward(e);
+      }
     }
     else { // skeleton + Bone King chase
       if(d === 1){
