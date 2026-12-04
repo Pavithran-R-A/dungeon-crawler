@@ -40,8 +40,10 @@ function resetRunStats(){
   else runStats = { kills:0, bossesSlain:0, eliteKills:0, floorsReached:1,
     wins:0, deaths:0, goldEarned:0, goldSpent:0, potionsDrunk:0,
     relicsFound:0, cursedRelicsFound:0, secretsFound:0, merchantBuys:0,
-    trapsSurvived:0, turns:0, classId:"knight", difficultyId:"wanderer",
+    trapsSurvived:0, loreFound:0, turns:0, classId:"knight", difficultyId:"wanderer",
     seed:0, nightmareWins:0,
+    damageDealt:0, damageTaken:0, dodges:0, overheal:0,
+    lastDamageSource:null,
     classWins:{ knight:0, rogue:0, acolyte:0, ranger:0 } };
 }
 resetRunStats();
@@ -102,6 +104,16 @@ function endRun(won){
     if(typeof console !== "undefined" && console.warn)
       console.warn("serialization: recordRun failed: " + e.message);
   }
+  // Phase 4 WS-2: daily-best tracking. recordDailyResult() is a no-op
+  // unless this run used today's daily seed, so random and custom-seeded
+  // runs never touch the daily best. Guarded like recordRun: a storage
+  // failure never breaks the end screen.
+  try{
+    if(typeof recordDailyResult === "function") recordDailyResult(summary);
+  }catch(e){
+    if(typeof console !== "undefined" && console.warn)
+      console.warn("serialization: recordDailyResult failed: " + e.message);
+  }
   return summary;
 }
 
@@ -132,6 +144,11 @@ function fireAchievementEvent(event){
     for(var i=0;i<newly.length;i++){
       try{ if(typeof unlockAchievement === "function") unlockAchievement(newly[i]); }catch(e){}
     }
+    // Phase 4 WS-5: re-evaluate starting-boon unlocks against the same
+    // merged stats (live path) and the persisted unlocked set
+    // (cross-session path). checkUnlocks() persists new flags in
+    // meta.unlocks and announces them in the log; it never throws.
+    try{ if(typeof checkUnlocks === "function") checkUnlocks(stats); }catch(e){}
   }catch(e){
     if(typeof console !== "undefined" && console.warn)
       console.warn("serialization: fireAchievementEvent failed: " + e.message);

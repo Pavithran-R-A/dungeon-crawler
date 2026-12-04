@@ -17,6 +17,16 @@ player = { x:1, y:1, hp:32, maxhp:32, weaponIdx:0, potions:1, flash:0, classId:"
 if(typeof loadMeta === "function" && typeof achievements !== "undefined" && achievements && typeof achievements.loadUnlocked === "function"){
   try{ achievements.loadUnlocked(loadMeta().achievements); }catch(e){}
 }
+// Phase 4 WS-5: unlock any starting boons whose achievements were earned
+// in earlier sessions (stats = zeroed run + lifetime totals from meta;
+// the cross-session path inside checkUnlocks reads the restored set).
+if(typeof checkUnlocks === "function"){
+  try{
+    var _bootStats = (typeof mergeStats === "function" && typeof newRunStats === "function" && typeof loadMeta === "function")
+      ? mergeStats(newRunStats(), loadMeta().totals) : null;
+    if(_bootStats) checkUnlocks(_bootStats);
+  }catch(e){}
+}
 floorNum = 1; kills = 0; gold = 0;
 // Portrait screens (phones): run the dungeon taller than wide, so tiles stay
 // large and the board fills the screen instead of shrinking into a thin strip
@@ -28,6 +38,25 @@ genFloor();           // a backdrop dungeon behind the start screen
 updateHUD();
 updateDifficultyDisplay(false); // show the default difficulty on the start screen
 updateClassDisplay(); // Phase 3 WS-2: show the class list on the start screen
+if(typeof updateBoonDisplay === "function") updateBoonDisplay(); // Phase 4 WS-5: show the boon list on the start screen
+// Phase 4 WS-2: seed entry + daily run on the start screen. The seed box
+// feeds the pending seed (parsed by parseSeedInput; invalid input clears
+// it, so a typo can never start a mystery run); the Daily button starts
+// today's daily run through the dispatcher, like every other input.
+(function(){
+  var seedInput = document.getElementById("seedInput");
+  if(seedInput && seedInput.addEventListener){
+    seedInput.addEventListener("input", function(ev){
+      var v = (ev && ev.target && typeof ev.target.value !== "undefined") ? ev.target.value : "";
+      if(typeof setPendingSeed === "function") setPendingSeed(parseSeedInput(v));
+    });
+  }
+  var dailyBtn = document.getElementById("dailyBtn");
+  if(dailyBtn && dailyBtn.addEventListener){
+    dailyBtn.addEventListener("click", function(){ dispatchAction("daily"); });
+  }
+})();
+if(typeof updateDailyDisplay === "function") updateDailyDisplay();
 if(!ctx || !lctx) showCanvasError(!ctx ? "game board" : "lighting");
 resize();
 focusEl(document.getElementById("startBtn")); // G14: start screen owns focus at boot

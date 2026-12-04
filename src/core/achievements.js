@@ -111,8 +111,10 @@ function newRunStats(){
     kills:0, bossesSlain:0, eliteKills:0, floorsReached:1, wins:0, deaths:0,
     goldEarned:0, goldSpent:0, potionsDrunk:0, relicsFound:0,
     cursedRelicsFound:0, secretsFound:0, merchantBuys:0, trapsSurvived:0,
-    turns:0, classId:"knight", difficultyId:"wanderer", seed:0,
+    loreFound:0, turns:0, classId:"knight", difficultyId:"wanderer", seed:0,
     nightmareWins:0,
+    damageDealt:0, damageTaken:0, dodges:0, overheal:0,
+    lastDamageSource:null,
     classWins:{ knight:0, rogue:0, acolyte:0, ranger:0 }
   };
 }
@@ -126,6 +128,7 @@ function mergeStats(run, totals){
   var runKeys = ["kills","bossesSlain","eliteKills","floorsReached","wins",
     "deaths","goldEarned","goldSpent","potionsDrunk","relicsFound",
     "cursedRelicsFound","secretsFound","merchantBuys","trapsSurvived",
+    "loreFound",
     "turns","classId","difficultyId","seed","nightmareWins"];
   if(run && typeof run === "object"){
     for(i=0;i<runKeys.length;i++){

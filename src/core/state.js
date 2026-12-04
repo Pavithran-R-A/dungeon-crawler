@@ -25,7 +25,7 @@ var genDrunkBefore = 0;
 var genWeaponDueIdx = null;
 var lastGenAttempts = 0;
 
-function resetRun(classId){
+function resetRun(classId, seedOverride){
   // Phase 3 (WS-2): the run's class (default Knight). An unknown id falls
   // back to Knight so a bad selection can never break a run.
   classId = (typeof getClass === "function" && getClass(classId)) ? classId : "knight";
@@ -34,9 +34,22 @@ function resetRun(classId){
   // never inherits a previous run's traps / merchant / secret room.
   // Guarded: features.js may be absent in a partial harness boot.
   if(typeof traps !== "undefined"){ traps = []; secretRoom = null; merchant = null; merchantOpen = false; }
-  // Fresh run seed, recorded for replay (G02): every run gets its own
-  // seed; G.getRunSeed() reports it, G.RNG.setSeed() replays it.
-  RNG.setSeed((Math.floor(Math.random()*4294967295) >>> 0) || 1);
+  // WS-4 (Phase 4): relief pacing — a fresh run starts with no relief
+  // yet (lastReliefFloor 0 = "before floor 1") and no fountains.
+  // Guarded: pacing.js may be absent in a partial harness boot.
+  if(typeof lastReliefFloor !== "undefined") lastReliefFloor = 0;
+  if(typeof fountains !== "undefined") fountains = [];
+  // Phase 4 WS-2: seeded runs — the single seed seam. An explicit seed
+  // (daily run or player-entered) replaces the Math.random() fresh seed,
+  // so the same seed + same actions always reproduces the same run.
+  // All seeded paths go through this one seam; nothing else sets the
+  // run seed. An omitted / null / empty seed keeps the old random
+  // behaviour exactly.
+  if(typeof seedOverride !== "undefined" && seedOverride !== null && seedOverride !== ""){
+    RNG.setSeed(seedOverride);
+  } else {
+    RNG.setSeed((Math.floor(Math.random()*4294967295) >>> 0) || 1);
+  }
   runDifficulty = difficultyId; // WS-1: difficulty is part of the run seed record
   var cls = getClass(classId);
   // WS-4: relic/effect fields (relics.js ensureRelicFields() defaults them
@@ -71,6 +84,11 @@ function resetRun(classId){
   genFloor();
   messages = [];
   logMsg("You descend into the Mossy Crypt as a " + cls.name + ". Find the stairs down.");
+  // Phase 4 WS-5: apply the selected starting boon (if any) to the fresh
+  // player. Must run AFTER messages are cleared + the intro line is
+  // logged (above) so the boon line survives in the log, and BEFORE
+  // updateHUD() so the HUD shows the boon-adjusted HP / potions.
+  if(typeof applyStartingBoon === "function") applyStartingBoon(player);
   updateHUD();
 }
 

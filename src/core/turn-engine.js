@@ -50,10 +50,14 @@ function tryMove(dx, dy){
     // WS-4 relic pickup + WS-6 relic hook. `relic` is resolved first:
     // WS-6's line reads relic.cursed, so it must exist in this scope
     // (the spec's bare `relic` would throw ReferenceError).
-    if(it.kind === "relic"){ var relic = (typeof getRelic === "function") ? getRelic(it.relicId) : null; var relicResult = applyRelic(player, it.relicId); if(relicResult.ok){ sfx.pickup(); if(typeof bumpStat === "function"){ bumpStat("relicsFound", 1); if(relic && relic.cursed) bumpStat("cursedRelicsFound", 1); } if(typeof fireAchievementEvent === "function") fireAchievementEvent("relic"); } }
+    if(it.kind === "relic"){ var relic = (typeof getRelic === "function") ? getRelic(it.relicId) : null; var relicResult = applyRelic(player, it.relicId, (it.unidentified === true) ? {hideIdentity:true} : undefined); if(relicResult.ok){ sfx.pickup(); if(typeof bumpStat === "function"){ bumpStat("relicsFound", 1); if(relic && relic.cursed) bumpStat("cursedRelicsFound", 1); } if(typeof fireAchievementEvent === "function") fireAchievementEvent("relic"); } }
     if(it.kind === "consumable"){ player.consumables[it.sub] = (player.consumables[it.sub]||0)+1; sfx.pickup(); logMsg("Picked up a " + CONSUMABLE_NAMES[it.sub] + ". (" + CONSUMABLE_KEYS[it.sub] + " to use)"); }
   }
 
+  // Phase 4 WS-3: stepping onto a shrine pays its stated cost and grants
+  // its stated effect (once, then spent); an unaffordable shrine costs
+  // nothing and stays unspent.
+  if(typeof stepOnShrine === "function") stepOnShrine(nx, ny);
   // WS-5: traps trigger on step (after pickup, before stairs); a lethal
   // trap ends the run here, so the stairs check is gameState-guarded.
   var steppedTrap = (typeof trapAt === "function") ? trapAt(nx, ny) : null;
@@ -62,14 +66,30 @@ function tryMove(dx, dy){
     // WS-6: survived the trap (still playing after it fired).
     if(gameState === "playing"){ if(typeof bumpStat === "function") bumpStat("trapsSurvived", 1); if(typeof fireAchievementEvent === "function") fireAchievementEvent("trapSurvived"); }
   }
+  // WS-4 (Phase 4): fountains heal once per floor, then run dry — same
+  // step-on shape as the trap branch above (after pickup, before
+  // stairs). drinkFromFountain() only consumes the fountain when it
+  // actually heals, so stepping on one at full health wastes nothing.
+  // A fountain tile can never also hold a trap (placeFountain excludes
+  // trap tiles), so the two branches never fire on the same step.
+  var steppedFountain = (typeof fountainAt === "function") ? fountainAt(nx, ny) : null;
+  if(steppedFountain && !steppedFountain.used && typeof drinkFromFountain === "function"){
+    drinkFromFountain(steppedFountain);
+  }
   // WS-5: secret-room entry check (logs "hidden cache" once) + WS-6 hook.
   if(typeof checkSecretRoomEntry === "function"){
     if(checkSecretRoomEntry()){
       if(typeof bumpStat === "function") bumpStat("secretsFound", 1);
+      // Phase 4 WS-3: first entry logs one seeded-choice lore line
+      // and bumps runStats.loreFound (mysteries.js).
+      if(typeof onSecretRoomFound === "function") onSecretRoomFound();
       if(typeof fireAchievementEvent === "function") fireAchievementEvent("secretFound");
     }
   }
 
+  // Phase 4 WS-3: a shrine next to the hero states its cost and effect
+  // once in the log; walking away costs nothing.
+  if(typeof checkShrineOffers === "function") checkShrineOffers();
   // Stairs — descending costs a turn: the dungeon acts while you climb down
   if(stairs && nx === stairs.x && ny === stairs.y && gameState === "playing"){ descend(); endTurn(); return; }
   endTurn();
@@ -87,6 +107,9 @@ function drinkPotion(){
   // G03 — report the ACTUAL HP restored, not the nominal 16: near full
   // health only part of the potion takes effect (e.g. 30/32 heals 2).
   var healed = Math.min(player.maxhp - player.hp, heal);
+  // Phase 4 WS-1: potion healing wasted to overheal (nominal heal minus
+  // HP actually restored). 0 when the full potion took effect.
+  if(typeof bumpStat === "function") bumpStat("overheal", heal - healed);
   player.hp += healed;
   addFloat(player.x, player.y, "+"+healed, "#8be08b");
   sfx.potion();
@@ -110,6 +133,10 @@ function descend(){
   if(typeof fireAchievementEvent === "function"){ fireAchievementEvent("descend"); fireAchievementEvent("floorReach"); }
   sfx.stairs();
   genFloor();
+  // Phase 4 WS-3: descending identifies every carried unidentified
+  // relic at once, and announces any shrine beside the new spawn.
+  if(typeof identifyRelics === "function") identifyRelics();
+  if(typeof checkShrineOffers === "function") checkShrineOffers();
   logMsg("You descend to floor " + floorNum + ".");
   if(floorNum === LAST_FLOOR){
     sfx.boss();
