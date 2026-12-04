@@ -117,6 +117,15 @@ function resize(){
 window.addEventListener("resize", resize);
 window.addEventListener("orientationchange", resize);
 
+/* Phase 3: "#rrggbb" -> "rgba(r,g,b,a)" for palette accents; falls back
+   to the raw value on bad input (never throws). */
+function _hexA(hex, a){
+  if(typeof hex !== "string" || hex.length !== 7 || hex.charAt(0) !== "#") return hex;
+  var r = parseInt(hex.slice(1,3), 16), g = parseInt(hex.slice(3,5), 16), b = parseInt(hex.slice(5,7), 16);
+  if(isNaN(r) || isNaN(g) || isNaN(b)) return hex;
+  return "rgba(" + r + "," + g + "," + b + "," + a + ")";
+}
+
 function draw(now){
   requestAnimationFrame(draw);
   pollGamepad(now);
@@ -140,6 +149,18 @@ function draw(now){
   ctx.fillStyle = "#060705"; ctx.fillRect(0,0,w,h);
   if(!grid) return;
 
+  // Phase 3: biome palette (dungeon/biomes.js) — the floor's colours
+  // come from its biome. The Mossy Crypt values are the fallback when
+  // the module is absent (partial harness boot), so the board looks
+  // exactly as before.
+  var biomePal = (typeof getBiomeForFloor === "function") ? getBiomeForFloor(floorNum).palette : null;
+  var wallCol = (biomePal && biomePal.wall) || "#454c40";
+  var wallAltCol = (biomePal && biomePal.wallAlt) || "#3d4438";
+  var floorCol = (biomePal && biomePal.floor) || "#585d50";
+  var floorAltCol = (biomePal && biomePal.floorAlt) || "#52584c";
+  var accentCol = (biomePal && biomePal.accent) || "#5a7247";
+  var torchCol = (biomePal && biomePal.torch) || "#e9c46a";
+
   // Torch flicker is already time-based (driven by the frame timestamp),
   // not a per-frame step, so it needs no change for G12.
   // COSMETIC: the Math.random() flicker term below is visual only — it
@@ -150,15 +171,15 @@ function draw(now){
   for(var y=0;y<ROWS;y++) for(var x=0;x<COLS;x++){
     var px = offX + x*tile, py = offY + y*tile;
     if(grid[y][x] === TILE_WALL){
-      ctx.fillStyle = ((x*7+y*13)%5===0) ? "#3d4438" : "#454c40";
+      ctx.fillStyle = ((x*7+y*13)%5===0) ? wallAltCol : wallCol;
       ctx.fillRect(px,py,tile,tile);
-      ctx.fillStyle = "rgba(90,114,71,.35)"; // moss patches
+      ctx.fillStyle = _hexA(accentCol, 0.35); // moss patches
       if((x*31+y*17)%4===0) ctx.fillRect(px+tile*0.15, py+tile*0.55, tile*0.4, tile*0.25);
       ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.strokeRect(px+0.5,py+0.5,tile-1,tile-1);
     } else {
-      ctx.fillStyle = ((x+y)%2===0) ? "#585d50" : "#52584c";
+      ctx.fillStyle = ((x+y)%2===0) ? floorCol : floorAltCol;
       ctx.fillRect(px,py,tile,tile);
-      ctx.fillStyle = "rgba(90,114,71,.18)";
+      ctx.fillStyle = _hexA(accentCol, 0.18);
       if((x*13+y*29)%6===0) ctx.fillRect(px+tile*0.6, py+tile*0.1, tile*0.3, tile*0.2);
       ctx.strokeStyle = "rgba(0,0,0,.18)"; ctx.strokeRect(px+0.5,py+0.5,tile-1,tile-1);
     }
@@ -178,9 +199,24 @@ function draw(now){
   items.forEach(function(it){
     var px = offX + it.x*tile, py = offY + it.y*tile;
     ctx.font = Math.floor(tile*0.72) + "px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    var glyph = it.kind==="gold" ? "🪙" : it.kind==="potion" ? "🧪" : "🗡️";
+    var glyph = it.kind==="gold" ? "🪙" : it.kind==="potion" ? "🧪" : it.kind==="consumable" ? (it.sub==="bomb" ? "💣" : it.sub==="bandage" ? "🩹" : "💨") : it.kind==="relic" ? "💎" : "🗡️";
     ctx.fillText(glyph, px+tile/2, py+tile/2);
   });
+
+  // WS-5: triggered traps show their glyph (hidden until first trigger);
+  // the merchant is drawn on his tile.
+  if(typeof traps !== "undefined") traps.forEach(function(t){
+    if(!t.triggered) return;
+    var tx = offX + t.x*tile, ty = offY + t.y*tile;
+    ctx.font = Math.floor(tile*0.72) + "px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = "#c9a227";
+    ctx.fillText(TRAP_GLYPH[t.kind] || "▲", tx+tile/2, ty+tile/2);
+  });
+  if(typeof merchant !== "undefined" && merchant){
+    var mx = offX + merchant.x*tile, my = offY + merchant.y*tile;
+    ctx.font = Math.floor(tile*0.95) + "px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("🧑‍🌾", mx+tile/2, my+tile/2);
+  }
 
   // Enemies (with HP number + bar)
   enemies.forEach(function(e){
@@ -189,6 +225,11 @@ function draw(now){
     if(e.flash > 0){ ctx.fillStyle = "rgba(255,80,50,.55)"; ctx.fillRect(px- (e.boss?tile*0.35:0), py-(e.boss?tile*0.35:0), e.boss?tile*1.7:tile, e.boss?tile*1.7:tile); e.flash = Math.max(0, e.flash-0.08); }
     ctx.font = Math.floor(size) + "px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillText(e.glyph, px+tile/2, py+tile/2);
+    if(e.elite){
+      ctx.font = "bold " + Math.max(10, Math.floor(tile*0.5)) + "px Georgia,serif";
+      ctx.fillStyle = "#e9c46a";
+      ctx.fillText("★", px+tile/2, py - tile*0.35);
+    }
     if(e.boss && e.telegraph){
       // Telegraph cue (G09): a pulsing red ring and "!" above the king, so
       // the incoming BONE SHATTER reads on the board as well as in the log.
@@ -243,7 +284,7 @@ function draw(now){
   ctx.drawImage(light, 0, 0, w, h);
   // warm tint near the torch
   var warm = ctx.createRadialGradient(cxp,cyp,4, cxp,cyp,radius*0.8);
-  warm.addColorStop(0,"rgba(255,170,60,0.14)"); warm.addColorStop(1,"rgba(255,170,60,0)");
+  warm.addColorStop(0,_hexA(torchCol, 0.14)); warm.addColorStop(1,_hexA(torchCol, 0));
   ctx.fillStyle = warm; ctx.fillRect(0,0,w,h);
 
   // Floating damage numbers (drawn above the dark so they always read).
