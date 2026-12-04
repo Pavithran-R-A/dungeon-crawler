@@ -41,7 +41,7 @@ function showCanvasError(which){
     "Diagnostic: getContext(\"2d\") returned null for the " + label +
     " canvas, so the dungeon map cannot be drawn. Your progress is safe — only the picture is missing.";
   if(canvasErrorEl) canvasErrorEl.classList.remove("hidden");
-  logMsg("⚠️ The game board can't be drawn (" + label + " unavailable) — the game continues by log and HUD.");
+  logMsg("WARNING: The game board can't be drawn (" + label + " unavailable) — the game continues by log and HUD.");
 }
 function hideCanvasError(){
   canvasErrorShown = false;
@@ -126,6 +126,59 @@ function _hexA(hex, a){
   return "rgba(" + r + "," + g + "," + b + "," + a + ")";
 }
 
+/* ---- Phase 5 sprite integration (WS-5) ----
+ * The sprite engine (src/presentation/sprites*.js) provides the globals
+ * drawSprite(ctx, id, x, y, size, opts) and spriteExists(id); the sprite
+ * modules load before renderer.js (see src/load-order.json). Every
+ * sprite call below is guarded: when the engine is absent (partial boot
+ * in an old harness, or a sprite module that failed to load) the
+ * renderer falls back to plain coloured rectangles in the entity colour
+ * — never emoji, never a throw — so the game keeps drawing.
+ * _spritesOn() is evaluated on every draw() call (not cached at load),
+ * so a harness can remove the engine mid-run and watch the fallback
+ * take over on the next frame. */
+function _spritesOn(){
+  return (typeof drawSprite === "function") && (typeof spriteExists === "function");
+}
+
+/* Tiny deterministic 2D hash for per-tile sprite variation (the seed
+ * opt). Used only when the sprite engine's hash2 is absent (partial
+ * boot); the engine's hash is preferred at integration so all callers
+ * agree on the same per-tile seed. */
+function _ws5Hash2(x, y){
+  var h = (x * 374761393 + y * 668265263) | 0;
+  h = (h ^ (h >> 13)) | 0;
+  h = Math.imul(h, 1274126177);
+  h = (h ^ (h >> 16)) | 0;
+  return (h >>> 0) / 4294967296;
+}
+function _tileSeed(x, y){
+  return (typeof hash2 === "function") ? hash2(x, y) : _ws5Hash2(x, y);
+}
+
+/* Item -> sprite id. Relic shape (dungeon/mysteries.js): a vault/shrine
+ * relic carries unidentified:true and draws as item-relic-unidentified;
+ * an ordinary relic draws as item-relic. Unknown kinds/subs keep the
+ * old defaults (weapon / smoke) so an unexpected item still draws. */
+function _itemSpriteId(it){
+  if(it.kind === "gold") return "item-gold";
+  if(it.kind === "potion") return "item-potion";
+  if(it.kind === "consumable"){
+    if(it.sub === "bomb") return "item-bomb";
+    if(it.sub === "bandage") return "item-bandage";
+    return "item-smoke";
+  }
+  if(it.kind === "relic") return (it.unidentified) ? "item-relic-unidentified" : "item-relic";
+  return "item-weapon";
+}
+/* Fallback (no-sprite) colours, keyed by sprite id — the plain-rect
+ * rendering the game falls back to when the sprite engine is absent. */
+var _ITEM_FALLBACK_COLOR = {
+  "item-gold": "#e9c46a", "item-potion": "#e4572e", "item-bomb": "#4a4a4a",
+  "item-bandage": "#f2e6c9", "item-smoke": "#9db8c9", "item-relic": "#7fc8e8",
+  "item-relic-unidentified": "#b48ce8", "item-weapon": "#c9a86a"
+};
+
 function draw(now){
   requestAnimationFrame(draw);
   pollGamepad(now);
@@ -149,6 +202,10 @@ function draw(now){
   ctx.fillStyle = "#060705"; ctx.fillRect(0,0,w,h);
   if(!grid) return;
 
+  // Phase 5: sprite engine present? Re-evaluated every frame (see
+  // _spritesOn) so removing the engine mid-run falls back cleanly.
+  var spritesOn = _spritesOn();
+
   // Phase 3: biome palette (dungeon/biomes.js) — the floor's colours
   // come from its biome. The Mossy Crypt values are the fallback when
   // the module is absent (partial harness boot), so the board looks
@@ -167,10 +224,25 @@ function draw(now){
   // never consumes gameplay RNG (G02).
   var flick = Math.sin(now/90)*0.5 + Math.sin(now/37)*0.3 + Math.random()*0.25;
 
-  // Tiles — mossy stone
+  // Tiles — Phase 5 sprite tilesets, one sprite per tile, keyed by the
+  // floor's biome short id (mossy/flooded/ember/fungal/bone; "mossy"
+  // when the biome module is absent, as the palette code above does).
+  // seed: hash2(x,y) makes per-tile variation stable frame to frame.
+  // The strokeRect grid lines are kept. Without the sprite engine the
+  // old flat palette rendering below is used instead.
+  var biomeShort = "mossy";
+  if(typeof getBiomeForFloor === "function"){
+    var _biome = getBiomeForFloor(floorNum);
+    if(_biome && typeof _biome.shortId === "string") biomeShort = _biome.shortId;
+  }
   for(var y=0;y<ROWS;y++) for(var x=0;x<COLS;x++){
     var px = offX + x*tile, py = offY + y*tile;
-    if(grid[y][x] === TILE_WALL){
+    if(spritesOn){
+      drawSprite(ctx, (grid[y][x] === TILE_WALL ? "tile-wall-" : "tile-floor-") + biomeShort,
+        px, py, tile, {seed: _tileSeed(x, y)});
+      ctx.strokeStyle = (grid[y][x] === TILE_WALL) ? "rgba(0,0,0,.35)" : "rgba(0,0,0,.18)";
+      ctx.strokeRect(px+0.5,py+0.5,tile-1,tile-1);
+    } else if(grid[y][x] === TILE_WALL){
       ctx.fillStyle = ((x*7+y*13)%5===0) ? wallAltCol : wallCol;
       ctx.fillRect(px,py,tile,tile);
       ctx.fillStyle = _hexA(accentCol, 0.35); // moss patches
@@ -185,54 +257,64 @@ function draw(now){
     }
   }
 
-  // Stairs
+  // Stairs (label drawn after entities — see below — so an enemy on the
+  // stairs can never cover it; Phase 5 WS-6 F6)
   if(stairs){
     var sx = offX + stairs.x*tile, sy = offY + stairs.y*tile;
-    ctx.fillStyle = "#2c2f28"; ctx.fillRect(sx+2,sy+2,tile-4,tile-4);
-    ctx.font = Math.floor(tile*0.85) + "px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText("🪜", sx+tile/2, sy+tile/2+1);
-    ctx.font = "bold " + Math.max(9, tile*0.32) + "px Georgia,serif"; ctx.fillStyle = "#e9c46a";
-    ctx.fillText("DOWN", sx+tile/2, sy+tile-5);
+    if(spritesOn) drawSprite(ctx, "prop-stairs", sx, sy, tile);
+    else { ctx.fillStyle = "#2c2f28"; ctx.fillRect(sx+2,sy+2,tile-4,tile-4); }
   }
 
   // Items
   items.forEach(function(it){
     var px = offX + it.x*tile, py = offY + it.y*tile;
-    ctx.font = Math.floor(tile*0.72) + "px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    var glyph = it.kind==="gold" ? "🪙" : it.kind==="potion" ? "🧪" : it.kind==="consumable" ? (it.sub==="bomb" ? "💣" : it.sub==="bandage" ? "🩹" : "💨") : it.kind==="relic" ? "💎" : "🗡️";
-    ctx.fillText(glyph, px+tile/2, py+tile/2);
+    var id = _itemSpriteId(it);
+    if(spritesOn) drawSprite(ctx, id, px, py, tile);
+    else {
+      ctx.fillStyle = _ITEM_FALLBACK_COLOR[id] || "#c9a86a";
+      ctx.fillRect(px+tile*0.2, py+tile*0.2, tile*0.6, tile*0.6);
+    }
   });
 
-  // WS-5: triggered traps show their glyph (hidden until first trigger);
+  // WS-5: triggered traps show their sprite (hidden until first trigger);
   // the merchant is drawn on his tile.
   if(typeof traps !== "undefined") traps.forEach(function(t){
     if(!t.triggered) return;
     var tx = offX + t.x*tile, ty = offY + t.y*tile;
-    ctx.font = Math.floor(tile*0.72) + "px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillStyle = "#c9a227";
-    ctx.fillText(TRAP_GLYPH[t.kind] || "▲", tx+tile/2, ty+tile/2);
+    // TRAP_SPRITE is added by WS-4 (Phase 5); absent here, every trap
+    // falls back to the spike sprite.
+    var tid = (typeof TRAP_SPRITE !== "undefined" && TRAP_SPRITE && TRAP_SPRITE[t.kind]) || "trap-spike";
+    if(spritesOn) drawSprite(ctx, tid, tx, ty, tile);
+    else { ctx.fillStyle = "#c9a227"; ctx.fillRect(tx+tile*0.25, ty+tile*0.25, tile*0.5, tile*0.5); }
   });
   if(typeof merchant !== "undefined" && merchant){
     var mx = offX + merchant.x*tile, my = offY + merchant.y*tile;
-    ctx.font = Math.floor(tile*0.95) + "px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText("🧑‍🌾", mx+tile/2, my+tile/2);
+    if(spritesOn) drawSprite(ctx, "prop-merchant", mx, my, tile);
+    else { ctx.fillStyle = "#c9a86a"; ctx.fillRect(mx+tile*0.2, my+tile*0.2, tile*0.6, tile*0.6); }
   }
-  // WS-4 (Phase 4): fountains — a live fountain draws ⛲ so the player
-  // can see the relief; a dry one draws nothing (it is spent).
+  // WS-4 (Phase 4): fountains — a live fountain draws its sprite so the
+  // player can see the relief; a dry one draws nothing (it is spent).
   if(typeof fountains !== "undefined") fountains.forEach(function(fn){
     if(fn.used) return;
     var fx = offX + fn.x*tile, fy = offY + fn.y*tile;
-    ctx.font = Math.floor(tile*0.85) + "px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText("⛲", fx+tile/2, fy+tile/2);
+    if(spritesOn) drawSprite(ctx, "prop-fountain", fx, fy, tile);
+    else { ctx.fillStyle = "#7fc8e8"; ctx.fillRect(fx+tile*0.2, fy+tile*0.2, tile*0.6, tile*0.6); }
   });
-  // Phase 4 coordinator (b): shrines — an unspent shrine draws ⛩️ so
-  // the player can see it on the board before the adjacency log fires;
+  // Phase 4 coordinator (b): shrines — an unspent shrine draws its sprite
+  // so the player can see it on the board before the adjacency log fires;
   // a spent shrine draws nothing. No logic change (WS-3 §6 follow-up).
+  // Shrine ids are "ember-shrine" / "blood-shrine" / "nameless-shrine"
+  // (dungeon/mysteries.js); the "-shrine" suffix is stripped for the
+  // sprite id, and an unknown id falls back to the ember shrine sprite.
   if(typeof shrines !== "undefined") shrines.forEach(function(sh){
     if(sh.spent) return;
     var sx = offX + sh.x*tile, sy = offY + sh.y*tile;
-    ctx.font = Math.floor(tile*0.85) + "px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText("⛩️", sx+tile/2, sy+tile/2);
+    var suffix = (typeof sh.shrineId === "string") ? sh.shrineId.replace(/-shrine$/, "") : "";
+    var shid = "prop-shrine-" + suffix;
+    if(spritesOn){
+      if(!spriteExists(shid)) shid = "prop-shrine-ember";
+      drawSprite(ctx, shid, sx, sy, tile);
+    } else { ctx.fillStyle = "#b48ce8"; ctx.fillRect(sx+tile*0.2, sy+tile*0.2, tile*0.6, tile*0.6); }
   });
 
   // Enemies (with HP number + bar)
@@ -240,13 +322,18 @@ function draw(now){
     var px = offX + e.x*tile, py = offY + e.y*tile;
     var size = e.boss ? tile*1.7 : tile*0.95;
     if(e.flash > 0){ ctx.fillStyle = "rgba(255,80,50,.55)"; ctx.fillRect(px- (e.boss?tile*0.35:0), py-(e.boss?tile*0.35:0), e.boss?tile*1.7:tile, e.boss?tile*1.7:tile); e.flash = Math.max(0, e.flash-0.08); }
-    ctx.font = Math.floor(size) + "px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText(e.glyph, px+tile/2, py+tile/2);
+    // Phase 5: boss sprites are "boss-<type>" when the engine has one
+    // (duchess/matriarch/sporemother/sovereign); the Bone King has no
+    // boss sprite, so he uses "enemy-king" at boss size. The sprite is
+    // centred on the tile, as the old glyph was.
+    var eid = (spritesOn && e.boss && spriteExists("boss-" + e.type)) ? ("boss-" + e.type) : ("enemy-" + e.type);
+    if(spritesOn) drawSprite(ctx, eid, px+tile/2-size/2, py+tile/2-size/2, size);
+    else { ctx.fillStyle = e.color || "#e8e4cf"; ctx.fillRect(px+tile/2-size/2, py+tile/2-size/2, size, size); }
     if(e.elite){
-      ctx.font = "bold " + Math.max(10, Math.floor(tile*0.5)) + "px Georgia,serif";
-      ctx.fillStyle = "#e9c46a";
-      ctx.fillText("★", px+tile/2, py - tile*0.35);
+      if(spritesOn) drawSprite(ctx, "fx-elite-star", px+tile/2-tile*0.25, py-tile*0.35-tile*0.25, tile*0.5);
+      else { ctx.fillStyle = "#e9c46a"; ctx.fillRect(px+tile/2-tile*0.1, py-tile*0.35-tile*0.1, tile*0.2, tile*0.2); }
     }
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
     if(e.boss && e.telegraph){
       // Telegraph cue (G09): a pulsing red ring and "!" above the king, so
       // the incoming BONE SHATTER reads on the board as well as in the log.
@@ -271,18 +358,41 @@ function draw(now){
   // Hero — torch-bearing knight
   var hx = offX + player.x*tile, hy = offY + player.y*tile;
   if(player.flash > 0){ ctx.fillStyle = "rgba(255,80,50,.5)"; ctx.fillRect(hx,hy,tile,tile); player.flash = Math.max(0, player.flash-0.08); }
-  ctx.font = Math.floor(tile*0.95) + "px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.fillText("🛡️", hx+tile/2, hy+tile/2);
-  ctx.font = Math.floor(tile*0.5) + "px serif";
-  ctx.fillText("🔥", hx+tile*0.82, hy+tile*0.16); // the torch
+  // Phase 5: the hero sprite follows the selected class (player-knight /
+  // player-rogue / player-acolyte / player-ranger); an unknown class
+  // falls back to the knight sprite. The torch is its own animated
+  // sprite (t: now) at the old flame offset, same size as the old glyph.
+  var heroSize = tile*0.95;
+  var hid = "player-" + ((typeof selectedClassId === "string" && selectedClassId) || "knight");
+  if(spritesOn){
+    if(!spriteExists(hid)) hid = "player-knight";
+    drawSprite(ctx, hid, hx+tile/2-heroSize/2, hy+tile/2-heroSize/2, heroSize);
+    drawSprite(ctx, "prop-torch", hx+tile*0.82-tile*0.25, hy+tile*0.16-tile*0.25, tile*0.5, {t: now});
+  } else {
+    ctx.fillStyle = "#e9c46a";
+    ctx.fillRect(hx+tile/2-heroSize/2, hy+tile/2-heroSize/2, heroSize, heroSize);
+    ctx.fillStyle = "#ff9f43";
+    ctx.fillRect(hx+tile*0.82-tile*0.25, hy+tile*0.16-tile*0.25, tile*0.5, tile*0.5);
+  }
   // hero HP number
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.font = "bold " + Math.max(9, Math.floor(tile*0.34)) + "px Georgia,serif";
   ctx.fillStyle = "#bff0bf"; ctx.strokeStyle = "rgba(0,0,0,.8)"; ctx.lineWidth = 3;
   ctx.strokeText(player.hp+"", hx+tile/2, hy-6); ctx.fillText(player.hp+"", hx+tile/2, hy-6);
 
+  // Stairs label, drawn after entities so an enemy standing on the stairs
+  // can never cover it (Phase 5 WS-6 F6). The sprite itself is drawn with
+  // the tiles above; only the text moves here.
+  if(stairs){
+    var lx = offX + stairs.x*tile, ly = offY + stairs.y*tile;
+    ctx.font = "bold " + Math.max(9, tile*0.32) + "px Georgia,serif"; ctx.fillStyle = "#e9c46a";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("DOWN", lx+tile/2, ly+tile-5);
+  }
+
   /* Torch light: darkness with a flickering hole around the hero */
   lctx.clearRect(0,0,w,h);
-  lctx.fillStyle = "rgba(4,5,2,0.70)"; lctx.fillRect(0,0,w,h);
+  lctx.fillStyle = "rgba(4,5,2,0.60)"; lctx.fillRect(0,0,w,h);
   lctx.globalCompositeOperation = "destination-out";
   var cxp = hx+tile/2, cyp = hy+tile/2;
   var radius = tile*(6 + flick*0.35);

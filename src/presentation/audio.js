@@ -19,7 +19,15 @@ function setMuted(m){
   muted = !!m;
   var b = document.getElementById("muteBtn");
   if(b){
-    b.textContent = muted ? "🔇 Muted" : "🔊 Sound";
+    // Phase 5 WS-4: the button now holds an inline speaker SVG plus a
+    // <span class="lbl"> label — update ONLY the label text, never the
+    // whole button, so the SVG is never wiped. Fallback: a minimal DOM
+    // (harness stubs) with no querySelector/.lbl child gets the plain
+    // label on the button itself, as before.
+    var lbl = null;
+    try{ lbl = (b.querySelector) ? b.querySelector(".lbl") : null; }catch(e){ lbl = null; }
+    if(lbl) lbl.textContent = muted ? "Muted" : "Sound";
+    else b.textContent = muted ? "Muted" : "Sound";
     b.title = muted ? "Unmute sound" : "Mute sound";
     if(b.setAttribute) b.setAttribute("aria-pressed", muted ? "true" : "false");
   }

@@ -46,7 +46,7 @@ function showEnd(win, title, sub){
         for(var i=0;i<ACHIEVEMENTS.length;i++) if(ACHIEVEMENTS[i].id === id) return ACHIEVEMENTS[i].name;
         return id;
       });
-      naLine.textContent = "🏆 Unlocked: " + names.join(", ");
+      naLine.textContent = "Unlocked: " + names.join(", ");
     } else {
       naLine.textContent = "";
     }
@@ -105,7 +105,7 @@ function loseGame(){
   // then fire the death event, then render the end screen.
   if(typeof endRun === "function") endRun(false);
   if(typeof fireAchievementEvent === "function") fireAchievementEvent("death");
-  sfx.death(); logMsg("You have fallen in the crypt…"); showEnd(false, "☠️ You Died", "The Bone King's crypt claims another knight.");
+  sfx.death(); logMsg("You have fallen in the crypt…"); showEnd(false, "You Died", "The Bone King's crypt claims another knight.");
 }
 function winGame(){
   // WS-6: record the run in meta FIRST (totals now include this win, so
@@ -113,7 +113,7 @@ function winGame(){
   // then fire win + classWin, then render the end screen.
   if(typeof endRun === "function") endRun(true);
   if(typeof fireAchievementEvent === "function"){ fireAchievementEvent("win"); fireAchievementEvent("classWin"); }
-  sfx.win(); logMsg("👑 The Crypt Sovereign crumbles to dust. You win!"); showEnd(true, "👑 Victory!", "The Crypt Sovereign is defeated and the crypt's gold is yours.");
+  sfx.win(); logMsg("The Crypt Sovereign crumbles to dust. You win!"); showEnd(true, "Victory!", "The Crypt Sovereign is defeated and the crypt's gold is yours.");
 }
 
 /* ================= HUD & log ================= */
