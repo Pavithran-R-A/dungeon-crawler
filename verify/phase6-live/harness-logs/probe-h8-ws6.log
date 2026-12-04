@@ -1,0 +1,5 @@
+first triangle freqs after descend to floor 10: [523,659,784,1046,293.66,220.25,293.66,440.49]
+Duchess root 293.66 present: true
+achievement fanfare head 523/659/784/1046 present: true
+floor: 10 | isBossFloor(10): true
+total connect edges: 73 | edges into destination: 1

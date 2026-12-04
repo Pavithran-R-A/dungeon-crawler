@@ -1,0 +1,85 @@
+PASS | SWEEP integrated game carries the R-1 blast-kill fix (blastBoss marker)
+PASS | SWEEP integrated game carries the coordinator follow-on guard (combat.js)
+CELL | DRIVE | knight / delver | wins 0/25, dead 1, stalled 24 | mean floors 1.08 | outcomes(seeds 1-25): SSSSSSSSSSSSSDSSSSSSSSSSS
+CELL | DRIVE | knight / wanderer | wins 0/25, dead 1, stalled 24 | mean floors 1.08 | outcomes(seeds 1-25): SSSSSSSSSSSSSDSSSSSSSSSSS
+CELL | DRIVE | knight / nightmare | wins 0/25, dead 2, stalled 23 | mean floors 1.08 | outcomes(seeds 1-25): SSSSSSSSSSSSSDSSSSSSSSSDS
+CELL | DRIVE | rogue / delver | wins 0/25, dead 1, stalled 24 | mean floors 1.08 | outcomes(seeds 1-25): SSSSSSSSSSSSSSSSSSSSSSSDS
+CELL | DRIVE | rogue / wanderer | wins 0/25, dead 2, stalled 23 | mean floors 1.08 | outcomes(seeds 1-25): SSSSSSSSSSSSSDSSSSSSSSSDS
+CELL | DRIVE | rogue / nightmare | wins 0/25, dead 3, stalled 22 | mean floors 1.08 | outcomes(seeds 1-25): SSSSSSSSSSSSSDSSSSSDSSSDS
+CELL | DRIVE | acolyte / delver | wins 0/25, dead 0, stalled 25 | mean floors 1.08 | outcomes(seeds 1-25): SSSSSSSSSSSSSSSSSSSSSSSSS
+CELL | DRIVE | acolyte / wanderer | wins 0/25, dead 1, stalled 24 | mean floors 1.08 | outcomes(seeds 1-25): SSSSSSSSSSSSSSSSSSSSSSSDS
+CELL | DRIVE | acolyte / nightmare | wins 0/25, dead 1, stalled 24 | mean floors 1.08 | outcomes(seeds 1-25): SSSSSSSSSSSSSDSSSSSSSSSSS
+CELL | DRIVE | ranger / delver | wins 0/25, dead 0, stalled 25 | mean floors 1.08 | outcomes(seeds 1-25): SSSSSSSSSSSSSSSSSSSSSSSSS
+CELL | DRIVE | ranger / wanderer | wins 0/25, dead 0, stalled 25 | mean floors 1.08 | outcomes(seeds 1-25): SSSSSSSSSSSSSSSSSSSSSSSSS
+CELL | DRIVE | ranger / nightmare | wins 0/25, dead 2, stalled 23 | mean floors 1.08 | outcomes(seeds 1-25): SSSSSSSSSSSSSDSSSSSDSSSSS
+
+=== R-2 SWEEP [DRIVE] — SEEDED-BOT MEASUREMENTS ONLY ===
+Policy: drive() (drink hp<20, else first open dir right/down/left/up) + attack adjacent boss first.
+Seeds: 1-25 (same set in every cell). Turn cap: 600/run. Game: integrated Phase 4 (R-1 + follow-on guard).
+These numbers must NEVER be merged with the live CDP play (2/25) or the pre-mission sim (21/30) in BALANCE-REPORT.md.
+
+class     difficulty  att  wins  meanFloor  meanTurns  meanTiles  dead  stalled  death causes
+knight    delver        25     0       1.08        579       15.4     1       24  melee enemy:1
+knight    wanderer      25     0       1.08        578       14.6     1       24  ranged enemy:1
+knight    nightmare     25     0       1.08        555       14.5     2       23  melee enemy:2
+rogue     delver        25     0       1.08        578       14.9     1       24  melee enemy:1
+rogue     wanderer      25     0       1.08        555       14.6     2       23  melee enemy:2
+rogue     nightmare     25     0       1.08        532       14.7     3       22  melee enemy:3
+acolyte   delver        25     0       1.08        600       15.5     0       25  -
+acolyte   wanderer      25     0       1.08        578       15.2     1       24  other:1
+acolyte   nightmare     25     0       1.08        578       14.6     1       24  other:1
+ranger    delver        25     0       1.08        600       15.5     0       25  -
+ranger    wanderer      25     0       1.08        600       15.4     0       25  -
+ranger    nightmare     25     0       1.08        556       14.6     2       23  melee enemy:2
+
+TOTAL [DRIVE] | 300 runs: 0 wins, 14 dead, 286 stalled | mean floors reached 1.08 | mean distinct tiles visited 15.0
+Sweep wall time: 67.1s
+PASS | SWEEP [DRIVE] executed all 300 runs (4 classes x 3 difficulties x 25 seeds) | executed=300
+PASS | SWEEP [DRIVE] every run ended in a valid state (floor 1-25, won/dead/playing, turns <= cap) | invalid=0
+PASS | SWEEP [DRIVE] no run threw an exception | exceptions=0
+PASS | SWEEP [DRIVE] every cell has 25 recorded runs
+CELL | BFS | knight / delver | wins 0/25, dead 23, stalled 2 | mean floors 4.80 | outcomes(seeds 1-25): DDDDSDDDDDDDSDDDDDDDDDDDD
+CELL | BFS | knight / wanderer | wins 0/25, dead 23, stalled 2 | mean floors 3.76 | outcomes(seeds 1-25): SDDDDDDDDDDDSDDDDDDDDDDDD
+CELL | BFS | knight / nightmare | wins 0/25, dead 24, stalled 1 | mean floors 2.68 | outcomes(seeds 1-25): DDDDDDSDDDDDDDDDDDDDDDDDD
+CELL | BFS | rogue / delver | wins 0/25, dead 22, stalled 3 | mean floors 4.28 | outcomes(seeds 1-25): DDDDDDDDDSDDDDDDSDDDDSDDD
+CELL | BFS | rogue / wanderer | wins 0/25, dead 24, stalled 1 | mean floors 2.92 | outcomes(seeds 1-25): DDDDDDDDDDDDDDDSDDDDDDDDD
+CELL | BFS | rogue / nightmare | wins 0/25, dead 25, stalled 0 | mean floors 2.12 | outcomes(seeds 1-25): DDDDDDDDDDDDDDDDDDDDDDDDD
+CELL | BFS | acolyte / delver | wins 0/25, dead 23, stalled 2 | mean floors 7.12 | outcomes(seeds 1-25): DDDDSDDDDDDSDDDDDDDDDDDDD
+CELL | BFS | acolyte / wanderer | wins 0/25, dead 22, stalled 3 | mean floors 4.80 | outcomes(seeds 1-25): DDDDSDDDDDDDDSDDDSDDDDDDD
+CELL | BFS | acolyte / nightmare | wins 0/25, dead 25, stalled 0 | mean floors 3.20 | outcomes(seeds 1-25): DDDDDDDDDDDDDDDDDDDDDDDDD
+CELL | BFS | ranger / delver | wins 0/25, dead 19, stalled 6 | mean floors 5.72 | outcomes(seeds 1-25): SDDDDSDSDDDDSSDDDDDDDDDSD
+CELL | BFS | ranger / wanderer | wins 0/25, dead 22, stalled 3 | mean floors 4.04 | outcomes(seeds 1-25): DSDSDDDDDDDDDDDDDDDDSDDDD
+CELL | BFS | ranger / nightmare | wins 0/25, dead 25, stalled 0 | mean floors 3.04 | outcomes(seeds 1-25): DDDDDDDDDDDDDDDDDDDDDDDDD
+
+=== R-2 SWEEP [BFS] — SEEDED-BOT MEASUREMENTS ONLY ===
+Policy: BFS stair-seeking (drink hp<20; attack adjacent boss first, then any adjacent enemy; else one BFS step toward stairs, or toward the boss on boss floors).
+Seeds: 1-25 (same set in every cell). Turn cap: 600/run. Game: integrated Phase 4 (R-1 + follow-on guard).
+These numbers must NEVER be merged with the live CDP play (2/25) or the pre-mission sim (21/30) in BALANCE-REPORT.md.
+
+class     difficulty  att  wins  meanFloor  meanTurns  meanTiles  dead  stalled  death causes
+knight    delver        25     0       4.80        148       68.7    23        2  melee enemy:18, other:5
+knight    wanderer      25     0       3.76        111       56.7    23        2  melee enemy:18, other:5
+knight    nightmare     25     0       2.68         66       41.4    24        1  melee enemy:17, other:4, ranged enemy:2, trap:1
+rogue     delver        25     0       4.28        118       63.9    22        3  boss melee:1, melee enemy:18, other:2, ranged enemy:1
+rogue     wanderer      25     0       2.92         71       42.2    24        1  melee enemy:20, other:2, trap:2
+rogue     nightmare     25     0       2.12         47       31.4    25        0  melee enemy:21, other:2, ranged enemy:1, trap:1
+acolyte   delver        25     0       7.12        238       96.5    23        2  melee enemy:11, other:12
+acolyte   wanderer      25     0       4.80        148       74.6    22        3  boss melee:1, melee enemy:7, other:13, trap:1
+acolyte   nightmare     25     0       3.20         85       50.8    25        0  melee enemy:4, other:21
+ranger    delver        25     0       5.72        186       80.8    19        6  melee enemy:15, other:4
+ranger    wanderer      25     0       4.04        122       64.4    22        3  melee enemy:16, other:6
+ranger    nightmare     25     0       3.04         78       46.9    25        0  melee enemy:21, other:3, ranged enemy:1
+
+TOTAL [BFS] | 300 runs: 0 wins, 277 dead, 23 stalled | mean floors reached 4.04 | mean distinct tiles visited 59.9
+Sweep wall time: 159.2s
+PASS | SWEEP [BFS] executed all 300 runs (4 classes x 3 difficulties x 25 seeds) | executed=300
+PASS | SWEEP [BFS] every run ended in a valid state (floor 1-25, won/dead/playing, turns <= cap) | invalid=0
+PASS | SWEEP [BFS] no run threw an exception | exceptions=0
+PASS | SWEEP [BFS] every cell has 25 recorded runs
+
+=== R-2 SUMMARY (both policies, seeded-bot measurements only) ===
+DRIVE: 0 wins, 14 dead, 286 stalled / 300 | mean floors 1.08
+BFS:   0 wins, 277 dead, 23 stalled / 300 | mean floors 4.04
+No retuning follows from either table.
+
+mc-phase4-balance: 10 PASS, 0 FAIL

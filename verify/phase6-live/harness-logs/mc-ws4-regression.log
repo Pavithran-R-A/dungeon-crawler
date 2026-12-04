@@ -1,0 +1,14 @@
+PASS | W4-G08a null-ctx boot shows the error (flag true, overlay visible, names the game board) | flag=true detail=Diagnostic: getContext("2d") returned null for the game board canvas, so the dungeon map cannot be drawn. Your progress is safe — only the picture is missing.
+PASS | W4-G08b Retry with a still-null context: no throw, error stays up | still shown
+PASS | W4-G08c Continue without graphics: overlay dismissed, game still plays (move +1 turn, HUD/log live, draw clean) | dismissed=true moved=true hpnum=40/40
+PASS | W4-G08d Retry after a transient failure restores drawing (flag cleared, overlay hidden, ctx back, draw clean) | shownAtBoot=true ctx=true lctx=true
+PASS | W4-G08e mid-run contextlost on game + light canvases surfaces the error screen | gameLost=true lightLost=true
+PASS | W4-G08f overlay markup has Retry + Continue buttons and plain-language wording
+PASS | W4-G09a telegraph turn: no damage, telegraph set, warning logged | hp=32 telegraph=true
+PASS | W4-G09b strike lands the following turn (10 damage, telegraph cleared) | hp=22 telegraph=false msgs: The Bone King unleashes BONE SHATTER for 10!
+PASS | W4-G09c cycle repeats on the next 4th turn (telegraph again, no damage) | hp=22 telegraph=true
+PASS | W4-G09d stepping away dodges the shatter (no damage, fizzle logged, telegraph cleared) | away=true hp=32 telegraph=false msgs: The Bone King's BONE SHATTER fizzles — you stepped out of reach!
+PASS | W4-G09e telegraph visual cue drawn (pulsing ring + "!" above the king, draw clean) | bang=true ring=true
+PASS | W4-G09f slime spit preserved: spits for 2 on the open turn, steps closer on cooldown (no spit) | hp=30 slime@(6,5) lastSpit=10
+
+ALL WS-4 REGRESSION CHECKS PASSED

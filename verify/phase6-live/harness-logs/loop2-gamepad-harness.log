@@ -1,0 +1,32 @@
+PASS | boot state is start screen | {"state":"start","floor":1,"hp":40,"maxhp":40,"x":23,"y":14,"kills":0,"gold":0,"potions":1,"turns":0,"weapon":"Rusty Sword","atk":4,"enemies":11}
+PASS | pollGamepad exists and is a function
+PASS | empty getGamepads[] polls without throwing
+PASS | missing getGamepads polls without throwing
+PASS | pad present again, still start screen
+PASS | A button starts the run | {"state":"playing","floor":1,"hp":40,"maxhp":40,"x":15,"y":8,"kills":0,"gold":0,"potions":2,"turns":0,"weapon":"Rusty Sword","atk":4,"enemies":5}
+PASS | A while playing does nothing (no restart) | {"state":"playing","floor":1,"hp":40,"maxhp":40,"x":15,"y":8,"kills":0,"gold":0,"potions":2,"turns":0,"weapon":"Rusty Sword","atk":4,"enemies":5}
+PASS | a free adjacent tile exists for the move test | right
+PASS | D-pad right moves exactly 1 tile, +1 turn | {"before":{"state":"playing","floor":1,"hp":40,"maxhp":40,"x":15,"y":8,"kills":0,"gold":0,"potions":2,"turns":0,"weapon":"Rusty Sword","atk":4,"enemies":5},"after":{"state":"playing","floor":1,"hp":40,"maxhp":40,"x":16,"y":8,"kills":0,"gold":0,"potions":2,"turns":1,"weapon":"Rusty Sword","atk":4,"enemies":5}}
+PASS | arrow key back: same 1-tile / +1-turn step as D-pad | {"before":{"state":"playing","floor":1,"hp":40,"maxhp":40,"x":16,"y":8,"kills":0,"gold":0,"potions":2,"turns":1,"weapon":"Rusty Sword","atk":4,"enemies":5},"after":{"state":"playing","floor":1,"hp":40,"maxhp":40,"x":15,"y":8,"kills":0,"gold":0,"potions":2,"turns":2,"weapon":"Rusty Sword","atk":4,"enemies":5}}
+PASS | held D-pad: moves on press, not at +100ms, repeats by +200ms | {"b":2,"s1":3,"s2":3,"s3":4}
+PASS | left stick left moves exactly 1 tile, +1 turn | {"before":{"state":"playing","floor":1,"hp":40,"maxhp":40,"x":17,"y":8,"kills":0,"gold":0,"potions":2,"turns":4,"weapon":"Rusty Sword","atk":4,"enemies":5},"after":{"state":"playing","floor":1,"hp":40,"maxhp":40,"x":16,"y":8,"kills":0,"gold":0,"potions":2,"turns":5,"weapon":"Rusty Sword","atk":4,"enemies":5}}
+PASS | stick deadzone: 0.3 deflection does not move | {"before":{"state":"playing","floor":1,"hp":40,"maxhp":40,"x":15,"y":8,"kills":0,"gold":0,"potions":2,"turns":6,"weapon":"Rusty Sword","atk":4,"enemies":5},"after":{"state":"playing","floor":1,"hp":40,"maxhp":40,"x":15,"y":8,"kills":0,"gold":0,"potions":2,"turns":6,"weapon":"Rusty Sword","atk":4,"enemies":5}}
+PASS | X button (2) drinks: +16 heal float, -1 potion, +1 turn (same as Q) | {"before":{"state":"playing","floor":1,"hp":10,"maxhp":40,"x":15,"y":8,"kills":0,"gold":0,"potions":1,"turns":6,"weapon":"Rusty Sword","atk":4,"enemies":5},"after":{"state":"playing","floor":1,"hp":26,"maxhp":40,"x":15,"y":8,"kills":0,"gold":0,"potions":0,"turns":7,"weapon":"Rusty Sword","atk":4,"enemies":5},"floats":[{"x":15,"y":8,"text":"+16","color":"#8be08b","life":1}]}
+PASS | B button (1) drinks: +16 heal float, -1 potion, +1 turn (same as Q) | {"before":{"state":"playing","floor":1,"hp":10,"maxhp":40,"x":15,"y":8,"kills":0,"gold":0,"potions":1,"turns":7,"weapon":"Rusty Sword","atk":4,"enemies":5},"after":{"state":"playing","floor":1,"hp":26,"maxhp":40,"x":15,"y":8,"kills":0,"gold":0,"potions":0,"turns":8,"weapon":"Rusty Sword","atk":4,"enemies":5},"floats":[{"x":15,"y":8,"text":"+16","color":"#8be08b","life":1}]}
+PASS | Q key drinks: +16 heal float, -1 potion, +1 turn (matches X/B) | {"before":{"state":"playing","floor":1,"hp":10,"maxhp":40,"x":15,"y":8,"kills":0,"gold":0,"potions":1,"turns":8,"weapon":"Rusty Sword","atk":4,"enemies":5},"after":{"state":"playing","floor":1,"hp":24,"maxhp":40,"x":15,"y":8,"kills":0,"gold":0,"potions":0,"turns":9,"weapon":"Rusty Sword","atk":4,"enemies":5},"floats":[{"x":15,"y":8,"text":"+16","color":"#8be08b","life":1},{"x":15,"y":8,"text":"-2","color":"#ff6b4a","life":1}]}
+PASS | holding X heals exactly once (edge-triggered) | {"s1":{"state":"playing","floor":1,"hp":22,"maxhp":40,"x":15,"y":8,"kills":0,"gold":0,"potions":0,"turns":10,"weapon":"Rusty Sword","atk":4,"enemies":5},"s2":{"state":"playing","floor":1,"hp":22,"maxhp":40,"x":15,"y":8,"kills":0,"gold":0,"potions":0,"turns":10,"weapon":"Rusty Sword","atk":4,"enemies":5},"s3":{"state":"playing","floor":1,"hp":22,"maxhp":40,"x":15,"y":8,"kills":0,"gold":0,"potions":0,"turns":10,"weapon":"Rusty Sword","atk":4,"enemies":5},"floats":[{"x":15,"y":8,"text":"+16","color":"#8be08b","life":1},{"x":15,"y":8,"text":"-2","color":"#ff6b4a","life":1},{"x":15,"y":8,"text":"-2","color":"#ff6b4a","life":1}]}
+PASS | setup: death screen reached | {"state":"dead","floor":1,"hp":22,"maxhp":40,"x":15,"y":8,"kills":0,"gold":0,"potions":0,"turns":10,"weapon":"Rusty Sword","atk":4,"enemies":5}
+PASS | Start button (9) restarts from death: fresh run, turns 0 | {"state":"playing","floor":1,"hp":40,"maxhp":40,"x":5,"y":12,"kills":0,"gold":0,"potions":2,"turns":0,"weapon":"Rusty Sword","atk":4,"enemies":9} (turns before: 10)
+PASS | Enter restarts from death (keyboard parity with Start) | {"state":"playing","floor":1,"hp":40,"maxhp":40,"x":22,"y":4,"kills":0,"gold":0,"potions":2,"turns":0,"weapon":"Rusty Sword","atk":4,"enemies":9}
+PASS | setup: hero placed adjacent to an enemy | left
+PASS | D-pad bump attacks the enemy (HP drops, +1 turn) | {"enemyHpBefore":11,"enemyHpAfter":3,"killsBefore":0,"killsAfter":0}
+PASS | log region has aria-live="polite"
+PASS | focus-visible outline CSS present for buttons
+PASS | all buttons keyboard-focusable (native <button>, no tabindex=-1/disabled) | 16 buttons: drinkBtn,muteBtn,dailyBtn,startBtn,againBtn,merchantBuy0,merchantBuy1,merchantBuy2,merchantRerollBtn,merchantCloseBtn,canvasRetryBtn,canvasContinueBtn,?,?,?,?
+PASS | start + restart buttons present with ids startBtn/againBtn
+PASS | touch buttons keep aria-labels
+PASS | gamepad hint line present on the start screen
+PASS | balance constants (24 weapons atk 4..36, base heal 16, floors 25)
+PASS | potion base heal still 16 (plus relic potionBonus)
+
+ALL HARNESS CHECKS PASSED

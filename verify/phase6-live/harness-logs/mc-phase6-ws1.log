@@ -1,0 +1,68 @@
+PASS | H1 synth.js loads exactly once in the test script | 1 occurrence(s)
+PASS | H2 synth.js sits after audio.js and before generation.js (frozen order)
+FAIL | H3 synth.js not yet in load-order.json (WS-5 adds it; harness splices) | already listed — harness splice skipped it
+PASS | A1 audio() creates exactly one AudioContext | instances: 1
+PASS | A2 exactly 4 bus gains exist after audio() | got 4
+PASS | A3 musicGain -> masterGain
+PASS | A4 ambienceGain -> masterGain
+PASS | A5 sfxGain -> masterGain
+PASS | A6 masterGain -> destination (only bus to destination)
+PASS | A7 default bus levels applied at creation (0.8/0.7/0.6/0.9) | 0.8/0.7/0.6/0.9
+PASS | A8 tone() gain connects to sfxGain, not destination
+PASS | A9 one oscillator started per tone() call
+PASS | A10 sfx.win schedules 4 tones (4 oscillators started) | got 5
+PASS | B1 defaults are the frozen levels {0.8,0.7,0.6,0.9,muted:false} | {"master":0.8,"music":0.7,"ambience":0.6,"sfx":0.9,"muted":false}
+PASS | B2 out-of-range volumes clamp to 0..1 before any AC exists | {"master":1,"music":0,"ambience":0.6,"sfx":0.5,"muted":false}
+PASS | B3 non-numeric volumes are ignored (stored levels unchanged)
+PASS | B4 no AC created by volume setters alone
+PASS | B5 pre-AC levels applied to bus gains at creation (1/0/0.6/0.5) | 1/0/0.6/0.5
+PASS | B6 setSfxVolume after creation updates the live sfxGain
+PASS | B7 setMasterVolume after creation updates the live masterGain
+PASS | C1 setMuted(true): isMuted true + mute button label "Muted" | Muted
+PASS | C2 no AC created while muted (sfx + audio() calls)
+PASS | C3 no nodes scheduled while muted
+PASS | C4 toggleMute unmutes + label back to "Sound"
+PASS | C5 AC created on first tone after unmute
+PASS | C6 mute on a live context silences the master bus (gain 0)
+PASS | C7 unmute restores the stored master level (0.8)
+PASS | C8 muted audio() returns null and creates nothing
+PASS | D1 audioReady() false with no AC
+PASS | D2 suspend/resume with no AC never throw
+PASS | D3 audio() resumes the suspended fake AC (state running)
+PASS | D4 audioReady() true once running
+PASS | D5 suspendAudio() suspends the AC
+PASS | D6 audioReady() false while suspended
+PASS | D7 resumeAudio() resumes the AC
+PASS | D8 resumeAudio() refuses while muted (state + count unchanged)
+PASS | D9 resumeAudio() works again after unmute
+PASS | E1 no AudioContext: start + 10 moves + potion + draw + all sfx + volume/mute/suspend, zero throws | clean
+PASS | E2 no AudioContext: game reaches playing state | playing
+PASS | E3 no AudioContext: audio() returns null, audioReady() false
+PASS | E4 throwing AC constructor: game plays, all sfx no-op, zero throws | clean
+PASS | E5 rejecting resume(): audio() + moves + sfx, zero throws | clean
+PASS | E6 rejecting resume(): AC stays suspended, audioReady() false
+PASS | E7 createGain throws: audio() + all sfx + volume set, zero throws | clean
+PASS | E8 createGain throws: no oscillator/gain nodes ever scheduled | 0 starts
+FAIL | F1 sfx object still holds exactly the 11 legacy effects | achievement,armor,boss,bossRoar,bump,coin,death,enemyAttack,footstep,heal,hit,hurt,kill,merchant,pickup,potion,relic,secret,stairs,sword,trap,uiClick,weapon,win
+PASS | F2 every legacy sfx is a function
+PASS | F3 all 11 legacy sfx callable with no AC, zero throws
+PASS | F4 tone() keeps its exact 6-arg signature | tone.length=6
+PASS | F5 audio API surface present (isMuted, volumes, levels, suspend/resume, ready)
+PASS | G1 synth primitives are globals
+PASS | G2 noiseBuffer same seed => identical samples (44100, deterministic)
+PASS | G3 noiseBuffer different seed => different samples
+PASS | G4 noiseBuffer with no AC returns null
+PASS | G5 noiseBuffer samples stay in [-1, 1]
+PASS | G6 noiseBurst routes to the given destination + schedules nodes, no throw
+PASS | G6 pluck routes to the given destination + schedules nodes, no throw
+PASS | G6 pad routes to the given destination + schedules nodes, no throw
+PASS | G6 thump routes to the given destination + schedules nodes, no throw
+PASS | G6 shimmer routes to the given destination + schedules nodes, no throw
+PASS | G7a null dest / null AC: no throw, zero nodes created | 0 nodes
+PASS | G7b missing opts with a valid dest: no throw (defaults apply) | clean
+PASS | G8 synth calls leave the gameplay RNG stream untouched
+PASS | G9 synth.js source has no gameplay-RNG / Math.random reference
+PASS | G10 fake-audio.cjs is the shared stub (FakeAudioContext exported)
+PASS | E9 rejecting resume(): 0 unhandled rejections after the run | 0 rejection(s)
+
+PHASE 6 WS-1 FAILING: 2 — H3 synth.js not yet in load-order.json (WS-5 adds it; harness splices), F1 sfx object still holds exactly the 11 legacy effects

@@ -1,0 +1,62 @@
+PASS | A1 load order lists 37 modules | got 37
+PASS | A2 synth/sfx/ambience/music follow audio.js in order | audio at 12
+PASS | A3 index.html script tags mirror the load order | tags 37 vs modules 37
+PASS | B1 an AudioContext is created lazily by the first effect | instances 1
+PASS | B2 all 24 sfx names exist and are callable | names 24
+PASS | B3 every sfx schedules at least one node | starts 59
+PASS | B4 ambience API exists (start/stop/setBiome)
+PASS | B5 music API exists (menu/boss/death/victory)
+PASS | B6 startAmbience creates drone oscillators + a wind source | osc +4, buf +1
+PASS | B7 menu motif schedules notes (sequencer runs) | starts +1
+PASS | B8 stopMusic leaves no live sequencer interval | intervals 0
+PASS | C1 getAudioLevels reports the stored pre-AC levels
+PASS | C2 four bus gains exist (before any tone gain) | gains 5
+PASS | C3 each bus carries its own level | master 0.11, music 0.22, ambience 0.33, sfx 0.44
+PASS | C4 music/ambience/sfx buses connect to master, master to destination
+PASS | C5 tone() output connects through the sfx bus | new edges 2
+PASS | C6 mute sets the master bus to 0 | master 0
+PASS | C7 no AC is created while muted
+PASS | C8 unmute restores the master level | master 0.11
+PASS | C9 out-of-range volumes clamp, non-numbers ignored
+PASS | D1 setAudioSettings persists all five fields | {"master":0.5,"music":0.4,"ambience":0.3,"sfx":0.2,"muted":true}
+PASS | D2 getAudioSettings returns the stored values
+PASS | D3 setMuted(false) persists muted=false
+PASS | D4 boot creates no AudioContext (autoplay policy) | instances 0
+PASS | D5 boot applies the stored levels | {"master":0.5,"music":0.4,"ambience":0.3,"sfx":0.2,"muted":false}
+PASS | D6 volume slider has a live input handler
+PASS | D7 slider input sets the engine level + persists it | level 0.5
+PASS | D8 legacy sound:false migrates to muted=true and boot applies it | stored muted true, engine muted true
+PASS | E1 full scripted play with NO AudioContext throws nothing
+PASS | E2 scripted play reaches the boss floor | floor 5
+PASS | E3 two identical seeded runs are identical (determinism) | {"x":6,"y":12,"hp":38,"turns":17,"floor":5} vs {"x":6,"y":12,"hp":38,"turns":17,"floor":5}
+PASS | E4 loseGame with no AC throws nothing
+PASS | E5 winGame with no AC throws nothing
+PASS | F1 startGame creates the AC
+PASS | F2 blur/focus/visibilitychange listeners are registered | blur 2, focus 2, vis 1 (blur/focus have two registrants: input.js focus-gate + interface.js audio)
+PASS | F3 window blur suspends the AC | state suspended
+PASS | F4 window focus resumes the AC | state running
+PASS | F5 focus never resumes while muted | state suspended
+PASS | F6 unmuted focus resumes again
+PASS | F7 tab hidden suspends
+PASS | F8 tab visible resumes
+PASS | G1 a keydown handler is registered
+PASS | G2 start-screen keydown starts exactly one music sequencer | intervals 1 (was 0)
+PASS | G3 startGame stops the menu motif + starts ambience (one interval) | intervals 1
+PASS | G4 boss-floor descend plays bossRoar exactly once | bossRoar +1
+PASS | G5 boss floor runs the boss-music sequencer (ambience + boss = 2 intervals) | intervals 2
+PASS | G6 leaving the boss floor stops boss music (ambience interval only) | intervals 1
+PASS | G7 loseGame stops ambience + music (zero live intervals) | intervals 0
+PASS | G8 fresh run has exactly one live interval (ambience) | intervals 1
+PASS | G9 winGame stops ambience + music (zero live intervals) | intervals 0
+PASS | H1 accepted move plays footstep exactly once | footstep +1
+PASS | H2 setup: a free tile is adjacent to the hero
+PASS | H2 player attack plays sword exactly once | sword +1
+PASS | H3 setup: a free tile is adjacent to the exploder
+PASS | H3 blast kill pays coin exactly once | coin +1
+PASS | H4 successful buy plays merchant + coin once each | merchant +1, coin +1
+PASS | H5 setup: a free tile is adjacent to the hero
+PASS | H5 stepping on a trap plays trap exactly once | trap +1
+PASS | H6 drinking a potion plays heal once, potion zero | heal +1, potion +0
+PASS | H7 starting a run plays uiClick exactly once | uiClick +1
+
+ALL PHASE 6 INTEGRATION CHECKS PASS (60 checks)

@@ -1,0 +1,59 @@
+PASS | P-G01 enemy routes around a U-wall and reaches the player (<=1 in 40 turns) | final dist 1 enemy@(5,4)
+PASS | P-G02a seeded-RNG API exists (G.RNG.setSeed/next, G.getRunSeed)
+PASS | P-G02b same seed reproduces the same RNG sequence | 0.9797282677609473,0.3067522644996643,0.484205421525985 vs 0.9797282677609473,0.3067522644996643,0.484205421525985
+PASS | P-G02c same seed reproduces the same generated floor
+PASS | P-G02d run seed is recorded | seed=777
+PASS | P-G03a heal float shows actual restored HP (+2, not +16) | floats: +2
+PASS | P-G03b log message reports actual restored HP (recover 2 HP) | messages: You drink a potion and recover 2 HP.
+PASS | P-G03c HP actually 40 after healing 38 -> 40 | hp=40
+PASS | P-G04a G.validateFloor() exists
+PASS | P-G04b validateFloor passes 50 generated floors | 50/50
+PASS | P-G04c validateFloor rejects a floor with walled-off stairs | {"ok":false,"reason":"stairs tile is not a floor tile"}
+PASS | P-G03d potion at full HP: not consumed, no turn, no heal float/log | potions=2 turns=0 floats=0
+PASS | P-G03e potion at 5 HP: heals exactly 16 (float +16, log recover 16 HP, HP 21) | hp=21 floats=+16
+PASS | P-G03f potion with 0 potions: no turn, no HP change, no heal float | hp=5 turns=1
+PASS | P-G04d validateFloor rejects a floor with a walled-off boss | {"ok":false,"reason":"boss unreachable on floor 5"}
+PASS | P-G04e validateFloor rejects a floor with the due weapon upgrade missing | {"ok":false,"reason":"weapon upgrade (idx 5) missing"}
+PASS | P-G04f validateFloor rejects a floor with no potion (healing shortfall) | {"ok":false,"reason":"healing shortfall: 0/1 potions accounted for"}
+PASS | P-G04g genFloor retries after a validation failure and lands a valid floor | attempts=2 lastGenAttempts=2 final={"ok":true}
+PASS | P-G04h validateFloor rejects an item overlapping the stairs | {"ok":false,"reason":"item on stairs"}
+PASS | P-G05a dispatcher API exists (G.dispatchAction, G.setWindowFocused)
+PASS | P-G05b dispatchAction move: exactly 1 tile, +1 turn | {"before":{"state":"playing","floor":1,"hp":40,"x":17,"y":7,"turns":0},"after":{"state":"playing","floor":1,"hp":40,"x":18,"y":7,"turns":1}}
+PASS | P-G05c unknown action ignored (no throw, no turn) | threw=false
+PASS | P-G05d no input while window unfocused | {"before":{"state":"playing","floor":1,"hp":40,"x":18,"y":7,"turns":1},"after":{"state":"playing","floor":1,"hp":40,"x":18,"y":7,"turns":1}}
+PASS | P-G08a null-ctx boot/draw does not throw | clean
+PASS | P-G08b canvas error flag is set (G.canvasErrorShown === true) | flag=true
+PASS | P-G08c canvasError overlay exists in the HTML | overlay id present
+PASS | P-G09a setup: hero adjacent to the Bone King
+PASS | P-G09b telegraph turn: no damage, boss telegraphs, warning logged | hp=32 telegraph=true msgs: The Bone King raises his shattered blade — BONE SHATTER is coming! Step away!
+PASS | P-G05e held movement key: fresh moves, +30ms repeat dropped, +120ms repeat moves (cadence ~120ms) | {"b":{"state":"playing","floor":1,"hp":40,"x":5,"y":5,"turns":0},"s1":{"state":"playing","floor":1,"hp":40,"x":6,"y":5,"turns":1},"s2":{"state":"playing","floor":1,"hp":40,"x":6,"y":5,"turns":1},"s3":{"state":"playing","floor":1,"hp":40,"x":7,"y":5,"turns":2},"s4":{"state":"playing","floor":1,"hp":40,"x":7,"y":5,"turns":2},"s5":{"state":"playing","floor":1,"hp":40,"x":8,"y":5,"turns":3}}
+PASS | P-G05f held Q drinks exactly once per press (repeats dropped even seconds later) | {"b":{"state":"playing","floor":1,"hp":10,"x":13,"y":7,"turns":0},"s1":{"state":"playing","floor":1,"hp":26,"x":13,"y":7,"turns":1},"p1":1,"s2":{"state":"playing","floor":1,"hp":26,"x":13,"y":7,"turns":1},"p2":1,"s3":{"state":"playing","floor":1,"hp":26,"x":13,"y":7,"turns":1},"p3":1}
+PASS | P-G05f2 uppercase Q still drinks (case-insensitive binding preserved) | {"s3":{"state":"playing","floor":1,"hp":26,"x":13,"y":7,"turns":1},"p3":1,"s4":{"state":"playing","floor":1,"hp":40,"x":13,"y":7,"turns":2},"p4":0}
+PASS | P-G05g start screen: move/drink inert, only start accepted | {"state":"start","floor":1,"hp":40,"x":23,"y":14,"turns":0}
+PASS | P-G05g2 Space starts the run | {"state":"playing","floor":1,"hp":40,"x":8,"y":4,"turns":0}
+PASS | P-G05g3 setup: one move taken | {"state":"playing","floor":1,"hp":40,"x":6,"y":5,"turns":1}
+PASS | P-G05g4 held Enter while playing does not restart | {"state":"playing","floor":1,"hp":40,"x":6,"y":5,"turns":1}
+PASS | P-G05g5 death screen: move inert | {"state":"dead","floor":1,"hp":40,"x":6,"y":5,"turns":1}
+PASS | P-G05g6 Enter restarts from death | {"state":"playing","floor":1,"hp":40,"x":17,"y":13,"turns":0}
+PASS | P-G05g7 held Enter after a restart does not restart again | {"state":"playing","floor":1,"hp":40,"x":6,"y":5,"turns":1}
+PASS | P-G05m Enter with focus on startBtn starts the run | {"state":"playing","floor":1,"hp":40,"x":13,"y":11,"turns":0}
+PASS | P-G05m2 startBtn click after keyboard start does not restart | {"state":"playing","floor":1,"hp":40,"x":13,"y":11,"turns":0}
+PASS | P-G05m3 Space with focus on startBtn starts the run | {"state":"playing","floor":1,"hp":40,"x":10,"y":8,"turns":0}
+PASS | P-G05m4 Enter with focus on againBtn restarts from death | {"state":"playing","floor":1,"hp":40,"x":13,"y":7,"turns":0}
+PASS | P-G05h Start button routes through dispatchAction | [["start",null]]
+PASS | P-G05h2 touch pad routes through dispatchAction (move +1 tile, +1 turn) | {"calls":[["move",{"dx":1,"dy":0}]],"after":{"state":"playing","floor":1,"hp":40,"x":6,"y":5,"turns":1}}
+PASS | P-G05h3 Drink button routes through dispatchAction | [["drink",null]]
+PASS | P-G05i gamepad A routes through dispatchAction (start) | ["start"]
+PASS | P-G05i2 gamepad D-pad routes through dispatchAction (move) | {"calls":["move"],"after":{"state":"playing","floor":1,"hp":40,"x":6,"y":5,"turns":1}}
+PASS | P-G05i3 simultaneous X + D-pad: exactly one dispatched action, at most +1 turn | {"calls":["drink"],"turns":2}
+PASS | P-G05j window blur listener gates all input (dispatch + keyboard) | {"before":{"state":"playing","floor":1,"hp":40,"x":5,"y":5,"turns":0},"after":{"state":"playing","floor":1,"hp":40,"x":5,"y":5,"turns":0}}
+PASS | P-G05j2 window focus listener restores input | {"before":{"state":"playing","floor":1,"hp":40,"x":5,"y":5,"turns":0},"after":{"state":"playing","floor":1,"hp":40,"x":6,"y":5,"turns":1}}
+PASS | P-G05j3 unfocused start screen: Enter does not start | start
+PASS | P-G05k BINDINGS map exists with the default keys (arrows/WASD move, Q drink, Enter/Space start) | {"1":"select-knight","2":"select-rogue","3":"select-acolyte","4":"select-ranger","ArrowUp":"up","ArrowDown":"down","ArrowLeft":"left","ArrowRight":"right","w":"up","s":"down","a":"left","d":"right","q":"drink","Enter":"start"," ":"start","m":"merchant","b":"bomb","n":"bandage","v":"smoke","y":"daily","u":"cycle-boon"}
+PASS | P-G05k2 rebinding BINDINGS.z = drink makes Z drink (no handler edit) | {"before":{"state":"playing","floor":1,"hp":10,"x":20,"y":14,"turns":0},"after":{"state":"playing","floor":1,"hp":26,"x":20,"y":14,"turns":1},"potions":0}
+PASS | P-G05k3 deleting BINDINGS.q disables Q | {"before":{"state":"playing","floor":1,"hp":10,"x":20,"y":14,"turns":1},"potionsBefore":1,"after":{"state":"playing","floor":1,"hp":10,"x":20,"y":14,"turns":1},"potionsAfter":1}
+PASS | P-FRAME no fixed per-frame float decay (f.life -= 0.016) | fixed 0.016 decrement still present
+PASS | P-TILE tile >= 10 at a 240x320 stage | tile=10
+PASS | P-BRAND no Demo branding in title/markup | Demo still present
+
+ALL PHASE 1 DEFECT PROBES PASS

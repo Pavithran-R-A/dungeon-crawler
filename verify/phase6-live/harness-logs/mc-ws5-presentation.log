@@ -1,0 +1,35 @@
+PASS | W-DPRa main canvas is DPR-sized at dpr=2 | game=2560x1304
+PASS | W-DPRb light canvas is DPR-sized at dpr=2 (not CSS-pixel sized) | light=2560x1304
+PASS | W-DPRc setTransform(dpr=2) applied to both canvases | 4 dpr=2 transforms
+PASS | W-DPRd draw() at dpr=2 does not throw | clean
+PASS | W-DPRe dpr=1 sanity: both canvases stay CSS-pixel sized | game=1280 light=1280
+PASS | W-FRAMEa 500ms of 120Hz frames fades a float by ~0.5 (1s lifetime) | life=0.5000000000000007
+PASS | W-FRAMEb 500ms of 30Hz frames fades identically to 120Hz | 30Hz life=0.5000000000000001 vs 120Hz life=0.5000000000000007
+PASS | W-ORIENTa orientationchange re-lays-out the same board (tile refit) | tile=30 expected=30
+PASS | W-ORIENTb offsets centre the board in the new aspect | offX=10 offY=385
+PASS | W-ORIENTc dungeon NOT regenerated on rotation (same grid object + content, same COLS/ROWS) | COLS=26 ROWS=17
+PASS | W-ORIENTd game still playing after rotation | playing
+PASS | W-ORIENTe 240x320 via resize: tile clamps to 10, board centred (offX -10 crop) | tile=10 offX=-10 offY=75
+PASS | W-ORIENTf dungeon still not regenerated at 240x320 | same grid object
+PASS | W-FOCUSa startBtn focused at boot | first focus=startBtn
+PASS | W-FOCUSb board canvas focused on start | last focus=game
+PASS | W-FOCUSc death reaches dead state | dead
+PASS | W-FOCUSd againBtn focused when the end screen shows | last focus=againBtn
+FAIL | W-FOCUSe Space restarts from the end screen | playing
+PASS | W-FOCUSf board canvas focused after restart | last focus=game
+PASS | W-FOCUSg Escape is a no-op on the end screen (no restart, no turn, no throw) | dead
+PASS | W-FOCUSh Enter on the focused againBtn starts via keydown (Phase 2 fix) | playing
+PASS | W-FOCUSi againBtn click after keyboard start does not restart | playing
+PASS | W-FOCUSj Enter on the focused startBtn starts via keydown (Phase 2 fix) | playing
+PASS | W-FOCUSk startBtn click after keyboard start does not restart | playing
+PASS | W-MUTEa unmuted by default (state false, markup label "Sound") | muted=false
+PASS | W-MUTEb unmuted SFX creates an oscillator | osc 3 -> 4
+PASS | W-MUTEc toggle mutes (state + label) | muted=true label=Muted
+PASS | W-MUTEd muted SFX creates no oscillators | osc stayed 4
+PASS | W-MUTEe unmuting restores SFX | osc 4 -> 5
+PASS | W-MUTEf mute toggle + SFX with no AudioContext never throws | clean
+PASS | W-BRAND-PKGa package.json name is the-mossy-crypt | name=the-mossy-crypt
+PASS | W-BRAND-PKGb package.json version stays 1.0.0 | version=1.0.0
+PASS | W-BRAND-PKGc pack script still points at stage-win32.js | node scripts/stage-win32.js
+
+WS-5 REGRESSION FAILURES: W-FOCUSe Space restarts from the end screen

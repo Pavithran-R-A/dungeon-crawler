@@ -1,0 +1,13 @@
+PASS | R-G01-DEADEND skeleton escapes a pocket with an offset exit and reaches the player | reached in 16 turns, final enemy@(10,11) dist 1
+PASS | R-G01-CORRIDOR skeleton follows a 55-step winding corridor to the player | reached in 55 turns, final enemy@(2,13) dist 1
+PASS | R-G01-NOROUTE no-route enemy waits in place (no crash, no wall phasing) | enemy@(13,8) threw=null
+PASS | R-G01-MULTI three skeletons converge with no overlap / stairs / player-tile violations | all adjacent in 14 turns
+PASS | R-G01-BOSS Bone King routes around a U-wall and reaches the player | reached in 17 turns, final enemy@(5,4) dist 1
+PASS | R-G01-TIEBREAK identical arenas produce identical enemy paths (deterministic tie-break) | [[15,4],[15,3],[15,2],[15,1],[14,1],[13,1],[12,1],[11,1],[10,1],[9,1],[8,1],[7,1],[6,1],[5,1],[5,2],[5,3],[5,4]]
+PASS | R-G02-FULL same seed + same actions => identical state | snapshots identical
+PASS | R-G02-FRAME draw() calls between actions do not change gameplay state | gameplay snapshots identical
+PASS | R-G02-COMBAT same seed reproduces the same combat damage sequence | seq=12,11,11,12,12
+PASS | R-G02-NEXT RNG.next() returns [0,1) over 10,000 draws | min=0.0001 max=1.0000
+PASS | R-G01B-CONVERGE boss floor resolves within 250 iterations on 12 fixed seeds (0 stalls) | won=0 dead=6 stalled=0 []
+
+ALL WS-1 REGRESSION CHECKS PASSED

@@ -1,0 +1,67 @@
+PASS | A1 getAudioSettings() returns the frozen defaults on empty storage | {"master":0.8,"music":0.7,"ambience":0.6,"sfx":0.9,"muted":false}
+PASS | A2 defaultMeta() carries settings.audio defaults, version stays 1
+PASS | A3 setAudioSettings clamps out-of-range/NaN/string values, keeps the rest | {"master":1,"music":0,"ambience":0.6,"sfx":0.9,"muted":false}
+PASS | A4 clamped values are what getAudioSettings() reports afterwards
+PASS | A5 Infinity clamps to 1
+PASS | A6 setAudioSettings rejects a non-object patch with false
+PASS | A7 setAudioSettings({}) returns the current stored settings unchanged
+PASS | A8 getAudioSettings() returns a clone (mutating it does not mutate stored meta)
+PASS | A9 legacy sound:false (no audio object) migrates to audio.muted=true, levels default | {"master":0.8,"music":0.7,"ambience":0.6,"sfx":0.9,"muted":true}
+PASS | A10 migration leaves the legacy sound field itself untouched (still false)
+PASS | A11 legacy sound:true migrates to muted=false
+PASS | A12 explicit audio.muted:false is NOT re-muted by a stale sound:false
+PASS | A13 sound stays false in the stored object after a save/load cycle
+PASS | A14 _sanitizeMeta falls back per-field on mistyped audio values | {"master":0.8,"music":0.25,"ambience":0.6,"sfx":0.9,"muted":false}
+PASS | A15 round-trip: all five audio fields survive a full re-boot | {"master":0.5,"music":0.25,"ambience":1,"sfx":0,"muted":true}
+PASS | A16 round-trip: achievements / totals / dailyBest / runs survive with audio
+persistence: corrupted meta JSON, using defaults: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+persistence: corrupted meta JSON, using defaults: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+persistence: corrupted meta JSON, using defaults: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+PASS | A17 corrupted meta JSON falls back to audio defaults, never throws
+persistence: unsupported meta version (99), using defaults
+persistence: unsupported meta version (99), using defaults
+persistence: unsupported meta version (99), using defaults
+PASS | A18 unknown meta version falls back to audio defaults
+FAIL | B1 boot applies stored levels to the engine setters
+PASS | B2 boot applies stored mute (muted flag + mute button label state)
+PASS | B3 boot creates NO AudioContext (zero constructor calls, AC stays null) | constructs=0
+PASS | B4 boot syncs the sliders to the stored settings
+FAIL | B5 no-AudioContext boot: no throw, start screen reached, setters still applied
+PASS | B6 audio() with no AudioContext returns null, never throws
+PASS | B7 boot with no engine functions at all (pre-integration) never throws
+PASS | C1 #audioSettings block exists on the start screen
+PASS | C2 slider volMaster: range input 0–100, labelled "Master", aria-valuetext 80%
+PASS | C2 slider volMusic: range input 0–100, labelled "Music", aria-valuetext 70%
+PASS | C2 slider volAmbience: range input 0–100, labelled "Ambience", aria-valuetext 60%
+PASS | C2 slider volSfx: range input 0–100, labelled "Effects", aria-valuetext 90%
+PASS | C3 #muteBtn is still the only mute control (exactly once, not duplicated)
+PASS | C4 #audioSettings CSS present in the existing <style> block
+PASS | D0 buildAudioSettings/syncAudioSettingsUI are exposed as globals
+FAIL | D1 slider input applies live: engine setter called with 0.45
+PASS | D2 slider input persists immediately via setAudioSettings
+PASS | D3 slider input updates aria-valuetext + output to 45%
+FAIL | D4 slider input creates no AudioContext
+PASS | D5 slider change persists (music 0.3)
+PASS | D6 syncAudioSettingsUI reflects stored settings in the sliders
+PASS | D7 mute-button click still toggles mute and persists it
+PASS | D8 mute-button click leaves slider positions in sync with stored levels
+PASS | D9 second mute-button click unmutes and persists muted=false
+PASS | D10 build/syncAudioSettingsUI are no-ops (never throw) when the markup is absent
+PASS | E0 first-gesture audio() creates the fake AC exactly once
+FAIL | E1 window blur suspends audio (suspendAudio + AC.suspend recorded)
+FAIL | E2 window focus resumes audio when unmuted
+FAIL | E3 visibilitychange hidden suspends audio
+FAIL | E4 visibilitychange visible resumes audio when unmuted
+PASS | E5 muted: focus / visible NEVER resume audio
+FAIL | E6 muted: blur still suspends (safe, no-op for playback)
+FAIL | E7 unmuted again: focus resumes
+PASS | E8 focus events never throw when the WS-1 engine is absent
+PASS | F1 loseGame/winGame untouched (WS-3 territory — original lines intact)
+PASS | F2 interface.js new UI block uses no innerHTML (code, not the comment saying so)
+PASS | F3 interface.js focus block present (blur/focus/visibilitychange, suspend/resume, muted guard)
+PASS | F4 boot.js applies stored settings but never creates an AudioContext
+FAIL | F5 load-order.json untouched (33 modules, version 1)
+PASS | F6 persistence.js keeps meta version 1 and documents the audio shape
+
+mc-phase6-ws4: 47 PASS, 11 FAIL
+FAILURES: B1 boot applies stored levels to the engine setters | B5 no-AudioContext boot: no throw, start screen reached, setters still applied | D1 slider input applies live: engine setter called with 0.45 | D4 slider input creates no AudioContext | E1 window blur suspends audio (suspendAudio + AC.suspend recorded) | E2 window focus resumes audio when unmuted | E3 visibilitychange hidden suspends audio | E4 visibilitychange visible resumes audio when unmuted | E6 muted: blur still suspends (safe, no-op for playback) | E7 unmuted again: focus resumes | F5 load-order.json untouched (33 modules, version 1)

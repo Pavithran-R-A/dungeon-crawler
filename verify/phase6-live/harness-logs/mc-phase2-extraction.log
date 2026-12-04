@@ -1,0 +1,48 @@
+FAIL | S1a load-order.json lists 33 modules | got 37
+PASS | S1b load-order.json has no duplicates
+PASS | S1c every module path starts with src/
+PASS | S1d every listed module file exists
+PASS | S2a index.html has exactly 24 <script src> tags in load order | tags=["../src/core/config.js","../src/core/rng.js","../src/core/difficulty.js","../src/dungeon/biomes.js","../src/progression/classes.js","../src/progression/equipment.js","../src/progression/relics.js","../src/core/state.js","../src/core/achievements.js","../src/platform/persistence.js","../src/core/daily.js","../src/progression/unlocks.js","../src/presentation/audio.js","../src/presentation/synth.js","../src/presentation/sfx.js","../src/presentation/ambience.js","../src/presentation/music.js","../src/dungeon/generation.js","../src/dungeon/pathfinding.js","../src/dungeon/features.js","../src/dungeon/mysteries.js","../src/progression/pacing.js","../src/combat/enemies.js","../src/combat/bosses.js","../src/combat/combat.js","../src/progression/economy.js","../src/core/turn-engine.js","../src/core/serialization.js","../src/progression/recap.js","../src/presentation/sprites.js","../src/presentation/sprites-tiles.js","../src/presentation/sprites-entities.js","../src/presentation/sprites-items.js","../src/presentation/interface.js","../src/presentation/renderer.js","../src/platform/input.js","../src/core/boot.js"]
+PASS | S2b no inline <script> (without src) remains in index.html
+SKIP | S3 union check superseded by Phase 3 (see docs/release/PHASE3-INTEGRATION.md)
+PASS | S4 stage-win32.js copies src/ into the packaged app
+PASS | S5 syntax: src/core/config.js
+PASS | S5 syntax: src/core/rng.js
+PASS | S5 syntax: src/core/difficulty.js
+PASS | S5 syntax: src/dungeon/biomes.js
+PASS | S5 syntax: src/progression/classes.js
+PASS | S5 syntax: src/progression/equipment.js
+PASS | S5 syntax: src/progression/relics.js
+PASS | S5 syntax: src/core/state.js
+PASS | S5 syntax: src/core/achievements.js
+PASS | S5 syntax: src/platform/persistence.js
+PASS | S5 syntax: src/core/daily.js
+PASS | S5 syntax: src/progression/unlocks.js
+PASS | S5 syntax: src/presentation/audio.js
+PASS | S5 syntax: src/presentation/synth.js
+PASS | S5 syntax: src/presentation/sfx.js
+PASS | S5 syntax: src/presentation/ambience.js
+PASS | S5 syntax: src/presentation/music.js
+PASS | S5 syntax: src/dungeon/generation.js
+PASS | S5 syntax: src/dungeon/pathfinding.js
+PASS | S5 syntax: src/dungeon/features.js
+PASS | S5 syntax: src/dungeon/mysteries.js
+PASS | S5 syntax: src/progression/pacing.js
+PASS | S5 syntax: src/combat/enemies.js
+PASS | S5 syntax: src/combat/bosses.js
+PASS | S5 syntax: src/combat/combat.js
+PASS | S5 syntax: src/progression/economy.js
+PASS | S5 syntax: src/core/turn-engine.js
+PASS | S5 syntax: src/core/serialization.js
+PASS | S5 syntax: src/progression/recap.js
+PASS | S5 syntax: src/presentation/sprites.js
+PASS | S5 syntax: src/presentation/sprites-tiles.js
+PASS | S5 syntax: src/presentation/sprites-entities.js
+PASS | S5 syntax: src/presentation/sprites-items.js
+PASS | S5 syntax: src/presentation/interface.js
+PASS | S5 syntax: src/presentation/renderer.js
+PASS | S5 syntax: src/platform/input.js
+PASS | S5 syntax: src/core/boot.js
+SKIP | E old-vs-new equivalence superseded by Phase 3 (see docs/release/PHASE3-INTEGRATION.md)
+
+PHASE 2 EXTRACTION FAILING: 1 — S1a load-order.json lists 33 modules

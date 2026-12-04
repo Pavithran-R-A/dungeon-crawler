@@ -1,0 +1,35 @@
+PASS | A1 sprite registry holds exactly the 58 catalog ids | got 58 ids
+PASS | A2 every catalog sprite draws without throwing (direct calls)
+PASS | B0 boss duchess built with type duchess
+PASS | B0 boss matriarch built with type matriarch
+PASS | B0 boss sporemother built with type sporemother
+PASS | B0 boss sovereign built with type sovereign
+PASS | B1 hero draws player-knight
+PASS | B1 hero draws player-rogue
+PASS | B1 hero draws player-acolyte
+PASS | B1 hero draws player-ranger
+PASS | B2 all 8 item sprites drawn | item-gold,item-potion,item-bomb,item-bandage,item-smoke,item-relic,item-relic-unidentified,item-weapon
+PASS | B3 all 3 trap sprites drawn
+PASS | B4 merchant / fountain / all 3 shrine sprites drawn
+PASS | B5 unknown shrine id falls back (no mystery sprite drawn)
+PASS | B6 all 20 enemy sprites drawn | all present
+PASS | B7 all 4 boss sprites drawn
+PASS | B8 Bone King draws enemy-king at boss size, never boss-king
+PASS | B9 elite draws fx-elite-star
+PASS | B10 stairs + torch drawn
+PASS | B11 every recorded drawSprite id is inside the catalog
+PASS | C1 floor 1 draws tile-floor-mossy / tile-wall-mossy
+PASS | C1 floor 6 draws tile-floor-flooded / tile-wall-flooded
+PASS | C1 floor 11 draws tile-floor-ember / tile-wall-ember
+PASS | C1 floor 16 draws tile-floor-fungal / tile-wall-fungal
+PASS | C1 floor 21 draws tile-floor-bone / tile-wall-bone
+PASS | D1 zero fillText/strokeText calls carry emoji codepoints | 622 texts, all clean
+PASS | E1 two draws at the same timestamp issue the same ctx method sequence
+PASS | E2 two draws at the same timestamp issue the same ctx call count | 14510 vs 14510
+PASS | E3 two draws at the same timestamp write the same texts
+PASS | F1 prop-vault draws directly without throwing
+PASS | G1 no emoji outside retained data (glyph:/TRAP_GLYPH) and text-star (★) lines | 27 retained lines, 0 stray
+FAIL | H1 load-order.json lists 33 modules | got 37
+PASS | H2 index.html script tags mirror load-order.json (33, same order) | got 37 tags
+
+PHASE 5 INTEGRATION FAILING: 1 — H1 load-order.json lists 33 modules
