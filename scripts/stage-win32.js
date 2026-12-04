@@ -57,6 +57,9 @@ fs.mkdirSync(path.join(appDir, 'app'), { recursive: true });
 fs.copyFileSync(path.join(PROJECT, 'package.json'), path.join(appDir, 'package.json'));
 fs.copyFileSync(path.join(PROJECT, 'main.js'), path.join(appDir, 'main.js'));
 fs.copyFileSync(path.join(PROJECT, 'app', 'index.html'), path.join(appDir, 'app', 'index.html'));
+// Phase 2: the game code lives in src/ modules loaded by index.html —
+// stage them alongside app/, or the packaged game references missing files.
+fs.cpSync(path.join(PROJECT, 'src'), path.join(appDir, 'src'), { recursive: true });
 
 const exe = path.join(OUT, 'DungeonCrawler.exe');
 const stat = fs.statSync(exe);
