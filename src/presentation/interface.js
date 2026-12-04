@@ -51,6 +51,51 @@ function showEnd(win, title, sub){
       naLine.textContent = "";
     }
   }
+  // Phase 4 WS-2: build summary (needs the §6 markup: #buildSummaryLine).
+  // What this run was — class, weapon, relics carried, difficulty, seed —
+  // from runSummary() + live player state only. Names resolve through
+  // getClass / getRelic / getDifficulty when present, else fall back to
+  // the raw ids, so the line can never throw or lie about the build.
+  var bsLine = document.getElementById("buildSummaryLine");
+  if(bsLine && rs){
+    var wName = "";
+    if(typeof WEAPONS !== "undefined" && player && WEAPONS[player.weaponIdx]) wName = WEAPONS[player.weaponIdx].name;
+    var rNames = [];
+    if(player && Array.isArray(player.relics)){
+      for(var ri = 0; ri < player.relics.length; ri++){
+        var r = (typeof getRelic === "function") ? getRelic(player.relics[ri]) : null;
+        rNames.push(r ? r.name : player.relics[ri]);
+      }
+    }
+    var cName = rs.classId;
+    if(typeof getClass === "function"){ var cc = getClass(rs.classId); if(cc) cName = cc.name; }
+    var dName = rs.difficultyId;
+    if(typeof getDifficulty === "function"){ var dd = getDifficulty(rs.difficultyId); if(dd) dName = dd.name; }
+    bsLine.textContent = "Build: " + cName + " · " + wName
+      + (rNames.length ? " · Relics: " + rNames.join(", ") : " · No relics")
+      + " · " + dName + " · Seed " + rs.seed;
+  }
+  // Phase 4 WS-1: death recap + competence line + personal bests.
+  // Every line is guarded: pre-integration (no markup yet) each
+  // getElementById returns a stub/no-op, and a missing recap module
+  // never breaks the end screen. The recap line shows only on death;
+  // the competence and personal-bests lines show on death and on win.
+  var recapLine = document.getElementById("deathRecapLine");
+  if(recapLine){
+    if(!win && typeof buildDeathRecap === "function" && typeof deathRecapText === "function"){
+      recapLine.textContent = deathRecapText(buildDeathRecap());
+    } else {
+      recapLine.textContent = "";
+    }
+  }
+  var compLine = document.getElementById("competenceLine");
+  if(compLine && typeof buildCompetenceLine === "function"){
+    compLine.textContent = buildCompetenceLine();
+  }
+  var pbLine = document.getElementById("personalBestsLine");
+  if(pbLine && typeof personalBestsLine === "function"){
+    pbLine.textContent = personalBestsLine();
+  }
   document.getElementById("endScreen").classList.remove("hidden");
   focusEl(document.getElementById("againBtn"));
   updateHUD();
@@ -95,6 +140,13 @@ function updateHUD(){
     var cd = document.getElementById("consBandage"); if(cd) cd.textContent = player.consumables.bandage | 0;
     var cs = document.getElementById("consSmoke"); if(cs) cs.textContent = player.consumables.smoke | 0;
   }
+  // WS-4 (Phase 4): HUD objective line — the current floor goal, always
+  // truthful (pacing.js objectiveText(): boss floor → "Slay the <boss
+  // name> to descend", otherwise "Find the stairs down — floor N of
+  // 25"). Guarded: the #objectiveLine element lands with the
+  // app/index.html patch (§5); pre-integration this is a no-op.
+  var objEl = document.getElementById("objectiveLine");
+  if(objEl && typeof objectiveText === "function") objEl.textContent = objectiveText();
 }
 
 /* Phase 3 WS-2: start-screen class list. Rebuilds the #classSelect rows
@@ -117,4 +169,20 @@ function logMsg(msg){
     return "<div>" + m.replace(/</g,"&lt;") + "</div>";
   }).join("");
   logEl.scrollTop = 0; // newest message sits at the top — keep it in view
+}
+
+function updateDailyDisplay(){
+  var el = document.getElementById("dailyInfo");
+  if(!el) return;
+  var seed = (typeof dailySeedForDate === "function") ? dailySeedForDate(new Date()) : null;
+  var best = (typeof getDailyBest === "function") ? getDailyBest() : null;
+  var text = "";
+  if(seed !== null) text = "Daily run — seed " + seed + ". The same dungeon for every player today.";
+  if(best){
+    text += " Today's best: Floor " + best.floorsReached + " · " + best.kills + " kills"
+      + (best.won ? " · Won!" : "") + ".";
+  } else if(seed !== null){
+    text += " No daily run recorded yet today.";
+  }
+  el.textContent = text;
 }

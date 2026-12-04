@@ -217,6 +217,23 @@ function draw(now){
     ctx.font = Math.floor(tile*0.95) + "px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillText("🧑‍🌾", mx+tile/2, my+tile/2);
   }
+  // WS-4 (Phase 4): fountains — a live fountain draws ⛲ so the player
+  // can see the relief; a dry one draws nothing (it is spent).
+  if(typeof fountains !== "undefined") fountains.forEach(function(fn){
+    if(fn.used) return;
+    var fx = offX + fn.x*tile, fy = offY + fn.y*tile;
+    ctx.font = Math.floor(tile*0.85) + "px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("⛲", fx+tile/2, fy+tile/2);
+  });
+  // Phase 4 coordinator (b): shrines — an unspent shrine draws ⛩️ so
+  // the player can see it on the board before the adjacency log fires;
+  // a spent shrine draws nothing. No logic change (WS-3 §6 follow-up).
+  if(typeof shrines !== "undefined") shrines.forEach(function(sh){
+    if(sh.spent) return;
+    var sx = offX + sh.x*tile, sy = offY + sh.y*tile;
+    ctx.font = Math.floor(tile*0.85) + "px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("⛩️", sx+tile/2, sy+tile/2);
+  });
 
   // Enemies (with HP number + bar)
   enemies.forEach(function(e){
