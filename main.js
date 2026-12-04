@@ -1,7 +1,7 @@
 'use strict';
 
 // The Mossy Crypt (Electron main process).
-// Loads the single self-contained game file in app/index.html.
+// Loads the game in app/index.html (game code in src/ modules, Phase 2).
 // No network access, no Node in the renderer, no devtools in production.
 
 const { app, BrowserWindow } = require('electron');
