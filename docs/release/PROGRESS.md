@@ -83,3 +83,28 @@
   website route (push manifest in the coordinator's report); then
   Phase 3 (commercial roguelike expansion) begins. O-01 real-Windows
   execution still owner-only.
+
+## Phase 5 — art: emoji renderer replaced (2026-12-04/05, coordinator integration)
+
+- 58 original procedural vector sprites (4 classes, 20 enemies, 4 bosses,
+  10 biome tiles, 8 props, 8 items, 3 traps, elite star); `sprites.js`
+  engine (registry, drawSprite, deterministic hash, guarded atlas cache).
+- Zero emoji in any rendered path (board, HUD, end screens, mute button,
+  log strings, 622 fillText texts checked live). Retained as inert data
+  only: `glyph:` fields, `TRAP_GLYPH`, ★ text star.
+- New integration harness `mc-phase5-integration.cjs`: 33/33 PASS (real
+  engine + real renderer). Full suite green: baseline, Phase 1 defects,
+  Phase 2 extraction, Phase 3 integration 84/84, Phase 4 integration
+  90/90, balance 10/10. Spent-section deltas documented in
+  PHASE5-INTEGRATION.md §4 (mc-phase4-ws4 80/10 → 78/12 = §6 fountain
+  anchor consumed by the renderer rewrite; mc-phase3-ws2 Node crash and
+  mc-ws5-presentation W-FOCUSe pre-existing).
+- Live Electron (Linux, Xvfb, cached 45.5.0) drive-verify: ALL CHECKS
+  PASSED. Genuine screenshots:
+  `docs/release/phase5-screenshots/screenshot-{start,after-kill}.png`.
+- Known gaps: `prop-vault` never drawn (no vault board draw); no
+  per-frame perf benchmark (Phase 11); no human artistic review yet.
+- Still open: parent pushes branch `mc-phase5` to GitHub via the website
+  route (push manifest in the coordinator's report); then Phase 6
+  (professional audio) begins. O-01 real-Windows execution still
+  owner-only.
