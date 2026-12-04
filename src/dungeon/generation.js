@@ -26,8 +26,15 @@
 var GEN_MAX_ATTEMPTS = 10;
 function genFloor(){
   var v = null;
+  // WS-4 (Phase 4): relief tracking is per-attempt — a discarded attempt
+  // must not leave a phantom relief note behind (pacing.js noteReliefFloor
+  // runs inside genFloorAttempt). Each attempt restarts from the relief
+  // floor committed before genFloor() began; the kept attempt's note
+  // stands. Guarded: pacing.js may be absent in a partial harness boot.
+  var reliefBefore = (typeof lastReliefFloor !== "undefined") ? lastReliefFloor : 0;
   for(var attempt = 1; attempt <= GEN_MAX_ATTEMPTS; attempt++){
     lastGenAttempts = attempt;
+    if(typeof lastReliefFloor !== "undefined") lastReliefFloor = reliefBefore;
     genFloorAttempt();
     v = validateFloor();
     if(v === true || (v && v.ok)) return;
@@ -119,6 +126,12 @@ function genFloorAttempt(){
   // validateFloor() retry never carries stale traps/merchant state.
   // Guarded: features.js may be absent in a partial harness boot.
   if(typeof traps !== "undefined"){ traps = []; secretRoom = null; merchant = null; merchantOpen = false; }
+  // Phase 4 WS-3: shrine/vault state is floor-scoped like traps.
+  if(typeof shrines !== "undefined") shrines = [];
+  if(typeof vaults !== "undefined") vaults = [];
+  // WS-4 (Phase 4): fountains are floor-scoped like traps — reset every
+  // attempt so a validateFloor() retry never carries a stale fountain.
+  if(typeof fountains !== "undefined") fountains = [];
   // G04 bookkeeping for validateFloor(): potion/weapon accounting.
   genPotionsBefore = player.potions;
   genDrunkBefore = totalPotionsDrunk;
@@ -273,5 +286,23 @@ function genFloorAttempt(){
   if(typeof placeSecretRoom === "function") placeSecretRoom(rooms, floorNum);
   if(typeof placeElites === "function") placeElites(floorNum);
   if(typeof placeMerchant === "function") placeMerchant(rooms, floorNum);
+  // WS-4 (Phase 4): a merchant floor is a relief floor — record it
+  // BEFORE the fountain check below, so a merchant floor never also
+  // grows a redundant fountain. Guarded: pacing.js / features.js may be
+  // absent in a partial harness boot.
+  if(typeof merchant !== "undefined" && merchant && typeof noteReliefFloor === "function") noteReliefFloor(floorNum);
   if(typeof spawnConsumableLoot === "function") spawnConsumableLoot(rooms, floorNum);
+  // WS-4 (Phase 4): relief pacing — if the gap from the last relief
+  // floor would otherwise exceed 3 floors, place a fountain (a relief)
+  // on this floor and note it. placeFountain() returns null only when
+  // the floor has no free tile at all; then no note is recorded and the
+  // pacing audit reports the miss honestly.
+  if(typeof reliefDue === "function" && reliefDue(floorNum) && typeof placeFountain === "function"){
+    var placedFountain = placeFountain(grid, rooms, floorNum);
+    if(placedFountain && typeof noteReliefFloor === "function") noteReliefFloor(floorNum);
+  }
+  // Phase 4 WS-3: shrines (0-1/floor, 50%) and vault rooms (0-1/floor,
+  // ~35%). Both only use free floor tiles, so validateFloor() stays green.
+  if(typeof placeShrines === "function") placeShrines(grid, rooms, floorNum);
+  if(typeof placeVaults === "function") placeVaults(grid, rooms, floorNum);
 }

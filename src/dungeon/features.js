@@ -54,6 +54,15 @@ function triggerTrap(t){
   t.armed = false;
   t.triggered = true;
   var dmg = trapDamage(t.kind);
+  // Phase 4 WS-1: record the trap as the last damage source, and count
+  // the damage taken. Set BEFORE the lethal check so a killing trap is
+  // attributed to the trap, not to an earlier enemy hit.
+  if(typeof runStats !== "undefined" && runStats){
+    runStats.lastDamageSource = { kind:"trap",
+      name:(typeof trapDisplayName === "function") ? trapDisplayName(t.kind) : "Trap",
+      type:"trap", boss:false };
+  }
+  if(typeof bumpStat === "function") bumpStat("damageTaken", dmg);
   player.hp -= dmg;
   player.flash = 1;
   addFloat(player.x, player.y, "-" + dmg, "#ff6b4a");
