@@ -179,6 +179,9 @@ function onEnemyDeath(e, dropX, dropY){
           // no chain reactions, no splitter children from blast kills.
           var bLoot = Math.round(rnd(2,9) * goldMult() * getGoldMult());
           gold += bLoot;
+          // WS-5 integration: blast-kill loot pays the coin cue like
+          // every other gold gain (it had none — WS-2 §6 gap 3).
+          if(typeof sfx !== "undefined" && sfx && typeof sfx.coin === "function") sfx.coin();
           if(typeof bumpStat === "function") bumpStat("goldEarned", bLoot);
           if(typeof fireAchievementEvent === "function") fireAchievementEvent("kill");
           logMsg("The blast finishes the " + other.name + "! (+" + bLoot + " gold)");

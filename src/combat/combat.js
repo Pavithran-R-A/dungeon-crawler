@@ -46,6 +46,11 @@ function playerAttack(e, dmgOverride){
   // overkill — the same number the player sees.
   if(typeof bumpStat === "function") bumpStat("damageDealt", dmg);
   sfx.hit();
+  // Phase 6 WS-2: sword on every player attack. playerAttack is the
+  // single funnel for bump, reach and ranged attacks (all three call
+  // it), so this one site covers them all and tryMove carries no
+  // second sword call — no double-play.
+  if(typeof sfx !== "undefined" && typeof sfx.sword === "function") sfx.sword();
   // WS-4 lifesteal: heal a fraction of the damage dealt, capped at max HP.
   var ls = getLifesteal();
   if(ls > 0 && player.hp < player.maxhp){
@@ -70,6 +75,8 @@ function playerAttack(e, dmgOverride){
           if(typeof onEnemyDeath === "function") onEnemyDeath(pe, pe.x, pe.y);
           var ploot = Math.round(rnd(2,9) * goldMult() * getGoldMult());
           gold += ploot;
+          // Phase 6 WS-2: coin on gold gain (pierce-kill loot).
+          if(typeof sfx !== "undefined" && typeof sfx.coin === "function") sfx.coin();
           if(typeof bumpStat === "function") bumpStat("goldEarned", ploot);
           if(typeof fireAchievementEvent === "function") fireAchievementEvent("kill");
           logMsg("You slew the " + pe.name + "! (+" + ploot + " gold)");
@@ -113,6 +120,8 @@ function playerAttack(e, dmgOverride){
     }
     var loot = Math.round(rnd(2,9) * goldMult() * getGoldMult());
     gold += loot;
+    // Phase 6 WS-2: coin on gold gain (kill loot).
+    if(typeof sfx !== "undefined" && typeof sfx.coin === "function") sfx.coin();
     if(typeof bumpStat === "function") bumpStat("goldEarned", loot);
     if(typeof fireAchievementEvent === "function") fireAchievementEvent("kill");
     sfx.kill();
@@ -158,6 +167,12 @@ function tryRangedAttack(dx, dy){
 // "blast" (exploder death blast, passed by onEnemyDeath). It decides
 // the death cause the recap reports; it never changes the damage.
 function enemyDamagePlayer(e, dmg, label, sourceKind){
+  // Phase 6 WS-2: enemyAttack on every attempted enemy strike. It
+  // sits BEFORE the dodge roll on purpose: a dodged swing still
+  // makes a sound (the swing happened, it missed); armor below only
+  // plays when the hit actually lands. One call per strike attempt —
+  // every enemy branch in enemyTurn funnels through here.
+  if(typeof sfx !== "undefined" && typeof sfx.enemyAttack === "function") sfx.enemyAttack();
   // Phase 3 MERGED (WS-2 Rogue dodge + WS-4 relic dodge/thorns): one
   // dodge roll against the total chance (class + relic). The roll is
   // skipped when the total chance is 0, so other runs consume the
@@ -183,6 +198,9 @@ function enemyDamagePlayer(e, dmg, label, sourceKind){
   player.hp -= dmg; player.flash = 1;
   addFloat(player.x, player.y, "-"+dmg, "#ff6b4a");
   sfx.hurt();
+  // Phase 6 WS-2: armor when the player takes a hit (lands here only —
+  // a dodged attack returns above, before any damage is dealt).
+  if(typeof sfx !== "undefined" && typeof sfx.armor === "function") sfx.armor();
   logMsg(label || (e.name + " hits you for " + dmg + "."));
   // WS-4 thorns: retaliation can never land the killing blow (attacker
   // is left at 1 HP); the playerAttack kill path owns kill rewards.
