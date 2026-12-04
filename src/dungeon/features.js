@@ -38,6 +38,10 @@ var merchantOpen = false;
 // its glyph is drawn from then on (renderer patch, spec §5).
 var TRAP_KINDS = ["spike", "poison", "dart"];
 var TRAP_GLYPH = { spike: "▲", poison: "☠", dart: "➶" };
+// Phase 5 WS-4: sprite ids for the renderer (src/presentation/
+// sprites-items.js). TRAP_GLYPH is retained as data only — deprecated,
+// never rendered after the WS-5 renderer migration.
+var TRAP_SPRITE = { spike: "trap-spike", poison: "trap-poison", dart: "trap-dart" };
 // Base damage per kind; floorNum is added so traps stay threatening
 // deeper down. A small seeded rnd() spread keeps runs from feeling flat.
 function trapDamage(kind){

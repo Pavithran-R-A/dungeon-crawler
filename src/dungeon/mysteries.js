@@ -100,7 +100,7 @@ function shrineAt(x, y){
 function shrineOfferText(placed){
   var def = shrineDef(placed);
   if(!def) return "";
-  return "⛩️ The " + def.name + " hums before you. Offer " + def.costText +
+  return "The " + def.name + " hums before you. Offer " + def.costText +
     " to gain " + def.effectText + ". Step onto it to accept — or walk away, free.";
 }
 
@@ -277,7 +277,7 @@ function placeVaults(gridArg, rooms, floorNumArg){
 // §4): logs one seeded-choice lore line and bumps the run counter.
 function onSecretRoomFound(){
   var line = (typeof choice === "function" && LORE.length) ? choice(LORE) : LORE[0];
-  if(typeof logMsg === "function") logMsg("📜 " + line);
+  if(typeof logMsg === "function") logMsg("Lore — " + line);
   if(typeof bumpStat === "function") bumpStat("loreFound", 1);
   return line;
 }
