@@ -87,6 +87,8 @@ function buyItem(playerArg, slot){
       // Hook ran but granted nothing (e.g. relic cap / empty table):
       // refund in full rather than charging for air.
       gold += entry.price;
+      // Phase 6 WS-2: coin on gold gain (refund back to the purse).
+      if(typeof sfx !== "undefined" && typeof sfx.coin === "function") sfx.coin();
       logMsg("The merchant shakes his head — no relic changes hands. Your gold is refunded.");
       return false;
     }
@@ -98,7 +100,13 @@ function buyItem(playerArg, slot){
   // is the single purchase path — overlay buttons call buyItem too.
   if(typeof bumpStat === "function"){ bumpStat("merchantBuys", 1); bumpStat("goldSpent", entry.price); }
   if(typeof fireAchievementEvent === "function") fireAchievementEvent("merchantBuy");
-  if(typeof sfx !== "undefined" && sfx.pickup) sfx.pickup();
+  // Phase 6 WS-2: a completed purchase plays merchant (the
+  // transaction chime) + coin (gold changing hands), exactly once
+  // each. The legacy pickup cue is retired at THIS site only — floor
+  // pickups (gold/potion/consumable) keep pickup. Failed buys keep
+  // bump (above); weapon buys keep their sfx.weapon() as well.
+  if(typeof sfx !== "undefined" && typeof sfx.merchant === "function") sfx.merchant();
+  if(typeof sfx !== "undefined" && typeof sfx.coin === "function") sfx.coin();
   updateHUD();
   renderMerchantOverlay();
   return true;
