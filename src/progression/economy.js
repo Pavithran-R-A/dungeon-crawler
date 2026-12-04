@@ -153,6 +153,8 @@ function openMerchant(){
   renderMerchantOverlay();
   var el = document.getElementById("merchantOverlay");
   if(el && el.classList) el.classList.remove("hidden");
+  // Phase 7 WS-3 (D-7.6): trap Tab inside the merchant overlay.
+  try{ if(typeof trapFocus === "function") trapFocus(el); }catch(e){}
   logMsg("The merchant spreads his wares. (1–3 to buy, M or Esc to leave)");
   return true;
 }
@@ -160,6 +162,10 @@ function closeMerchant(){
   merchantOpen = false;
   var el = document.getElementById("merchantOverlay");
   if(el && el.classList) el.classList.add("hidden");
+  // Phase 7 WS-3 (D-7.6): release the trap and return focus to the
+  // canvas, so gameplay keys keep working after leaving the merchant.
+  try{ if(typeof releaseFocus === "function") releaseFocus(); }catch(e){}
+  try{ if(typeof focusEl === "function") focusEl(document.getElementById("game")); }catch(e){}
   return true;
 }
 function toggleMerchant(){

@@ -189,15 +189,27 @@ function applyRelic(p, id, opts){
  * deterministic per run); applies it via applyRelic (max-8 cap +
  * oldest-swap + logging live there) and RETURNS the granted relic
  * object, or null when nothing could be granted (no player, every
- * relic owned, apply failed). Never throws. */
+ * relic owned, apply failed). Never throws.
+ *
+ * Phase 7 D-7.1: an UNIDENTIFIED grant ({unidentified:true}) draws
+ * ONLY from non-cursed relics. A cursed relic's downside would apply
+ * at grant while hidden — a hidden downside the player cannot see,
+ * avoid, or learn from before it hits. Identified grants are
+ * unchanged: cursed relics are still in that pool, still visible,
+ * still grantable. */
 function grantRelic(source, opts){
   try{
     if(typeof player === "undefined" || !player) return null;
     ensureRelicFields(player);
     var owned = player.relics || [];
+    var unidentified = !!(opts && opts.unidentified);
     var pool = [];
-    for(var i = 0; i < RELICS.length; i++)
-      if(owned.indexOf(RELICS[i].id) === -1) pool.push(RELICS[i]);
+    for(var i = 0; i < RELICS.length; i++){
+      if(owned.indexOf(RELICS[i].id) !== -1) continue;
+      // D-7.1: cursed relics never enter the unidentified pool.
+      if(unidentified && RELICS[i].cursed) continue;
+      pool.push(RELICS[i]);
+    }
     if(!pool.length) return null;
     var relic = (typeof choice === "function") ? choice(pool) : pool[0];
     var result = applyRelic(player, relic.id, (opts && opts.unidentified) ? {hideIdentity:true} : undefined);
