@@ -41,6 +41,10 @@ function playerAttack(e, dmgOverride){
   dmg = Math.max(1, dmg - (e.armor || 0));
   e.hp -= dmg; e.flash = 1;
   addFloat(e.x, e.y, "-"+dmg + (isCrit ? "!" : ""), "#ffd166");
+  // Phase 4 WS-1: total damage dealt (matches the float shown). Counts
+  // the post-armor, post-crit damage actually applied, including
+  // overkill — the same number the player sees.
+  if(typeof bumpStat === "function") bumpStat("damageDealt", dmg);
   sfx.hit();
   // WS-4 lifesteal: heal a fraction of the damage dealt, capped at max HP.
   var ls = getLifesteal();
@@ -56,6 +60,8 @@ function playerAttack(e, dmgOverride){
       if(pe !== e && dist(pe.x, pe.y, e.x, e.y) === 1){
         var pdmg = Math.max(1, Math.floor(dmg/2));
         pe.hp -= pdmg; pe.flash = 1;
+        // Phase 4 WS-1: pierce damage is damage dealt too.
+        if(typeof bumpStat === "function") bumpStat("damageDealt", pdmg);
         addFloat(pe.x, pe.y, "-"+pdmg, "#ffd166");
         logMsg("Your blow pierces through to the " + pe.name + " for " + pdmg + ".");
         if(pe.hp <= 0){
@@ -90,6 +96,11 @@ function playerAttack(e, dmgOverride){
     // Called AFTER the splice so the dead enemy's tile is free for
     // splitter children.
     if(typeof onEnemyDeath === "function") onEnemyDeath(e, dropX, dropY);
+    // Phase 4 coordinator (WS-6 §4 follow-on): a blast boss-kill may
+    // have descended / won inside onEnemyDeath — the floor (and the
+    // original coordinates) are gone, so nothing further to process
+    // here. (Mirrors the post-pierce guard above.)
+    if(floorNum !== floorAtStart || gameState !== "playing") return;
     // WS-2: Acolyte heals 4 HP on every kill (capped at max HP). Only
     // while still playing: an exploder blast may have killed the hero
     // a line above, and the dead must not be healed back up.
@@ -143,7 +154,10 @@ function tryRangedAttack(dx, dy){
   return true;
 }
 
-function enemyDamagePlayer(e, dmg, label){
+// Phase 4 WS-1: optional 4th arg sourceKind — "enemy" (default) or
+// "blast" (exploder death blast, passed by onEnemyDeath). It decides
+// the death cause the recap reports; it never changes the damage.
+function enemyDamagePlayer(e, dmg, label, sourceKind){
   // Phase 3 MERGED (WS-2 Rogue dodge + WS-4 relic dodge/thorns): one
   // dodge roll against the total chance (class + relic). The roll is
   // skipped when the total chance is 0, so other runs consume the
@@ -152,8 +166,20 @@ function enemyDamagePlayer(e, dmg, label){
   if(dodgeChance > 0 && RNG.next() < dodgeChance){
     addFloat(player.x, player.y, "DODGED", "#b088d8");
     logMsg("You dodge the " + e.name + "'s attack!");
+    // Phase 4 WS-1: a dodged attack deals no damage and is not
+    // damage taken — it is a counted dodge.
+    if(typeof bumpStat === "function") bumpStat("dodges", 1);
     return;
   }
+  // Phase 4 WS-1: record who hit the player last, and how much damage
+  // the player has taken. Set BEFORE the lethal check so a killing
+  // blow is attributed to its source.
+  if(typeof runStats !== "undefined" && runStats){
+    runStats.lastDamageSource = { kind:(typeof sourceKind === "string" ? sourceKind : "enemy"),
+      name:(e && e.name) || "Unknown foe", type:(e && e.type) || "",
+      boss:!!(e && e.boss) };
+  }
+  if(typeof bumpStat === "function") bumpStat("damageTaken", dmg);
   player.hp -= dmg; player.flash = 1;
   addFloat(player.x, player.y, "-"+dmg, "#ff6b4a");
   sfx.hurt();

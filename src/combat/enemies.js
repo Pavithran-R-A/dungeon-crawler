@@ -3,7 +3,9 @@
  *   makeEnemy, pickSpawnType, spawnGroupSize, onEnemyDeath,
  *   nearestInjuredAlly
  * Globals used: floorNum, RNG, rnd, choice, enemies, player, dist,
- *   freeTile, enemyDamagePlayer, logMsg, addFloat
+ *   freeTile, enemyDamagePlayer, logMsg, addFloat, gold, kills, items,
+ *   gameState, goldMult, getGoldMult, potionDropMult, itemAt, bumpStat,
+ *   fireAchievementEvent, onEliteKilled, onBossKilled
  * Phase 3 (WS-3): expanded from the 4 Phase 2 types (skeleton, bat,
  * slime, king — stat lines UNCHANGED) to 20 enemy types. Each new type
  * has a floor-scaled stat line, a distinct behavior tag consumed by the
@@ -158,8 +160,11 @@ function onEnemyDeath(e, dropX, dropY){
   }
   if(e.behavior === "exploder"){
     if(dist(dropX, dropY, player.x, player.y) === 1){
-      enemyDamagePlayer(e, 4, "💥 The " + e.name + " explodes for 4!");
+      // Phase 4 WS-1: the blast is its own damage source — the recap
+      // must say "explosion", not "combat".
+      enemyDamagePlayer(e, 4, "💥 The " + e.name + " explodes for 4!", "blast");
     }
+    var blastBoss = null;
     for(var j=enemies.length-1;j>=0;j--){
       var other = enemies[j];
       if(dist(dropX, dropY, other.x, other.y) === 1){
@@ -168,10 +173,37 @@ function onEnemyDeath(e, dropX, dropY){
         if(other.hp <= 0){
           enemies.splice(j, 1);
           kills++;
-          logMsg("The blast finishes the " + other.name + "!");
+          // Phase 4 WS-6 (R-1): a blast kill runs the FULL kill sequence
+          // inline — the same rewards the pierce kill pays
+          // (combat.js:57-82) — but NEVER recurses into onEnemyDeath:
+          // no chain reactions, no splitter children from blast kills.
+          var bLoot = Math.round(rnd(2,9) * goldMult() * getGoldMult());
+          gold += bLoot;
+          if(typeof bumpStat === "function") bumpStat("goldEarned", bLoot);
+          if(typeof fireAchievementEvent === "function") fireAchievementEvent("kill");
+          logMsg("The blast finishes the " + other.name + "! (+" + bLoot + " gold)");
+          if(other.elite){
+            if(typeof onEliteKilled === "function") onEliteKilled(other);
+            if(typeof bumpStat === "function") bumpStat("eliteKills", 1);
+            if(typeof fireAchievementEvent === "function") fireAchievementEvent("eliteKill");
+          }
+          if(!other.boss && RNG.next() < 0.35 * potionDropMult() && !itemAt(other.x, other.y)){
+            items.push({kind:"potion", x:other.x, y:other.y});
+            logMsg("The " + other.name + " dropped a potion!");
+          }
+          if(other.boss){
+            if(typeof bumpStat === "function") bumpStat("bossesSlain", 1);
+            if(typeof fireAchievementEvent === "function") fireAchievementEvent("bossKill");
+            blastBoss = other;
+          }
         }
       }
     }
+    // A blast-killed boss is recorded during the loop and handled ONCE,
+    // AFTER it: onBossKilled() -> descend() regenerates the floor, so it
+    // must never run inside the iteration. Only while still playing, so
+    // a hero killed by the same blast does not also descend / win.
+    if(blastBoss && gameState === "playing" && typeof onBossKilled === "function") onBossKilled();
   }
   return spawned;
 }
