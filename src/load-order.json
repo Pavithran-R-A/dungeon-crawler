@@ -1,18 +1,29 @@
 {
-  "version": 1,
   "modules": [
     "src/core/config.js",
     "src/core/rng.js",
+    "src/core/difficulty.js",
+    "src/dungeon/biomes.js",
+    "src/progression/classes.js",
+    "src/progression/equipment.js",
+    "src/progression/relics.js",
     "src/core/state.js",
+    "src/core/achievements.js",
+    "src/platform/persistence.js",
     "src/presentation/audio.js",
     "src/dungeon/generation.js",
     "src/dungeon/pathfinding.js",
+    "src/dungeon/features.js",
     "src/combat/enemies.js",
+    "src/combat/bosses.js",
     "src/combat/combat.js",
+    "src/progression/economy.js",
     "src/core/turn-engine.js",
+    "src/core/serialization.js",
     "src/presentation/interface.js",
     "src/presentation/renderer.js",
     "src/platform/input.js",
     "src/core/boot.js"
-  ]
+  ],
+  "version": 1
 }
