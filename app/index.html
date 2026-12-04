@@ -37,6 +37,12 @@
     background:var(--panel2); color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:4px 10px;
   }
   #drinkBtn:active, #muteBtn:active{background:var(--moss);}
+  /* Phase 5 WS-4: inline SVG icons replaced the HUD emoji — size them
+     to sit on the text baseline like the old glyphs did. */
+  #hud svg{width:16px;height:16px;vertical-align:-3px;}
+  #hud .lbl svg{width:14px;height:14px;vertical-align:-2px;}
+  #muteBtn .lbl{font-size:14px;color:var(--ink);text-transform:none;letter-spacing:0;}
+  .card h1 svg{width:26px;height:26px;vertical-align:-4px;}
   /* Accessibility: visible keyboard focus on every button */
   button:focus-visible{ outline:3px solid var(--gold); outline-offset:2px; }
   /* ---------- Board ---------- */
@@ -105,12 +111,12 @@
   <span class="stat"><span class="lbl">Kills</span><b id="killNum">0</b></span>
   <span class="stat"><span class="lbl">Weapon</span><b id="weapName">Rusty Sword</b> <span class="lbl">ATK</span><b id="atkNum">4</b></span>
   <span class="stat"><span class="lbl">Potions</span><b id="potNum">1</b>
-    <button id="drinkBtn" title="Drink a potion (Q)">🧪 Drink</button>
+    <button id="drinkBtn" title="Drink a potion (Q)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="10.5" y="1.5" width="3" height="4" rx="0.5" fill="#c9a86a"/><circle cx="12" cy="15" r="6.5" fill="#e05d44" stroke="#5c1a12" stroke-width="1"/><circle cx="10" cy="13" r="1.6" fill="#f2e6c9"/></svg> Drink</button>
   </span>
-  <span class="stat"><span class="lbl">💣</span><b id="consBomb">1</b></span>
-  <span class="stat"><span class="lbl">🩹</span><b id="consBandage">1</b></span>
-  <span class="stat"><span class="lbl">💨</span><b id="consSmoke">0</b></span>
-  <button id="muteBtn" title="Mute sound" aria-pressed="false">🔊 Sound</button>
+  <span class="stat"><span class="lbl"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="15" r="7" fill="#2a2723" stroke="#1c1a16" stroke-width="1"/><path d="M16 9 Q19 6 20 3" stroke="#c9a86a" stroke-width="1.8" fill="none"/><path d="M20 1v4M18 3h4" stroke="#e9c46a" stroke-width="1.4"/><circle cx="8.5" cy="12.5" r="1.6" fill="#a8ad8f"/></svg></span><b id="consBomb">1</b></span>
+  <span class="stat"><span class="lbl"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="15" height="7" rx="2" fill="#f2e6c9" stroke="#8a7a5c"/><path d="M7 9v7M11 9v7M15 9v7" stroke="#b09a6a"/><circle cx="19" cy="12.5" r="3.5" fill="#e8e4cf" stroke="#8a7a5c"/><circle cx="19" cy="12.5" r="1.4" fill="none" stroke="#8a7a5c"/></svg></span><b id="consBandage">1</b></span>
+  <span class="stat"><span class="lbl"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4.5" fill="#a8ad8f"/><circle cx="15" cy="15" r="4.5" fill="#a8ad8f"/><circle cx="11.5" cy="10" r="5" fill="#a8ad8f"/><circle cx="10" cy="8.5" r="1.6" fill="#cfd8dc"/></svg></span><b id="consSmoke">0</b></span>
+  <button id="muteBtn" title="Mute sound" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg><span class="lbl">Sound</span></button>
   <span class="stat" style="flex-basis:100%"><span class="lbl">Goal</span><b id="objectiveLine">Find the stairs down — floor 1 of 25</b></span>
 </div>
 
@@ -119,7 +125,7 @@
 
   <div class="overlay" id="startScreen">
     <div class="card">
-      <h1>⚔️ The Mossy Crypt</h1>
+      <h1><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 2l4 4-9 9-4-4 9-9z" fill="#cfd8dc" stroke="#5a5e62" stroke-width="1"/><path d="M5 14l5 5-1.5 1.5L3.5 15.5 5 14z" fill="#e9c46a"/><path d="M4 16l3 3-2 2-3-3 2-2z" fill="#6d4c1f"/></svg> The Mossy Crypt</h1>
       <h2>A torch-lit roguelike — twenty-five floors down, one way out</h2>
       <p>Choose a class below, then descend through twenty-five floors of crypts, halls and cathedrals. Slay the bosses of floors <b>5</b>, <b>10</b>, <b>15</b> and <b>20</b> to descend further, and on <b>Floor 25</b> defeat the <b style="color:var(--gold)">Crypt Sovereign</b> to win. Death is permanent — there are no continues.</p>
       <div class="controls">
@@ -163,7 +169,7 @@
 
   <div class="overlay hidden" id="merchantOverlay" role="dialog" aria-labelledby="merchantTitle">
     <div class="card">
-      <h1 id="merchantTitle">🧑‍🌾 Wandering Merchant</h1>
+      <h1 id="merchantTitle">Wandering Merchant</h1>
       <p>Your gold: <b id="merchantGold" style="color:var(--gold)">0</b></p>
       <pre id="merchantStock" style="text-align:left;white-space:pre-wrap;font-family:inherit;font-size:14px;line-height:1.7;color:var(--dim)"></pre>
       <p>
@@ -227,6 +233,10 @@
 <script src="../src/core/turn-engine.js"></script>
 <script src="../src/core/serialization.js"></script>
 <script src="../src/progression/recap.js"></script>
+<script src="../src/presentation/sprites.js"></script>
+<script src="../src/presentation/sprites-tiles.js"></script>
+<script src="../src/presentation/sprites-entities.js"></script>
+<script src="../src/presentation/sprites-items.js"></script>
 <script src="../src/presentation/interface.js"></script>
 <script src="../src/presentation/renderer.js"></script>
 <script src="../src/platform/input.js"></script>
