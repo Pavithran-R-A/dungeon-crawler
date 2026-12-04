@@ -42,6 +42,14 @@
   #hud svg{width:16px;height:16px;vertical-align:-3px;}
   #hud .lbl svg{width:14px;height:14px;vertical-align:-2px;}
   #muteBtn .lbl{font-size:14px;color:var(--ink);text-transform:none;letter-spacing:0;}
+  /* Phase 6 WS-4: start-screen audio settings — same panel treatment
+     as the other .controls rows (panel2 fields on panel background). */
+  #audioSettings{margin:14px auto 4px; text-align:left; display:grid; gap:8px; font-size:14px; line-height:1.4; color:var(--dim); max-width:360px;}
+  #audioSettings .arow{display:grid; grid-template-columns:96px 1fr 38px; align-items:center; gap:10px;}
+  #audioSettings label{color:var(--ink);}
+  #audioSettings input[type="range"]{width:100%; accent-color:var(--gold); cursor:pointer; min-height:24px;}
+  #audioSettings output{color:var(--gold); text-align:right; font-size:13px;}
+  input[type="range"]:focus-visible{outline:3px solid var(--gold); outline-offset:2px;}
   .card h1 svg{width:26px;height:26px;vertical-align:-4px;}
   /* Accessibility: visible keyboard focus on every button */
   button:focus-visible{ outline:3px solid var(--gold); outline-offset:2px; }
@@ -142,6 +150,13 @@
       <div class="controls"><div><b>Seed</b> — <input id="seedInput" type="text" inputmode="numeric" placeholder="Seed (optional)" autocomplete="off" style="font-family:inherit;font-size:14px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:4px 8px;width:150px" /> <button class="bigbtn ghostbtn" id="dailyBtn" type="button" style="min-height:38px;padding:6px 14px;font-size:15px;margin-top:0">Daily Run (Y)</button></div></div>
       <div class="controls" id="dailyInfo"></div>
       <div class="controls"><div><b>Seed / Daily</b> — type a seed to replay a dungeon, or press Y for today's daily run (same seed for everyone)</div></div>
+      <div class="controls" id="audioSettings">
+        <div><b>Audio</b> — volume (mute with the Sound button above)</div>
+        <div class="arow"><label for="volMaster">Master</label><input id="volMaster" type="range" min="0" max="100" step="1" value="80" aria-valuetext="80%" /><output id="volMasterOut" for="volMaster">80%</output></div>
+        <div class="arow"><label for="volMusic">Music</label><input id="volMusic" type="range" min="0" max="100" step="1" value="70" aria-valuetext="70%" /><output id="volMusicOut" for="volMusic">70%</output></div>
+        <div class="arow"><label for="volAmbience">Ambience</label><input id="volAmbience" type="range" min="0" max="100" step="1" value="60" aria-valuetext="60%" /><output id="volAmbienceOut" for="volAmbience">60%</output></div>
+        <div class="arow"><label for="volSfx">Effects</label><input id="volSfx" type="range" min="0" max="100" step="1" value="90" aria-valuetext="90%" /><output id="volSfxOut" for="volSfx">90%</output></div>
+      </div>
       <br>
       <button class="bigbtn" id="startBtn">Enter the Crypt</button>
     </div>
@@ -221,6 +236,10 @@
 <script src="../src/core/daily.js"></script>
 <script src="../src/progression/unlocks.js"></script>
 <script src="../src/presentation/audio.js"></script>
+<script src="../src/presentation/synth.js"></script>
+<script src="../src/presentation/sfx.js"></script>
+<script src="../src/presentation/ambience.js"></script>
+<script src="../src/presentation/music.js"></script>
 <script src="../src/dungeon/generation.js"></script>
 <script src="../src/dungeon/pathfinding.js"></script>
 <script src="../src/dungeon/features.js"></script>
