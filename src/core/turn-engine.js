@@ -140,7 +140,7 @@ function descend(){
   logMsg("You descend to floor " + floorNum + ".");
   if(floorNum === LAST_FLOOR){
     sfx.boss();
-    logMsg("👑 The Crypt Sovereign awaits on this floor. Slay them to escape the crypt!");
+    logMsg("The Crypt Sovereign awaits on this floor. Slay them to escape the crypt!");
   } else if(isBossFloor(floorNum)){
     sfx.boss();
     logMsg("A boss of the " + getBiomeForFloor(floorNum).name + " awaits on this floor. Slay it to descend!");

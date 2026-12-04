@@ -11,7 +11,13 @@
 "use strict";
 /* ================= Boot ================= */
 gameState = "start";
-player = { x:1, y:1, hp:32, maxhp:32, weaponIdx:0, potions:1, flash:0, classId:"knight",
+// Phase 5 WS-6 F7: the boot placeholder HP used to be a hardcoded 32/32,
+// which matches no class (knight 40, rogue 28, acolyte 30, ranger 30),
+// so the start screen showed a wrong HP. Initialise it from the default
+// class instead; resetRun() still owns the real per-class values on Enter.
+var _bootCls = (typeof getClass === "function") ? getClass((typeof selectedClassId === "string") ? selectedClassId : "knight") : null;
+var _bootHp = (_bootCls && typeof _bootCls.hp === "number") ? _bootCls.hp : 32;
+player = { x:1, y:1, hp:_bootHp, maxhp:_bootHp, weaponIdx:0, potions:1, flash:0, classId:"knight",
            consumables:{ bomb:1, bandage:1, smoke:0 } };
 // WS-6: restore persisted meta (unlocked achievements) for this session.
 if(typeof loadMeta === "function" && typeof achievements !== "undefined" && achievements && typeof achievements.loadUnlocked === "function"){
