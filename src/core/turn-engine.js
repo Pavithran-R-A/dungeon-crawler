@@ -7,7 +7,12 @@
  *   playerAttack, enemyTurn (combat/combat.js), genFloor
  *   (dungeon/generation.js), logMsg, updateHUD, addFloat
  *   (presentation/interface.js / renderer.js), loseGame
- *   (presentation/interface.js)
+ *   (presentation/interface.js), getPlayerAtk, getGoldMult, applyRelic,
+ *   getRelic (progression/relics.js), tryRangedAttack (combat.js),
+ *   merchantAt, trapAt, triggerTrap, checkSecretRoomEntry,
+ *   CONSUMABLE_NAMES, CONSUMABLE_KEYS, openMerchant (dungeon/features.js),
+ *   isBossFloor, getBiomeForFloor (dungeon/biomes.js), onBossKilled
+ *   (below), bumpStat, fireAchievementEvent (core/serialization.js)
  * Source: app/index.html lines 555-613 at c01e2a1 (Phase 2).
  * Extracted verbatim from app/index.html lines 555-613 at c01e2a1 (Phase 2). No logic changes.
  */
@@ -18,6 +23,18 @@ function tryMove(dx, dy){
   var nx = player.x + dx, ny = player.y + dy;
   var e = enemyAt(nx, ny);
   if(e){ playerAttack(e); endTurn(); return; }
+  // Phase 3 WS-2: Ranger 2-tile shot (combat.js tryRangedAttack). A shot
+  // spends the turn, exactly like a bump attack.
+  if(tryRangedAttack(dx, dy)){ endTurn(); return; }
+  // WS-4 reach: a reach weapon strikes an enemy two tiles away in the
+  // stepped direction (through a floor tile) instead of moving.
+  if(WEAPONS[player.weaponIdx].special === "reach" && isFloor(nx, ny)){
+    var re = enemyAt(nx + dx, ny + dy);
+    if(re){ playerAttack(re); endTurn(); return; }
+  }
+  // WS-5: bumping the merchant opens the shop (no turn, no move).
+  var merch = (typeof merchantAt === "function") ? merchantAt(nx, ny) : null;
+  if(merch){ if(typeof openMerchant === "function") openMerchant(); return; }
   if(!isFloor(nx, ny)){ sfx.bump(); return; } // bumping a wall costs no turn
   player.x = nx; player.y = ny;
 
@@ -25,13 +42,36 @@ function tryMove(dx, dy){
   var it = itemAt(nx, ny);
   if(it){
     items.splice(items.indexOf(it),1);
-    if(it.kind === "gold"){ gold += it.amt; sfx.pickup(); logMsg("Picked up " + it.amt + " gold."); }
+    // WS-4: gold piles pay out multiplied (relic gold); WS-6: the amount
+    // actually received is the gold earned for achievements.
+    if(it.kind === "gold"){ var gAmt = Math.round(it.amt * getGoldMult()); gold += gAmt; sfx.pickup(); logMsg("Picked up " + gAmt + " gold."); if(typeof bumpStat === "function") bumpStat("goldEarned", gAmt); if(typeof fireAchievementEvent === "function") fireAchievementEvent("gold"); }
     if(it.kind === "potion"){ player.potions++; sfx.pickup(); logMsg("Picked up a potion. (Q to drink)"); }
-    if(it.kind === "weapon"){ player.weaponIdx = it.idx; sfx.weapon(); logMsg("Found the " + WEAPONS[it.idx].name + "! Attack is now " + WEAPONS[it.idx].atk + "."); }
+    if(it.kind === "weapon"){ player.weaponIdx = it.idx; sfx.weapon(); logMsg("Found the " + WEAPONS[it.idx].name + "! Attack is now " + getPlayerAtk() + "."); }
+    // WS-4 relic pickup + WS-6 relic hook. `relic` is resolved first:
+    // WS-6's line reads relic.cursed, so it must exist in this scope
+    // (the spec's bare `relic` would throw ReferenceError).
+    if(it.kind === "relic"){ var relic = (typeof getRelic === "function") ? getRelic(it.relicId) : null; var relicResult = applyRelic(player, it.relicId); if(relicResult.ok){ sfx.pickup(); if(typeof bumpStat === "function"){ bumpStat("relicsFound", 1); if(relic && relic.cursed) bumpStat("cursedRelicsFound", 1); } if(typeof fireAchievementEvent === "function") fireAchievementEvent("relic"); } }
+    if(it.kind === "consumable"){ player.consumables[it.sub] = (player.consumables[it.sub]||0)+1; sfx.pickup(); logMsg("Picked up a " + CONSUMABLE_NAMES[it.sub] + ". (" + CONSUMABLE_KEYS[it.sub] + " to use)"); }
+  }
+
+  // WS-5: traps trigger on step (after pickup, before stairs); a lethal
+  // trap ends the run here, so the stairs check is gameState-guarded.
+  var steppedTrap = (typeof trapAt === "function") ? trapAt(nx, ny) : null;
+  if(steppedTrap && steppedTrap.armed){
+    triggerTrap(steppedTrap);
+    // WS-6: survived the trap (still playing after it fired).
+    if(gameState === "playing"){ if(typeof bumpStat === "function") bumpStat("trapsSurvived", 1); if(typeof fireAchievementEvent === "function") fireAchievementEvent("trapSurvived"); }
+  }
+  // WS-5: secret-room entry check (logs "hidden cache" once) + WS-6 hook.
+  if(typeof checkSecretRoomEntry === "function"){
+    if(checkSecretRoomEntry()){
+      if(typeof bumpStat === "function") bumpStat("secretsFound", 1);
+      if(typeof fireAchievementEvent === "function") fireAchievementEvent("secretFound");
+    }
   }
 
   // Stairs — descending costs a turn: the dungeon acts while you climb down
-  if(stairs && nx === stairs.x && ny === stairs.y){ descend(); endTurn(); return; }
+  if(stairs && nx === stairs.x && ny === stairs.y && gameState === "playing"){ descend(); endTurn(); return; }
   endTurn();
 }
 
@@ -42,7 +82,8 @@ function drinkPotion(){
   if(player.hp >= player.maxhp){ logMsg("You are already at full health."); return; }
   player.potions--;
   totalPotionsDrunk++;
-  var heal = 16;
+  if(typeof fireAchievementEvent === "function") fireAchievementEvent("potion");
+  var heal = 16 + (player.potionBonus || 0);
   // G03 — report the ACTUAL HP restored, not the nominal 16: near full
   // health only part of the potion takes effect (e.g. 30/32 heals 2).
   var healed = Math.min(player.maxhp - player.hp, heal);
@@ -53,14 +94,29 @@ function drinkPotion(){
   endTurn();
 }
 
+function onBossKilled(){
+  if(floorNum >= LAST_FLOOR){ winGame(); return; }
+  logMsg("The boss falls! A way down opens before you.");
+  descend();
+}
+
 function descend(){
   floorNum++;
+  // Live-sync floorsReached: achievements (delver / deep-delver /
+  // floor-25) test runStats.floorsReached on the descend/floorReach
+  // events fired below. runSummary() also syncs it, but only at run end,
+  // so without this the floor achievements could never fire during play.
+  try{ if(typeof runStats !== "undefined" && runStats && floorNum > runStats.floorsReached) runStats.floorsReached = floorNum; }catch(e){}
+  if(typeof fireAchievementEvent === "function"){ fireAchievementEvent("descend"); fireAchievementEvent("floorReach"); }
   sfx.stairs();
   genFloor();
   logMsg("You descend to floor " + floorNum + ".");
   if(floorNum === LAST_FLOOR){
     sfx.boss();
-    logMsg("👑 The Bone King awaits on this floor. Slay him to escape the crypt!");
+    logMsg("👑 The Crypt Sovereign awaits on this floor. Slay them to escape the crypt!");
+  } else if(isBossFloor(floorNum)){
+    sfx.boss();
+    logMsg("A boss of the " + getBiomeForFloor(floorNum).name + " awaits on this floor. Slay it to descend!");
   }
   updateHUD();
 }

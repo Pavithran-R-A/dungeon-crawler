@@ -25,16 +25,52 @@ var genDrunkBefore = 0;
 var genWeaponDueIdx = null;
 var lastGenAttempts = 0;
 
-function resetRun(){
+function resetRun(classId){
+  // Phase 3 (WS-2): the run's class (default Knight). An unknown id falls
+  // back to Knight so a bad selection can never break a run.
+  classId = (typeof getClass === "function" && getClass(classId)) ? classId : "knight";
   floorNum = 1; kills = 0; gold = 0; turnCount = 0;
+  // WS-5: feature state is floor-scoped — reset per run so a fresh run
+  // never inherits a previous run's traps / merchant / secret room.
+  // Guarded: features.js may be absent in a partial harness boot.
+  if(typeof traps !== "undefined"){ traps = []; secretRoom = null; merchant = null; merchantOpen = false; }
   // Fresh run seed, recorded for replay (G02): every run gets its own
   // seed; G.getRunSeed() reports it, G.RNG.setSeed() replays it.
   RNG.setSeed((Math.floor(Math.random()*4294967295) >>> 0) || 1);
-  player = { x:1, y:1, hp:32, maxhp:32, weaponIdx:0, potions:1, flash:0 };
+  runDifficulty = difficultyId; // WS-1: difficulty is part of the run seed record
+  var cls = getClass(classId);
+  // WS-4: relic/effect fields (relics.js ensureRelicFields() defaults them
+  // on any player object, but resetRun owns the canonical fresh-run shape)
+  // + consumables (WS-5: bomb/bandage/smoke counts, keys B/N/V). The
+  // classAtkBonus / classCritBonus / classDodgeBonus fields bridge WS-2's
+  // class helpers into WS-4's relic helpers (getPlayerAtk /
+  // getCritChance / getDodgeChance read them). Delver starts with +1
+  // potion over the class baseline (WS-1 startingPotions()).
+  player = { x:1, y:1, hp:cls.hp, maxhp:cls.hp, weaponIdx:classStartingWeapon(classId),
+             potions:Math.max(cls.potions, startingPotions()), flash:0, classId:cls.id,
+             classAtkBonus:classBonusAtk(classId), classCritBonus:classCritChance(classId),
+             classDodgeBonus:classDodgeChance(classId),
+             relics:[], bonusMaxHp:0, bonusAtk:0, potionBonus:0, goldMult:1,
+             critChance:0, dodgeChance:0, lifesteal:0, thorns:0,
+             consumables:{bomb:1, bandage:1, smoke:0} };
   gameState = "playing";
+  if(typeof resetRunStats === "function") resetRunStats();
+  // WS-6 ordering: runStats.classId / difficultyId must be set AFTER
+  // resetRunStats() (it zeroes them to knight / wanderer).
+  // The difficultyId assignment is an integration fix: WS-1's patch set
+  // only the runDifficulty global, so endRun() could never see a
+  // Nightmare win (nightmareWins stayed 0). runStats.seed is NOT set
+  // here on purpose: the run's effective seed can be re-set after
+  // resetRun (harnesses do), so a resetRun-time capture goes stale
+  // and breaks serialize determinism (WS-6 C6); runSummary() resolves
+  // the true seed live from getRunSeed() instead.
+  if(typeof runStats !== "undefined" && runStats){
+    runStats.classId = classId;
+    runStats.difficultyId = difficultyId;
+  }
   genFloor();
   messages = [];
-  logMsg("You descend into the Mossy Crypt. Find the stairs down.");
+  logMsg("You descend into the Mossy Crypt as a " + cls.name + ". Find the stairs down.");
   updateHUD();
 }
 
