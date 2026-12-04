@@ -176,7 +176,7 @@ function applyRelic(p, id, opts){
   }
   if(typeof logMsg === "function"){
     if(hideIdentity) logMsg("You gain a strange, unidentified relic. Its true nature is hidden until you descend.");
-    else logMsg((relic.cursed ? "😈 Cursed relic! " : "") + "You gain the " + relic.name + " — " + relic.desc);
+    else logMsg((relic.cursed ? "Cursed relic! " : "") + "You gain the " + relic.name + " — " + relic.desc);
   }
   return {ok:true, removed:removed};
 }
@@ -220,8 +220,8 @@ function identifyRelics(){
     ids.forEach(function(id){
       var relic = getRelic(id);
       if(typeof logMsg === "function"){
-        if(relic) logMsg("🔍 The strange relic reveals itself: " + relic.name + " — " + relic.desc);
-        else logMsg("🔍 A strange relic crumbles to dust before it can be identified.");
+        if(relic) logMsg("The strange relic reveals itself: " + relic.name + " — " + relic.desc);
+        else logMsg("A strange relic crumbles to dust before it can be identified.");
       }
     });
     return ids.length;

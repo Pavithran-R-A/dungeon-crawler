@@ -19,7 +19,7 @@
  *   rather than changing generation.
  *
  * Globals defined: lastReliefFloor, fountains, FOUNTAIN_HEAL,
- *   FOUNTAIN_GLYPH, reliefDue, noteReliefFloor, fountainAt,
+ *   FOUNTAIN_SPRITE, reliefDue, noteReliefFloor, fountainAt,
  *   placeFountain, drinkFromFountain, objectiveText, pacingAudit
  * Globals used: RNG, rnd, choice, dist (core/rng.js), COLS, ROWS,
  *   LAST_FLOOR (core/config.js), floorNum, player, enemies, items,
@@ -67,7 +67,9 @@ function noteReliefFloor(f){
 // and every resetRun (patch spec §2).
 var fountains = [];          // {x, y, used} — used = run dry
 var FOUNTAIN_HEAL = 10;      // HP restored by one drink (design §5)
-var FOUNTAIN_GLYPH = "⛲";    // renderer patch (spec §6) draws live ones
+var FOUNTAIN_SPRITE = "prop-fountain";  // Phase 5 WS-4: sprite id for the
+  // renderer (src/presentation/sprites-items.js). Replaces the old
+  // fountain-emoji display constant, which no logic ever read.
 
 function fountainAt(x, y){
   for(var i = 0; i < fountains.length; i++)

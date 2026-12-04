@@ -179,7 +179,7 @@ function checkUnlocks(stats){
         _setUnlockFlag(b.id);
         newly.push(b.id);
         if(typeof logMsg === "function"){
-          try{ logMsg("🔓 Starting boon unlocked: " + b.name + " — " + b.desc); }catch(e){}
+          try{ logMsg("Starting boon unlocked: " + b.name + " — " + b.desc); }catch(e){}
         }
       }
     }
