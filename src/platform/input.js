@@ -75,6 +75,10 @@ function dispatchAction(type, payload){
     if(gameState === "playing") return false;
     if(payload.repeat) return false; // held Enter / Space / A: edge-triggered only
     startGame();
+    // Phase 6 WS-2: uiClick on menu button activation. The single
+    // dispatchAction funnel covers the start/again buttons, Enter /
+    // Space and gamepad A/Start — one site, not per-button.
+    if(typeof sfx !== "undefined" && typeof sfx.uiClick === "function") sfx.uiClick();
     return true;
   }
   if(type === "difficulty"){
@@ -98,13 +102,20 @@ function dispatchAction(type, payload){
     // Repeats are dropped like drink/start (edge-triggered).
     if(gameState !== "start") return false;
     if(payload.repeat) return false;
-    return selectClass(type.slice("select-".length));
+    var classPicked = selectClass(type.slice("select-".length));
+    // Phase 6 WS-2: uiClick on class select (same dispatchAction
+    // funnel as "start" — a successful selection clicks once).
+    if(classPicked && typeof sfx !== "undefined" && typeof sfx.uiClick === "function") sfx.uiClick();
+    return classPicked;
   }
   // Phase 4 WS-2: daily run (start screen / end screens only; Y key or Daily button).
   if(type === "daily"){
     if(gameState === "playing") return false;
     if(payload.repeat) return false; // held Y starts exactly once
-    return (typeof startDailyRun === "function") ? startDailyRun() : false;
+    var dailyStarted = (typeof startDailyRun === "function") ? startDailyRun() : false;
+    // Phase 6 WS-2: uiClick on daily-run start (same funnel).
+    if(dailyStarted && typeof sfx !== "undefined" && typeof sfx.uiClick === "function") sfx.uiClick();
+    return dailyStarted;
   }
   if(gameState !== "playing") return false; // menus: only "start" gets through
   if(type === "move"){
@@ -148,6 +159,13 @@ window.addEventListener("focus", function(){ setWindowFocused(true); });
 
 document.addEventListener("keydown", function(ev){
   var key = ev.key || "";
+  // Phase 6 WS-3: menu music cannot start before the first user
+  // gesture (autoplay policy), so the first keydown on the start
+  // screen starts it; startMenuMusic() itself no-ops while the motif
+  // is already playing, so this is once per start-screen visit.
+  // startGame() stops it again. Mouse-only visitors hear no menu
+  // music until they press a key — see PHASE6-PATCHES-ws3.md.
+  if(gameState === "start") maybeStartMenuMusic();
   // D cycles difficulty on the start screen (in-game D still moves right).
   if((key === "d" || key === "D") && gameState !== "playing"){
     if(!ev.repeat) dispatchAction("difficulty");
@@ -267,6 +285,14 @@ window.addEventListener("gamepadconnected", function(ev){
   try{ logMsg("Gamepad connected — D-pad / stick moves, A starts, X drinks a potion."); }catch(e){}
 });
 
+/* Phase 6 WS-3: start the menu motif after the first gesture on the
+   start screen (autoplay policy forbids starting it on page load).
+   Guarded: audio is cosmetic and must never break input handling. */
+function maybeStartMenuMusic(){
+  if(gameState !== "start") return;
+  try{ if(typeof startMenuMusic === "function") startMenuMusic(); }catch(e){}
+}
+
 function startGame(){
   audio();
   document.getElementById("startScreen").classList.add("hidden");
@@ -276,6 +302,17 @@ function startGame(){
   // later restart is random again. No typed seed -> undefined -> random.
   var seed = (typeof consumePendingSeed === "function") ? consumePendingSeed() : undefined;
   resetRun(selectedClassId, seed); // Phase 3 WS-2: the run uses the picked class (default Knight)
+  // Phase 6 WS-3: the run's soundscape starts with the run — menu
+  // music stops, ambience starts on the floor-1 biome. Guarded: audio
+  // is cosmetic and must never break starting a run.
+  try{ if(typeof stopMusic === "function") stopMusic(); }catch(e){}
+  try{
+    if(typeof startAmbience === "function"){
+      var _biomeId = "mossy-crypt";
+      if(typeof getBiomeForFloor === "function" && typeof floorNum === "number") _biomeId = getBiomeForFloor(floorNum).id;
+      startAmbience(_biomeId);
+    }
+  }catch(e){}
   focusEl(document.getElementById("game"));
 }
 document.getElementById("startBtn").addEventListener("click", function(){ dispatchAction("start"); });

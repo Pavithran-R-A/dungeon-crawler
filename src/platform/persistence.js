@@ -2,7 +2,8 @@
  * src/platform/persistence.js — WS-6 (Phase 3)
  * Defines: META_KEY, SUSPEND_KEY, defaultMeta, newTotals, loadMeta,
  *   saveMeta, recordRun, unlockAchievement, syncAchievements, resetMeta,
- *   storageGet, storageSet, storageRemove
+ *   storageGet, storageSet, storageRemove, getAudioSettings,
+ *   setAudioSettings
  * Uses: (none — JSON / localStorage only)
  *
  * localStorage-backed meta (key mossy-crypt-meta-v1): settings, unlocks,
@@ -14,7 +15,8 @@
  *
  * Meta shape (version 1):
  *   { version:1,
- *     settings:{ sound:true, difficultyId:"wanderer", classId:"knight" },
+ *     settings:{ sound:true, difficultyId:"wanderer", classId:"knight",
+ *       audio:{ master:0.8, music:0.7, ambience:0.6, sfx:0.9, muted:false } },
  *     unlocks:{},                 // future unlock flags, key -> true
  *     achievements:[ids],         // unlocked achievement ids
  *     totals:{ totalKills, totalBossesSlain, totalEliteKills, totalWins,
@@ -23,6 +25,15 @@
  *       totalTrapsSurvived, totalRuns, bestFloor, nightmareWinsTotal,
  *       classWinsTotal:{knight,rogue,acolyte,ranger} },
  *     runs:[ ...run summaries, most recent last, capped at 50 ] }
+ *
+ * Phase 6 WS-4: settings.audio holds the five persistent audio fields
+ * (see getAudioSettings / setAudioSettings below). Legacy meta written
+ * before Phase 6 has no audio object: on load, a legacy
+ * settings.sound:false migrates to audio.muted=true (one-way; the
+ * `sound` field itself is left untouched in the stored object). The
+ * migration fires ONLY when no audio object is present — once audio
+ * exists it is the source of truth, so a stored audio.muted:false is
+ * never re-muted by a stale sound:false on a later load.
  */
 "use strict";
 
@@ -41,10 +52,16 @@ function newTotals(){
   };
 }
 
+/* Phase 6 WS-4: the frozen default audio levels (design §2). Kept in
+ * one place so defaultMeta() and _sanitizeMeta() can never drift apart. */
+function defaultAudio(){
+  return { master:0.8, music:0.7, ambience:0.6, sfx:0.9, muted:false };
+}
+
 function defaultMeta(){
   return {
     version:1,
-    settings:{ sound:true, difficultyId:"wanderer", classId:"knight" },
+    settings:{ sound:true, difficultyId:"wanderer", classId:"knight", audio:defaultAudio() },
     unlocks:{},
     achievements:[],
     totals:newTotals(),
@@ -107,6 +124,23 @@ function _sanitizeMeta(raw){
     if(typeof raw.settings.sound === "boolean") meta.settings.sound = raw.settings.sound;
     if(typeof raw.settings.difficultyId === "string") meta.settings.difficultyId = raw.settings.difficultyId;
     if(typeof raw.settings.classId === "string") meta.settings.classId = raw.settings.classId;
+    // Phase 6 WS-4: audio levels — numbers only, clamped to 0..1;
+    // mistyped / missing / NaN fields fall back to the defaults.
+    // `muted` is boolean-only. Legacy meta has no audio object: then
+    // (and only then) sound:false migrates to muted:true, one-way.
+    var rawAudio = raw.settings.audio;
+    if(rawAudio && typeof rawAudio === "object" && !Array.isArray(rawAudio)){
+      var au = meta.settings.audio;
+      var levels = ["master","music","ambience","sfx"];
+      for(var ai=0; ai<levels.length; ai++){
+        var av = rawAudio[levels[ai]];
+        if(typeof av === "number" && !isNaN(av))
+          au[levels[ai]] = Math.max(0, Math.min(1, av));
+      }
+      if(typeof rawAudio.muted === "boolean") au.muted = rawAudio.muted;
+    } else if(raw.settings.sound === false){
+      meta.settings.audio.muted = true;
+    }
   }
   if(raw.unlocks && typeof raw.unlocks === "object") meta.unlocks = raw.unlocks;
   if(Array.isArray(raw.achievements))
@@ -238,4 +272,33 @@ function syncAchievements(ids){
 function resetMeta(){
   try{ storageRemove(META_KEY); }catch(e){}
   try{ storageRemove(SUSPEND_KEY); }catch(e){}
+}
+
+/* ---- Phase 6 WS-4: audio settings ----
+ * getAudioSettings() returns a CLONE of the stored audio settings, so
+ * mutating the returned object can never corrupt stored meta.
+ * setAudioSettings(patch) merges a partial patch over the stored
+ * settings (unknown keys ignored; levels clamped to 0..1, numbers only;
+ * muted boolean-only), saves via saveMeta, and returns the stored
+ * settings — or false when the patch is unusable or persistence fails.
+ * Both never throw. */
+function getAudioSettings(){
+  var meta = loadMeta();
+  var a = (meta.settings && meta.settings.audio) ? meta.settings.audio : defaultAudio();
+  return { master:a.master, music:a.music, ambience:a.ambience, sfx:a.sfx, muted:a.muted };
+}
+
+function setAudioSettings(patch){
+  if(!patch || typeof patch !== "object" || Array.isArray(patch)) return false;
+  var meta = loadMeta();
+  if(!meta.settings || !meta.settings.audio) meta.settings.audio = defaultAudio();
+  var a = meta.settings.audio;
+  var levels = ["master","music","ambience","sfx"];
+  for(var i=0;i<levels.length;i++){
+    var v = patch[levels[i]];
+    if(typeof v === "number" && !isNaN(v)) a[levels[i]] = Math.max(0, Math.min(1, v));
+  }
+  if(typeof patch.muted === "boolean") a.muted = patch.muted;
+  if(!saveMeta(meta)) return false;
+  return getAudioSettings();
 }
