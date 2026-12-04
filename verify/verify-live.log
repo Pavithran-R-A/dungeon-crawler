@@ -1,13 +1,51 @@
-page target: file:///home/hatch/workspace/demo-windows-20261127/dungeon-crawler/app/index.html
-start screen state: {"title":"Dungeon Crawler Demo","h1":"⚔️ The Mossy Crypt","startVisible":true,"canvas":true,"state":"start"}
-PASS | app launches, start screen visible | ⚔️ The Mossy Crypt
+Mossy Crypt live verification log — Phase 5 (post WS-6 follow-up)
+Driver: verify/drive-verify.cjs with the F1 BFS backtrack fix (first = p[2])
+App: /home/hatch/workspace/dungeon-crawler-worktrees/mc-phase5 | Electron: Linux 45.5.0 (cached zip) | Xvfb 1280x800
+Date (UTC): 2026-12-04 19:28:49
+
+=== RUN 1 ===
+page target: file:///home/hatch/workspace/dungeon-crawler-worktrees/mc-phase5/app/index.html
+start screen state: {"title":"The Mossy Crypt","h1":" The Mossy Crypt","startVisible":true,"canvas":true,"state":"start"}
+PASS | app launches, start screen visible |  The Mossy Crypt
 saved screenshot-start.png
-after Enter: {"state":"playing","startHidden":true,"p":{"x":3,"y":12,"hp":32,"maxhp":32,"weaponIdx":0,"potions":1,"flash":0},"hp":"32/32"}
-PASS | Enter starts the run | hp=32/32
-PASS | hero moves with arrow keys | right {"x":3,"y":12} -> {"x":4,"y":12}
-final: {"state":"playing","kills":1,"gold":4,"hp":21,"hudKills":"1","log":"You slew the Slime! (+4 gold)Slime hits you for 3.You hit the Slime for 4. (2/11 HP left)Slime hits you for 3."} | steps: 9 | bumps: 3
-PASS | bump-attack kill works | kills 0 -> 1, gold 0 -> 4, hud=1
-PASS | hero survives the fight | hp=21
+after Enter: {"state":"playing","startHidden":true,"p":{"x":9,"y":12,"hp":40,"maxhp":40,"weaponIdx":0,"potions":2,"flash":0,"classId":"knight","classAtkBonus":2,"classCritBonus":0,"classDodgeBonus":0,"relics":[],"bonusMaxHp":0,"bonusAtk":0,"potionBonus":0,"goldMult":1,"critChance":0,"dodgeChance":0,"lifesteal":0,"thorns":0,"consumables":{"bomb":1,"bandage":1,"smoke":0},"unidentifiedRelics":[]},"hp":"40/40"}
+PASS | Enter starts the run | hp=40/40
+PASS | hero moves with arrow keys | right {"x":9,"y":12} -> {"x":10,"y":12}
+final: {"state":"playing","kills":1,"gold":7,"hp":40,"hudKills":"1","log":"You slew the Crypt Rat! (+7 gold)Picked up a potion. (Q to drink)You descend into the Mossy Crypt as a Knight. Find the stairs down."} | steps: 11 | bumps: 1
+PASS | bump-attack kill works | kills 0 -> 1, gold 0 -> 7, hud=1
+PASS | hero survives the fight | hp=40
 saved screenshot-after-kill.png
-combat log tail: You slew the Slime! (+4 gold)Slime hits you for 3.You hit the Slime for 4. (2/11 HP left)Slime hits you for 3.
+combat log tail: You slew the Crypt Rat! (+7 gold)Picked up a potion. (Q to drink)You descend into the Mossy Crypt as a Knight. Find the stairs down.
 ALL CHECKS PASSED
+driver exit: 0
+=== RUN 2 ===
+page target: file:///home/hatch/workspace/dungeon-crawler-worktrees/mc-phase5/app/index.html
+start screen state: {"title":"The Mossy Crypt","h1":" The Mossy Crypt","startVisible":true,"canvas":true,"state":"start"}
+PASS | app launches, start screen visible |  The Mossy Crypt
+saved screenshot-start.png
+after Enter: {"state":"playing","startHidden":true,"p":{"x":18,"y":7,"hp":40,"maxhp":40,"weaponIdx":0,"potions":2,"flash":0,"classId":"knight","classAtkBonus":2,"classCritBonus":0,"classDodgeBonus":0,"relics":[],"bonusMaxHp":0,"bonusAtk":0,"potionBonus":0,"goldMult":1,"critChance":0,"dodgeChance":0,"lifesteal":0,"thorns":0,"consumables":{"bomb":1,"bandage":1,"smoke":0},"unidentifiedRelics":[]},"hp":"40/40"}
+PASS | Enter starts the run | hp=40/40
+PASS | hero moves with arrow keys | right {"x":18,"y":7} -> {"x":19,"y":7}
+final: {"state":"playing","kills":1,"gold":13,"hp":32,"hudKills":"1","log":"The Slime dropped a potion!You slew the Slime! (+5 gold)Slime hits you for 3.You hit the Slime for 6. (5/11 HP left)"} | steps: 9 | bumps: 2
+PASS | bump-attack kill works | kills 0 -> 1, gold 0 -> 13, hud=1
+PASS | hero survives the fight | hp=32
+saved screenshot-after-kill.png
+combat log tail: The Slime dropped a potion!You slew the Slime! (+5 gold)Slime hits you for 3.You hit the Slime for 6. (5/11 HP left)
+ALL CHECKS PASSED
+driver exit: 0
+=== RUN 3 ===
+page target: file:///home/hatch/workspace/dungeon-crawler-worktrees/mc-phase5/app/index.html
+start screen state: {"title":"The Mossy Crypt","h1":" The Mossy Crypt","startVisible":true,"canvas":true,"state":"start"}
+PASS | app launches, start screen visible |  The Mossy Crypt
+saved screenshot-start.png
+after Enter: {"state":"playing","startHidden":true,"p":{"x":9,"y":12,"hp":40,"maxhp":40,"weaponIdx":0,"potions":2,"flash":0,"classId":"knight","classAtkBonus":2,"classCritBonus":0,"classDodgeBonus":0,"relics":[],"bonusMaxHp":0,"bonusAtk":0,"potionBonus":0,"goldMult":1,"critChance":0,"dodgeChance":0,"lifesteal":0,"thorns":0,"consumables":{"bomb":1,"bandage":1,"smoke":0},"unidentifiedRelics":[]},"hp":"40/40"}
+PASS | Enter starts the run | hp=40/40
+PASS | hero moves with arrow keys | right {"x":9,"y":12} -> {"x":10,"y":12}
+final: {"state":"playing","kills":1,"gold":9,"hp":32,"hudKills":"1","log":"The Slime dropped a potion!You slew the Slime! (+9 gold)Slime hits you for 3.You hit the Slime for 8. (3/11 HP left)"} | steps: 8 | bumps: 2
+PASS | bump-attack kill works | kills 0 -> 1, gold 0 -> 9, hud=1
+PASS | hero survives the fight | hp=32
+saved screenshot-after-kill.png
+combat log tail: The Slime dropped a potion!You slew the Slime! (+9 gold)Slime hits you for 3.You hit the Slime for 8. (3/11 HP left)
+ALL CHECKS PASSED
+driver exit: 0
+=== END ===

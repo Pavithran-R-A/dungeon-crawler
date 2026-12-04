@@ -75,7 +75,7 @@ function bfsStep(grid, sx, sy, enemies, stairs) {
       prev.set(k, [x, y, name]);
       if (targets.has(k)) {
         let cur = [nx, ny, name], first = name;
-        while (prev.get(cur[0] + ',' + cur[1])) { const p = prev.get(cur[0] + ',' + cur[1]); if (!p) break; first = cur[2]; cur = p; }
+        while (prev.get(cur[0] + ',' + cur[1])) { const p = prev.get(cur[0] + ',' + cur[1]); if (!p) break; first = p[2]; cur = p; }
         return first;
       }
       q.push([nx, ny]);
