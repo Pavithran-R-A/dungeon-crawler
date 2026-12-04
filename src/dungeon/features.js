@@ -71,6 +71,9 @@ function triggerTrap(t){
   player.flash = 1;
   addFloat(player.x, player.y, "-" + dmg, "#ff6b4a");
   if(typeof sfx !== "undefined" && sfx.hurt) sfx.hurt();
+  // Phase 6 WS-2: trap on trap trigger. triggerTrap runs once per
+  // armed trap (armed guards re-trigger), so this fires exactly once.
+  if(typeof sfx !== "undefined" && typeof sfx.trap === "function") sfx.trap();
   if(t.kind === "spike") logMsg("Spikes shoot up from the floor! You take " + dmg + " damage.");
   else if(t.kind === "poison") logMsg("A poison dart hisses out of the wall! You take " + dmg + " damage.");
   else logMsg("A dart trap fires! You take " + dmg + " damage.");
@@ -141,6 +144,10 @@ function checkSecretRoomEntry(){
   if(player.x >= secretRoom.x && player.x < secretRoom.x + secretRoom.w &&
      player.y >= secretRoom.y && player.y < secretRoom.y + secretRoom.h){
     secretRoom.found = true;
+    // Phase 6 WS-2: secret on secret-room reveal. This is the single
+    // reveal point (the found flag gates re-entry), so it fires
+    // exactly once per room.
+    if(typeof sfx !== "undefined" && typeof sfx.secret === "function") sfx.secret();
     logMsg("You found a hidden cache! Extra loot stashed in this room.");
     return true;
   }
@@ -186,6 +193,8 @@ function placeElites(floorNumArg){
 function onEliteKilled(e){
   var bonus = rnd(10, 20) + floorNum * 5;
   gold += bonus;
+  // Phase 6 WS-2: coin on gold gain (elite bonus purse).
+  if(typeof sfx !== "undefined" && typeof sfx.coin === "function") sfx.coin();
   var relic = null;
   if(typeof grantRelic === "function") relic = grantRelic("elite");
   if(relic){
