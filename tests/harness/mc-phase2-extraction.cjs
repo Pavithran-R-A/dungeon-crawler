@@ -49,7 +49,7 @@ const script = gameScript();
 
 // ============ S1: load order is complete and every module exists ============
 const order = loadOrder();
-check('S1a load-order.json lists 24 modules', order.length === 24, 'got ' + order.length);
+check('S1a load-order.json lists 29 modules', order.length === 29, 'got ' + order.length); // Phase 4: +5 modules (daily, unlocks, mysteries, pacing, recap)
 check('S1b load-order.json has no duplicates', new Set(order).size === order.length);
 check('S1c every module path starts with src/', order.every((m) => m.startsWith('src/')));
 const missing = order.filter((m) => !fs.existsSync(path.join(ROOT, m)));

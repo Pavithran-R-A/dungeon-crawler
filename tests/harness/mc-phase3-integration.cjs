@@ -173,7 +173,7 @@ const KEY_FOR = { left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: '
 // ============ A. Load order + HTML ============
 {
   const order = loadOrder();
-  check('A1 load-order.json lists 24 modules', order.length === 24, 'got ' + order.length);
+  check('A1 load-order.json lists 29 modules', order.length === 29, 'got ' + order.length); // Phase 4: +5 modules (daily, unlocks, mysteries, pacing, recap)
   const pos = (m) => order.indexOf(m);
   check('A2 difficulty/biomes/classes/equipment/relics load before state.js',
     pos('src/core/difficulty.js') < pos('src/core/state.js')
