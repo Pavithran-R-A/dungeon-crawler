@@ -15,6 +15,18 @@
 //    policy for 300 steps, and their canonical state snapshots must be
 //    identical at every checkpoint.
 //
+// PHASE 3 STATUS (docs/release/PHASE3-INTEGRATION.md): the S3 union
+// check and the E old-vs-new equivalence are SUPERSEDED — Phase 3
+// intentionally changes behavior (25 floors, 24 weapons, classes,
+// difficulty scaling, new enemies/bosses/features), so the modules no
+// longer contain exactly the c01e2a1 script lines and the new game no
+// longer snapshots identically to the old one. Those two sections SKIP
+// when load-order.json lists more than the 13 Phase 2 modules. What
+// still runs and must stay green: S1 (load order complete, 24 modules),
+// S2 (index.html tags match load order, no inline script), S4
+// (packaging stages src/), S5 (every module parses). Phase 3 behavior
+// is proven by tests/harness/mc-phase3-integration.cjs instead.
+//
 // Usage: node tests/harness/mc-phase2-extraction.cjs
 // Exits 0 only if every check passes.
 const fs = require('fs');
@@ -37,7 +49,7 @@ const script = gameScript();
 
 // ============ S1: load order is complete and every module exists ============
 const order = loadOrder();
-check('S1a load-order.json lists 13 modules', order.length === 13, 'got ' + order.length);
+check('S1a load-order.json lists 24 modules', order.length === 24, 'got ' + order.length);
 check('S1b load-order.json has no duplicates', new Set(order).size === order.length);
 check('S1c every module path starts with src/', order.every((m) => m.startsWith('src/')));
 const missing = order.filter((m) => !fs.existsSync(path.join(ROOT, m)));
@@ -46,7 +58,7 @@ check('S1d every listed module file exists', missing.length === 0, missing.join(
 // ============ S2: index.html loads exactly those modules, no inline script ============
 const tags = [...html.matchAll(/<script\s+src="([^"]+)"><\/script>/g)].map((m) => m[1]);
 const expectedTags = order.map((m) => '../' + m);
-check('S2a index.html has exactly 13 <script src> tags in load order',
+check('S2a index.html has exactly 24 <script src> tags in load order',
   JSON.stringify(tags) === JSON.stringify(expectedTags),
   'tags=' + JSON.stringify(tags));
 check('S2b no inline <script> (without src) remains in index.html',
@@ -73,7 +85,7 @@ const DEVIATION_OLD = [
   '    // call once playing, but returning here keeps the intent explicit).',
   '    if(ev.target && (ev.target.id === "startBtn" || ev.target.id === "againBtn")) return;',
 ];
-if (oldHtml) {
+if (oldHtml && order.length === 13) {
   const oldScript = oldHtml.match(/<script>([\s\S]*)<\/script>/)[1];
   const strip = (lines) => lines.map((l) => l.replace(/\s+$/, '')).filter((l) => l.trim() !== '' && l.trim() !== '"use strict";');
   let origLines = strip(oldScript.split('\n'));
@@ -113,6 +125,11 @@ if (oldHtml) {
   check('S3d fix present in input.js, old early return gone',
     inputJs.includes('// G14 (Phase 2 fix):')
     && !inputJs.includes('if(ev.target && (ev.target.id === "startBtn"'));
+} else if (order.length !== 13) {
+  // Phase 3 supersede: the modules intentionally contain new/changed
+  // lines (25 floors, classes, relics, features) — the union with the
+  // c01e2a1 inline script cannot and should not hold any more.
+  console.log('SKIP | S3 union check superseded by Phase 3 (see docs/release/PHASE3-INTEGRATION.md)');
 }
 
 // ============ S4: packaging stages src/ ============
@@ -228,7 +245,7 @@ function drive(G, steps) {
   return snaps;
 }
 
-if (oldHtml) {
+if (oldHtml && order.length === 13) {
   const oldScript = oldHtml.match(/<script>([\s\S]*)<\/script>/)[1];
   for (const seed of [1234567, 987654321]) {
     const A = boot(oldScript);
@@ -246,6 +263,12 @@ if (oldHtml) {
         snapsA[k] === snapsB[k] ? '' : 'OLD=' + snapsA[k].slice(0, 200) + ' NEW=' + snapsB[k].slice(0, 200));
     }
   }
+} else if (order.length !== 13) {
+  // Phase 3 supersede: the new game intentionally behaves differently
+  // from c01e2a1 (25 floors, classes, difficulty, new enemies) — the
+  // old-vs-new snapshot identity cannot hold. Determinism of the new
+  // game is proven by tests/harness/mc-phase3-integration.cjs instead.
+  console.log('SKIP | E old-vs-new equivalence superseded by Phase 3 (see docs/release/PHASE3-INTEGRATION.md)');
 }
 
 console.log(failures.length ? '\nPHASE 2 EXTRACTION FAILING: ' + failures.length + ' — ' + failures.join(', ') : '\nALL PHASE 2 EXTRACTION CHECKS PASS');

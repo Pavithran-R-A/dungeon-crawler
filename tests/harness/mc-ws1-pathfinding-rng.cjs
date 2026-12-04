@@ -355,7 +355,10 @@ function scriptedRun(seed, drawBetween) {
     return dmg.join(',');
   }
   const a = damageRun(), b = damageRun();
-  const inRange = a.split(',').every((d) => +d >= 14 && +d <= 16);
+  // Phase 3: weaponIdx 4 is Knight's Blade (atk 8) and the Knight adds
+  // +2 class attack, so base damage is 10 + rnd(0,2) -> 10..12 (was
+  // Kingsbane 14..16 on the 5-weapon table).
+  const inRange = a.split(',').every((d) => +d >= 10 && +d <= 12);
   check('R-G02-COMBAT same seed reproduces the same combat damage sequence',
     a === b && inRange, 'seq=' + a);
 }

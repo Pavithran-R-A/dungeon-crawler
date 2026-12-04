@@ -181,7 +181,7 @@ function dist(G, e) { return Math.abs(e.x - G.player.x) + Math.abs(e.y - G.playe
   G.startGame();
   // Clear the board so no enemy counterattacks muddy the float/log.
   G.enemies = [];
-  G.player.hp = 30; G.player.potions = 1; G.floats = []; G.messages = [];
+  G.player.hp = 38; G.player.potions = 1; G.floats = []; G.messages = [];
   G.drinkPotion();
   const floatTexts = G.floats.map((f) => f.text);
   check('P-G03a heal float shows actual restored HP (+2, not +16)',
@@ -189,7 +189,7 @@ function dist(G, e) { return Math.abs(e.x - G.player.x) + Math.abs(e.y - G.playe
   check('P-G03b log message reports actual restored HP (recover 2 HP)',
     G.messages.some((m) => /recover 2 HP/.test(m)) && !G.messages.some((m) => /recover 16 HP/.test(m)),
     'messages: ' + G.messages.join(' | '));
-  check('P-G03c HP actually 32 after healing 30 -> 32', G.player.hp === 32, 'hp=' + G.player.hp);
+  check('P-G03c HP actually 40 after healing 38 -> 40', G.player.hp === 40, 'hp=' + G.player.hp);
 }
 
 // ============ P-G04: generation validation + bounded regenerate ============

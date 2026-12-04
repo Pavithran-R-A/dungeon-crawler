@@ -155,7 +155,7 @@ check('pad present again, still start screen', G.gameState === 'start');
 
 // ============ 3. A button (0) starts — same as Enter ============
 setButtons({ 0: true }); padPoll(100);
-check('A button starts the run', G.gameState === 'playing' && G.player.hp === 32 && G.turnCount === 0, JSON.stringify(state()));
+check('A button starts the run', G.gameState === 'playing' && G.player.hp === 40 && G.turnCount === 0, JSON.stringify(state()));
 releaseAll();
 // A while playing must NOT restart (turns/hp/pos unchanged)
 {
@@ -281,7 +281,7 @@ check('setup: death screen reached', G.gameState === 'dead', JSON.stringify(stat
   setButtons({ 9: true }); padPoll(40000);
   const a = state();
   check('Start button (9) restarts from death: fresh run, turns 0',
-    a.state === 'playing' && a.hp === 32 && a.turns === 0 && a.floor === 1 && a.kills === 0,
+    a.state === 'playing' && a.hp === 40 && a.turns === 0 && a.floor === 1 && a.kills === 0,
     JSON.stringify(a) + ' (turns before: ' + turnsBefore + ')');
   releaseAll();
 }
@@ -290,7 +290,7 @@ G.loseGame();
   keydown('Enter');
   const a = state();
   check('Enter restarts from death (keyboard parity with Start)',
-    a.state === 'playing' && a.hp === 32 && a.turns === 0, JSON.stringify(a));
+    a.state === 'playing' && a.hp === 40 && a.turns === 0, JSON.stringify(a));
 }
 
 // ============ 9. D-pad bump-attack == keyboard bump-attack ============
@@ -338,11 +338,13 @@ check('gamepad hint line present on the start screen',
   html.includes('Gamepad') && html.includes('D-pad / left stick to move'));
 
 // ============ 11. No balance/difficulty change (spot constants) ============
-check('balance constants unchanged (weapons 4/6/8/11/14, heal 16, floors 5)',
-  G.WEAPONS.map((w) => w.atk).join(',') === '4,6,8,11,14' && G.LAST_FLOOR === 5);
+// Phase 3: 24 weapons (atk 4..36), 25 floors — the Phase 2 constants
+// (5 weapons, 5 floors) are intentionally superseded.
+check('balance constants (24 weapons atk 4..36, base heal 16, floors 25)',
+  G.WEAPONS.length === 24 && G.WEAPONS[0].atk === 4 && G.WEAPONS[23].atk === 36 && G.LAST_FLOOR === 25);
 {
-  const healLine = script.match(/var heal = (\d+);/);
-  check('potion heal still 16', healLine && healLine[1] === '16');
+  const healLine = script.match(/var heal = 16 \+ \(player\.potionBonus \|\| 0\);/);
+  check('potion base heal still 16 (plus relic potionBonus)', !!healLine);
 }
 
 console.log(failures.length ? '\nHARNESS FAILURES: ' + failures.join(', ') : '\nALL HARNESS CHECKS PASSED');

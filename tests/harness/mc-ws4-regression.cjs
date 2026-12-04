@@ -170,7 +170,7 @@ function setupKingFight(G) {
   try { G.draw(16); } catch (e) { threw = e; }
   check('W4-G08c Continue without graphics: overlay dismissed, game still plays (move +1 turn, HUD/log live, draw clean)',
     dismissedOk && moved && G.gameState === 'playing'
-      && elements.hpnum.textContent === '32/32' && G.messages.length > 0 && threw === null,
+      && elements.hpnum.textContent === '40/40' && G.messages.length > 0 && threw === null,
     'dismissed=' + dismissedOk + ' moved=' + moved + ' hpnum=' + elements.hpnum.textContent);
 }
 {

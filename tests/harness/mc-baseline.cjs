@@ -1,11 +1,15 @@
 'use strict';
-// THE MOSSY CRYPT — Phase 0 baseline harness.
+// THE MOSSY CRYPT — Phase 0 baseline harness (re-baselined for Phase 3).
 // Boots the REAL game script (src/ modules since Phase 2) in Node vm with a stubbed
 // DOM/canvas/audio layer (Worker B / Worker E pattern) and verifies the
 // reproducible baseline on the starting commit: boot, input, combat,
 // potion paths, descend, win/lose, 200-floor generation reachability,
 // and the three prior-loop regression modes (const-random single-room,
 // null 2D context, rejecting AudioContext.resume).
+// Phase 3 re-baseline (docs/release/PHASE3-INTEGRATION.md): 24 weapons
+// (atk 4..36) instead of 5, 25 floors instead of 5, classes (a fresh
+// Knight run has 40 HP / 2 potions, not 32/1), and a floor-5 boss kill
+// descends to floor 6 — only the floor-25 boss kill wins the run.
 // Usage: node tests/harness/mc-baseline.cjs
 // Exits 0 only if every baseline check passes. Known Phase 1 defects are
 // NOT asserted here — they live in mc-phase1-defects.cjs (expected red).
@@ -144,10 +148,10 @@ function bfsReachable(G) {
   const { G, docHandlers } = boot();
   const ctx = { docHandlers };
   check('A1 boot state is start screen', G.gameState === 'start', JSON.stringify(state(G)));
-  check('A2 balance constants (weapons 4/6/8/11/14, heal 16, floors 5)',
-    G.WEAPONS.map((w) => w.atk).join(',') === '4,6,8,11,14' && G.LAST_FLOOR === 5);
+  check('A2 balance constants (24 weapons atk 4..36, heal 16, floors 25)',
+    G.WEAPONS.length === 24 && G.WEAPONS[0].atk === 4 && G.WEAPONS[23].atk === 36 && G.LAST_FLOOR === 25);
   keydown(ctx, 'Enter');
-  check('A3 Enter starts a fresh run', G.gameState === 'playing' && G.player.hp === 32 && G.turnCount === 0, JSON.stringify(state(G)));
+  check('A3 Enter starts a fresh run (Knight: 40 HP, 2 potions)', G.gameState === 'playing' && G.player.hp === 40 && G.player.maxhp === 40 && G.player.potions === 2 && G.turnCount === 0, JSON.stringify(state(G)));
 
   // movement: one free adjacent tile, exactly 1 tile / +1 turn
   let moved = false;
@@ -236,16 +240,31 @@ function bfsReachable(G) {
     } else check('A9 descend (no step-off tile — skipped)', false);
   }
 
-  // win path: floor 5, Kingsbane, kill the Bone King via real playerAttack
+  // win path: floor 5, Eternal Kingsbane, kill the Bone King via real playerAttack —
+  // Phase 3: a floor-5 boss kill DESCENDS to floor 6 (only floor 25 wins).
   {
     G.floorNum = 5; G.genFloor();
     const king = G.enemies.find((e) => e.boss);
     check('A10 setup: Bone King present on floor 5', !!king, king ? 'king@(' + king.x + ',' + king.y + ')' : 'none');
     if (king) {
-      G.player.weaponIdx = 4; // Kingsbane, ATK 14
+      G.player.weaponIdx = 23; // Eternal Kingsbane, ATK 36
       let guard = 0;
       while (G.gameState === 'playing' && G.enemies.includes(king) && guard++ < 20) G.playerAttack(king);
-      check('A11 boss kill leads to won state', G.gameState === 'won' && !G.enemies.includes(king), JSON.stringify(state(G)));
+      check('A11 floor-5 boss kill descends to floor 6 (not a win)', G.gameState === 'playing' && G.floorNum === 6 && !G.enemies.includes(king), JSON.stringify(state(G)));
+    }
+  }
+
+  // win path, floor 25: kill the Crypt Sovereign via real playerAttack
+  {
+    G.floorNum = 25; G.genFloor();
+    const sov = G.enemies.find((e) => e.boss);
+    check('A11b setup: Crypt Sovereign present on floor 25', !!sov, sov ? sov.name + '@(' + sov.x + ',' + sov.y + ')' : 'none');
+    if (sov) {
+      G.player.weaponIdx = 23; // Eternal Kingsbane, ATK 36
+      G.player.hp = G.player.maxhp;
+      let guard = 0;
+      while (G.gameState === 'playing' && G.enemies.includes(sov) && guard++ < 20) G.playerAttack(sov);
+      check('A11b floor-25 boss kill leads to won state', G.gameState === 'won' && !G.enemies.includes(sov), JSON.stringify(state(G)));
     }
   }
 
@@ -256,13 +275,13 @@ function bfsReachable(G) {
   check('A12 lethal hit leads to dead state', G.gameState === 'dead' && G.player.hp === 0, JSON.stringify(state(G)));
   keydown(ctx, 'Enter');
   check('A13 Enter restarts from death: fresh run, turns 0',
-    G.gameState === 'playing' && G.player.hp === 32 && G.turnCount === 0, JSON.stringify(state(G)));
+    G.gameState === 'playing' && G.player.hp === 40 && G.turnCount === 0, JSON.stringify(state(G)));
 
   // 200-floor generation reachability (fresh genFloor calls on the live context)
   {
     let bad = 0;
     for (let i = 0; i < 200; i++) {
-      G.floorNum = 1 + (i % 5);
+      G.floorNum = 1 + (i % 25);
       G.genFloor();
       const r = bfsReachable(G);
       const stairsOk = !G.stairs || r.reached > 0 && (() => {
