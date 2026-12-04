@@ -34,6 +34,9 @@
     "src/presentation/sprites-entities.js",
     "src/presentation/sprites-items.js",
     "src/presentation/interface.js",
+    "src/presentation/focus.js",
+    "src/presentation/a11y.js",
+    "src/presentation/screens.js",
     "src/presentation/renderer.js",
     "src/platform/input.js",
     "src/core/boot.js"
