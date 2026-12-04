@@ -1,7 +1,8 @@
 /* src/presentation/interface.js
  *
  * Globals defined: focusEl, showEnd, loseGame, winGame, updateHUD, logMsg,
- *   updateDifficultyDisplay, updateClassDisplay
+ *   updateDifficultyDisplay, updateClassDisplay, buildAudioSettings,
+ *   syncAudioSettingsUI
  * Globals used: gameState, floorNum, kills, gold, player, WEAPONS, messages, sfx, updateHUD, logMsg, document
  * Source: app/index.html lines 756-801
  * Extracted verbatim from app/index.html lines 756-801 at c01e2a1 (Phase 2). No logic changes.
@@ -106,6 +107,16 @@ function loseGame(){
   if(typeof endRun === "function") endRun(false);
   if(typeof fireAchievementEvent === "function") fireAchievementEvent("death");
   sfx.death(); logMsg("You have fallen in the crypt…"); showEnd(false, "You Died", "The Bone King's crypt claims another knight.");
+  // Phase 6 WS-3: death sequence, then silence the boss/menu theme.
+  // (The one-shot notes are already scheduled, so the stop after them
+  // cannot cancel the sequence.) Guarded: audio is cosmetic only.
+  // NOTE: WS-4 also edits interface.js (settings UI functions) — this
+  // hook stays in loseGame/winGame only.
+  try{ if(typeof playDeathSequence === "function") playDeathSequence(); }catch(e){}
+  try{ if(typeof stopMusic === "function") stopMusic(); }catch(e){}
+  // WS-5 integration: the crypt goes quiet on the end screen too
+  // (design §2 — ambience persists across floors within a run only).
+  try{ if(typeof stopAmbience === "function") stopAmbience(); }catch(e){}
 }
 function winGame(){
   // WS-6: record the run in meta FIRST (totals now include this win, so
@@ -114,6 +125,13 @@ function winGame(){
   if(typeof endRun === "function") endRun(true);
   if(typeof fireAchievementEvent === "function"){ fireAchievementEvent("win"); fireAchievementEvent("classWin"); }
   sfx.win(); logMsg("The Crypt Sovereign crumbles to dust. You win!"); showEnd(true, "Victory!", "The Crypt Sovereign is defeated and the crypt's gold is yours.");
+  // Phase 6 WS-3: victory music, then silence the boss theme.
+  // Guarded: audio is cosmetic only.
+  try{ if(typeof playVictoryMusic === "function") playVictoryMusic(); }catch(e){}
+  try{ if(typeof stopMusic === "function") stopMusic(); }catch(e){}
+  // WS-5 integration: the crypt goes quiet on the end screen too
+  // (design §2 — ambience persists across floors within a run only).
+  try{ if(typeof stopAmbience === "function") stopAmbience(); }catch(e){}
 }
 
 /* ================= HUD & log ================= */
@@ -186,3 +204,158 @@ function updateDailyDisplay(){
   }
   el.textContent = text;
 }
+
+/* ================= Phase 6 WS-4: audio settings UI =================
+ * buildAudioSettings() wires the four volume sliders in #audioSettings
+ * (app/index.html); syncAudioSettingsUI() reflects the stored settings
+ * in the sliders. Both are guarded no-ops when the markup (or the
+ * persistence helpers) is absent, as with every other Phase 3–5 UI
+ * addition. Sliders apply live on `input` (engine volume setters +
+ * setAudioSettings) and persist again on `change`. The mute button
+ * keeps the setMuted() behaviour from audio.js — it is NOT rewired;
+ * a second click listener only re-syncs the sliders and persists the
+ * new mute state, so the settings UI and the mute button never drift
+ * apart. No innerHTML anywhere in this block. Never throws. */
+var _AUDIO_SLIDERS = [
+  { id:"volMaster", outId:"volMasterOut", key:"master", setter:"setMasterVolume" },
+  { id:"volMusic", outId:"volMusicOut", key:"music", setter:"setMusicVolume" },
+  { id:"volAmbience", outId:"volAmbienceOut", key:"ambience", setter:"setAmbienceVolume" },
+  { id:"volSfx", outId:"volSfxOut", key:"sfx", setter:"setSfxVolume" }
+];
+var _audioSettingsBuilt = false;
+
+function _audioStored(){
+  try{
+    if(typeof getAudioSettings === "function") return getAudioSettings();
+  }catch(e){}
+  return null;
+}
+function _audioIsMuted(){
+  try{
+    if(typeof isMuted === "function") return !!isMuted();
+    if(typeof muted !== "undefined") return !!muted;
+    var s = _audioStored();
+    if(s) return !!s.muted;
+  }catch(e){}
+  return false;
+}
+function _audioShowSlider(def, slider, pct){
+  try{
+    if(slider){
+      slider.value = String(pct);
+      if(typeof slider.setAttribute === "function") slider.setAttribute("aria-valuetext", pct + "%");
+    }
+    var out = document.getElementById(def.outId);
+    if(out) out.textContent = pct + "%";
+  }catch(e){}
+}
+function _audioApplySlider(def, slider){
+  var pct = 0;
+  try{
+    pct = parseInt(slider.value, 10);
+    if(isNaN(pct)) return;
+    pct = Math.max(0, Math.min(100, pct));
+    var v = pct / 100;
+    // Engine setter (WS-1): guarded — absent pre-integration, no-op.
+    // The setters are globals on window in the browser and on the
+    // sandbox global in the vm harness, so window[...] reaches both.
+    if(typeof window !== "undefined" && window && typeof window[def.setter] === "function"){
+      try{ window[def.setter](v); }catch(e){}
+    }
+    _audioShowSlider(def, slider, pct);
+    if(typeof setAudioSettings === "function"){
+      var patch = {};
+      patch[def.key] = v;
+      try{ setAudioSettings(patch); }catch(e){}
+    }
+    // WS-5 integration: dragging a slider is a user gesture on the
+    // start screen, so it may start the menu motif for mouse-only
+    // visitors (keydown already does — input.js). Guarded: the motif
+    // only ever starts while gameState is "start".
+    try{ if(typeof maybeStartMenuMusic === "function") maybeStartMenuMusic(); }catch(e){}
+  }catch(e){}
+}
+
+function syncAudioSettingsUI(){
+  try{
+    var stored = _audioStored();
+    if(!stored) return;
+    for(var i=0;i<_AUDIO_SLIDERS.length;i++){
+      var def = _AUDIO_SLIDERS[i];
+      var slider = document.getElementById(def.id);
+      if(!slider) continue;
+      var v = stored[def.key];
+      if(typeof v !== "number" || isNaN(v)) continue;
+      _audioShowSlider(def, slider, Math.round(Math.max(0, Math.min(1, v)) * 100));
+    }
+  }catch(e){}
+}
+
+function buildAudioSettings(){
+  try{
+    var block = document.getElementById("audioSettings");
+    if(!block) return;
+    if(_audioSettingsBuilt){ syncAudioSettingsUI(); return; }
+    for(var i=0;i<_AUDIO_SLIDERS.length;i++){
+      (function(def){
+        var slider = document.getElementById(def.id);
+        if(!slider || typeof slider.addEventListener !== "function") return;
+        slider.addEventListener("input", function(){ _audioApplySlider(def, slider); });
+        slider.addEventListener("change", function(){
+          if(typeof setAudioSettings === "function"){
+            var pct = parseInt(slider.value, 10);
+            if(!isNaN(pct)){
+              var patch = {};
+              patch[def.key] = Math.max(0, Math.min(100, pct)) / 100;
+              try{ setAudioSettings(patch); }catch(e){}
+            }
+          }
+        });
+      })(_AUDIO_SLIDERS[i]);
+    }
+    // Keep the settings UI in sync when the HUD mute button is used:
+    // input.js already owns the toggleMute click (registered at script
+    // load); this listener is added later, so it runs after the toggle,
+    // then persists the new mute state and re-syncs the sliders.
+    var mb = document.getElementById("muteBtn");
+    if(mb && typeof mb.addEventListener === "function"){
+      mb.addEventListener("click", function(){
+        if(typeof setAudioSettings === "function"){
+          try{ setAudioSettings({ muted:_audioIsMuted() }); }catch(e){}
+        }
+        syncAudioSettingsUI();
+      });
+    }
+    _audioSettingsBuilt = true;
+    syncAudioSettingsUI();
+  }catch(e){}
+}
+
+/* Phase 6 WS-4: focus behaviour — losing the window (blur) or hiding
+ * the tab (visibilitychange -> hidden) suspends audio (ambience and
+ * music pause with the AudioContext; SFX simply cannot fire while it
+ * is suspended). Regaining focus or visibility resumes it, but NEVER
+ * while muted. Every engine call is guarded (the WS-1 suspend/resume
+ * functions are absent pre-integration) and the whole block never
+ * throws. */
+(function(){
+  function _suspend(){
+    try{ if(typeof suspendAudio === "function") suspendAudio(); }catch(e){}
+  }
+  function _resumeIfUnmuted(){
+    try{ if(!_audioIsMuted() && typeof resumeAudio === "function") resumeAudio(); }catch(e){}
+  }
+  try{
+    if(typeof window !== "undefined" && window && typeof window.addEventListener === "function"){
+      window.addEventListener("blur", _suspend);
+      window.addEventListener("focus", _resumeIfUnmuted);
+    }
+    if(typeof document !== "undefined" && document && typeof document.addEventListener === "function"){
+      document.addEventListener("visibilitychange", function(){
+        var hidden = false;
+        try{ hidden = (document.visibilityState === "hidden"); }catch(e){}
+        if(hidden) _suspend(); else _resumeIfUnmuted();
+      });
+    }
+  }catch(e){}
+})();
