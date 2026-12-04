@@ -1,6 +1,6 @@
 'use strict';
 
-// The Mossy Crypt — Dungeon Crawler Demo (Electron main process).
+// The Mossy Crypt (Electron main process).
 // Loads the single self-contained game file in app/index.html.
 // No network access, no Node in the renderer, no devtools in production.
 

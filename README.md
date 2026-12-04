@@ -18,7 +18,7 @@ walk onto the stairs to descend. Touch pad on phones (not applicable here).
 
 | Path | What it is |
 |---|---|
-| `package.json` | `dungeon-crawler-demo` 1.0.0, main `main.js` |
+| `package.json` | `the-mossy-crypt` 1.0.0, main `main.js` |
 | `main.js` | Electron main: 1280×800 window, title "The Mossy Crypt", no menu, no devtools, sandboxed renderer, quits on window close |
 | `app/index.html` | The game, byte-identical to the verified source (md5 `2a93d3688eb0df37492588c4cfe48db5`) |
 | `scripts/stage-win32.js` | Rebuilds the win32 package from the official Electron zip (`npm run pack`) |
