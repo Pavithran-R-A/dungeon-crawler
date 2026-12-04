@@ -58,7 +58,9 @@ var DIRS = { up:[0,-1], down:[0,1], left:[-1,0], right:[1,0] };
 var BINDINGS = {
   ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right",
   w: "up", s: "down", a: "left", d: "right",
-  q: "drink", Enter: "start", " ": "start"
+  q: "drink", Enter: "start", " ": "start",
+  "1": "select-knight", "2": "select-rogue", "3": "select-acolyte", "4": "select-ranger",
+  m: "merchant", b: "bomb", n: "bandage", v: "smoke"
 };
 var INPUT_REPEAT_MS = 120;
 var windowFocused = true; // assumed focused until a blur event says otherwise
@@ -74,6 +76,20 @@ function dispatchAction(type, payload){
     if(payload.repeat) return false; // held Enter / Space / A: edge-triggered only
     startGame();
     return true;
+  }
+  if(type === "difficulty"){
+    if(gameState === "playing") return false; // D cycles difficulty on the start screen only
+    if(payload.repeat) return false; // held D cycles exactly once per press
+    cycleDifficulty();
+    updateDifficultyDisplay(true);
+    return true;
+  }
+  if(type.indexOf("select-") === 0){
+    // Phase 3 WS-2: class selection, start screen only (keys 1-4).
+    // Repeats are dropped like drink/start (edge-triggered).
+    if(gameState !== "start") return false;
+    if(payload.repeat) return false;
+    return selectClass(type.slice("select-".length));
   }
   if(gameState !== "playing") return false; // menus: only "start" gets through
   if(type === "move"){
@@ -94,6 +110,22 @@ function dispatchAction(type, payload){
     drinkPotion();
     return true;
   }
+  // WS-5: merchant toggle + consumables. All edge-triggered (a held key
+  // fires once). Toggling/buying spends no turn; the consumable
+  // functions spend the turn themselves, exactly like drinkPotion.
+  if(type === "merchant"){
+    if(payload.repeat) return false;
+    toggleMerchant();
+    return true;
+  }
+  if(type === "bomb"){ if(payload.repeat) return false; useBomb(); return true; }
+  if(type === "bandage"){ if(payload.repeat) return false; useBandage(); return true; }
+  if(type === "smoke"){ if(payload.repeat) return false; useSmoke(); return true; }
+  if(type === "buy"){
+    if(payload.repeat) return false;
+    if(merchantOpen) buyItem(player, payload.slot);
+    return true;
+  }
   return false; // unknown action: ignored, no throw, no turn
 }
 window.addEventListener("blur", function(){ setWindowFocused(false); });
@@ -101,6 +133,25 @@ window.addEventListener("focus", function(){ setWindowFocused(true); });
 
 document.addEventListener("keydown", function(ev){
   var key = ev.key || "";
+  // D cycles difficulty on the start screen (in-game D still moves right).
+  if((key === "d" || key === "D") && gameState !== "playing"){
+    if(!ev.repeat) dispatchAction("difficulty");
+    return;
+  }
+  // WS-5: Esc closes the merchant overlay when it is open. Narrow
+  // carve-out from G14 (Escape is otherwise a no-op everywhere): Esc
+  // still does nothing when the merchant overlay is closed.
+  if(key === "Escape" && typeof merchantOpen !== "undefined" && merchantOpen){
+    closeMerchant();
+    return;
+  }
+  // WS-5: keys 1-3 buy merchant slots 0-2 while the overlay is open.
+  // (On the start screen 1-4 select a class — WS-2 — so this is gated
+  // on playing + overlay open.)
+  if((key === "1" || key === "2" || key === "3") && gameState === "playing" && typeof merchantOpen !== "undefined" && merchantOpen){
+    dispatchAction("buy", { slot: Number(key) - 1 });
+    return;
+  }
   var action = BINDINGS[key] || BINDINGS[key.toLowerCase()];
   if(!action) return;
   if(action === "start"){
@@ -118,6 +169,11 @@ document.addEventListener("keydown", function(ev){
     dispatchAction("start", { repeat: ev.repeat });
   } else if(action === "drink"){
     dispatchAction("drink", { repeat: ev.repeat });
+  } else if(action.indexOf("select-") === 0){
+    // Phase 3 WS-2: keys 1-4 select a class on the start screen.
+    dispatchAction(action, { repeat: ev.repeat });
+  } else if(action === "merchant" || action === "bomb" || action === "bandage" || action === "smoke"){
+    dispatchAction(action, { repeat: ev.repeat });
   } else {
     var d = DIRS[action];
     if(d){ ev.preventDefault(); dispatchAction("move", { dx: d[0], dy: d[1], repeat: ev.repeat, timeStamp: ev.timeStamp }); }
@@ -194,7 +250,7 @@ function startGame(){
   audio();
   document.getElementById("startScreen").classList.add("hidden");
   document.getElementById("endScreen").classList.add("hidden");
-  resetRun();
+  resetRun(selectedClassId); // Phase 3 WS-2: the run uses the picked class (default Knight)
   focusEl(document.getElementById("game"));
 }
 document.getElementById("startBtn").addEventListener("click", function(){ dispatchAction("start"); });
