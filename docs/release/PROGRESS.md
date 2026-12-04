@@ -108,3 +108,37 @@
   route (push manifest in the coordinator's report); then Phase 6
   (professional audio) begins. O-01 real-Windows execution still
   owner-only.
+
+## Phase 6 — audio: professional sound design (2026-12-05, coordinator integration)
+
+- 4-bus WebAudio engine (`audio.js`): master/music/ambience/SFX gains,
+  `tone()` choke point kept, mute blocks AC creation; `synth.js`
+  primitives (seeded noise, pluck, pad, thump, shimmer — cosmetic RNG
+  only, gameplay RNG untouched).
+- 24 named SFX (11 legacy + footstep, sword, armor, enemyAttack, coin,
+  merchant, trap, secret, relic, achievement, uiClick, heal, bossRoar)
+  wired to real call sites, each firing exactly once per action.
+- Ambience (drone, wind, drips, rumble; per-biome table, all 5 biomes)
+  + procedural music (menu motif, boss intro/theme with per-boss roots,
+  death sequence, victory arpeggio) via lookahead sequencer.
+- Controls: 4 volume sliders + mute on the start screen, persisted in
+  meta `settings.audio` (legacy `sound:false` migrates once), applied at
+  boot without creating an AudioContext; blur/tab-hidden suspends,
+  focus/visible resumes, never while muted.
+- New integration harness `mc-phase6-integration.cjs`: 60/60 PASS (real
+  engine + real persistence + shared fake AC). Full suite green except
+  documented spent sections: older harnesses' hardcoded "33 modules"
+  counts, WS stub anchors, WS-3 H8 measurement artifact (achievement
+  fanfare precedes boss plucks — root proven present by probe),
+  WS-4 recording-stub artifacts (behaviours re-proven by the
+  integration harness). No test re-baselined. Balance 10/10 re-run by
+  the coordinator on the integrated tree.
+- Integration caught a real gap: index.html script tags lacked the 4
+  new modules (load-order alone does not load them in the browser).
+- Known gaps: no live Electron verification or human-listenable WAV
+  render yet (WS-6); no human listening judgement yet; F4/F5 and
+  Phase 4 remainders untouched.
+- Still open: parent pushes branch `mc-phase6` to GitHub via the website
+  route (push manifest in the coordinator's report); then Phase 7 (UX,
+  accessibility, persistence) begins. O-01 real-Windows execution still
+  owner-only.
