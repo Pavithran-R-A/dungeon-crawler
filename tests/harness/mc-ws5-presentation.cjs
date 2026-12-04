@@ -12,10 +12,10 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const FILE = path.join(__dirname, '..', '..', 'app', 'index.html');
+const { gameScript, gameHtml } = require('./load-game.cjs');
 const PKG = path.join(__dirname, '..', '..', 'package.json');
-const html = fs.readFileSync(FILE, 'utf8');
-const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+const html = gameHtml();
+const script = gameScript();
 
 const failures = [];
 const check = (name, ok, extra = '') => {
@@ -238,20 +238,27 @@ function fireWin(ctx, type) { (ctx.bootCtx.winHandlers[type] || []).forEach((fn)
   check('W-FOCUSg Escape is a no-op on the end screen (no restart, no turn, no throw)',
     G.gameState === 'dead' && G.turnCount === turnsBefore && G.player.hp === hpBefore, G.gameState);
 
-  // Enter with focus on againBtn defers to the button's own click (no double start).
+  // Enter with focus on againBtn starts via keydown (Phase 2 fix — the old
+  // assertion that it "does not double-start via keydown" encoded the
+  // keyboard-start defect: the handler returned early relying on the
+  // button's native click, which its own preventDefault() cancelled, so
+  // Enter could never start the game from the keyboard. The dispatcher's
+  // menu gate makes the following click a no-op instead.)
   keydown(ctx, 'Enter', { id: 'againBtn' });
-  check('W-FOCUSh Enter on the focused againBtn does not double-start via keydown',
-    G.gameState === 'dead', G.gameState);
+  check('W-FOCUSh Enter on the focused againBtn starts via keydown (Phase 2 fix)',
+    G.gameState === 'playing' && G.turnCount === 0, G.gameState);
   click(elements.againBtn);
-  check('W-FOCUSi againBtn click restarts the run', G.gameState === 'playing', G.gameState);
+  check('W-FOCUSi againBtn click after keyboard start does not restart',
+    G.gameState === 'playing' && G.turnCount === 0, G.gameState);
 
-  // Same guard on the start screen.
+  // Same on the start screen.
   const ctx2 = boot();
   keydown(ctx2, 'Enter', { id: 'startBtn' });
-  check('W-FOCUSj Enter on the focused startBtn does not double-start via keydown',
-    ctx2.G.gameState === 'start', ctx2.G.gameState);
+  check('W-FOCUSj Enter on the focused startBtn starts via keydown (Phase 2 fix)',
+    ctx2.G.gameState === 'playing' && ctx2.G.turnCount === 0, ctx2.G.gameState);
   click(ctx2.elements.startBtn);
-  check('W-FOCUSk startBtn click starts the run', ctx2.G.gameState === 'playing', ctx2.G.gameState);
+  check('W-FOCUSk startBtn click after keyboard start does not restart',
+    ctx2.G.gameState === 'playing' && ctx2.G.turnCount === 0, ctx2.G.gameState);
 }
 
 // ============ W-MUTE: toggle silences SFX, works with no AudioContext ============

@@ -1,6 +1,6 @@
 'use strict';
 // THE MOSSY CRYPT — Phase 0 baseline harness.
-// Boots the REAL app/index.html game script in Node vm with a stubbed
+// Boots the REAL game script (src/ modules since Phase 2) in Node vm with a stubbed
 // DOM/canvas/audio layer (Worker B / Worker E pattern) and verifies the
 // reproducible baseline on the starting commit: boot, input, combat,
 // potion paths, descend, win/lose, 200-floor generation reachability,
@@ -14,9 +14,9 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const FILE = path.join(__dirname, '..', '..', 'app', 'index.html');
-const html = fs.readFileSync(FILE, 'utf8');
-const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+const { gameScript, gameHtml } = require('./load-game.cjs');
+const html = gameHtml();
+const script = gameScript();
 
 const failures = [];
 const check = (name, ok, extra = '') => {

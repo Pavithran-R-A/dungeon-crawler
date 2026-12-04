@@ -3,7 +3,7 @@
 // regression checks. These go beyond the shared Phase 1 probes
 // (mc-phase1-defects.cjs): retry/continue behaviour, mid-run context loss,
 // strike landing / missing, the telegraph visual cue, and slime-spit
-// preservation. Boots the REAL app/index.html script in Node vm with a
+// preservation. Boots the REAL game script (src/ modules since Phase 2) in Node vm with a
 // stubbed DOM/canvas layer (same pattern as the other harnesses).
 // Usage: node tests/harness/mc-ws4-regression.cjs
 // Exits 0 only when every check passes.
@@ -12,9 +12,9 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const FILE = path.join(__dirname, '..', '..', 'app', 'index.html');
-const html = fs.readFileSync(FILE, 'utf8');
-const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+const { gameScript, gameHtml } = require('./load-game.cjs');
+const html = gameHtml();
+const script = gameScript();
 
 const failures = [];
 const check = (name, ok, extra = '') => {

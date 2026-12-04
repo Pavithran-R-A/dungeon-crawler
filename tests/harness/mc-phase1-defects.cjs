@@ -35,9 +35,9 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const FILE = path.join(__dirname, '..', '..', 'app', 'index.html');
-const html = fs.readFileSync(FILE, 'utf8');
-const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+const { gameScript, gameHtml } = require('./load-game.cjs');
+const html = gameHtml();
+const script = gameScript();
 
 const failures = [];
 const check = (name, ok, extra = '') => {
@@ -494,6 +494,42 @@ function flatArena(G) {
   keyEv(ctx, 'Enter', { repeat: true, timeStamp: 900 });
   check('P-G05g7 held Enter after a restart does not restart again',
     G.gameState === 'playing' && G.turnCount === 1, JSON.stringify(state(G)));
+}
+
+// P-G05m (Phase 2): keyboard start with focus ON the start/again button.
+// The old handler returned early when ev.target was startBtn/againBtn and
+// relied on the button's native click — but it had just preventDefaulted
+// the keydown, which cancels that click, so Enter/Space could never start
+// the game from the keyboard. The vm probes had masked it: their fake
+// events carry no ev.target. Found by the Phase 2 live Electron boot test.
+{
+  const { G, docHandlers, elements } = boot();
+  const ctx = { docHandlers };
+  keyEv(ctx, 'Enter', { repeat: false, timeStamp: 100, target: elements.startBtn });
+  check('P-G05m Enter with focus on startBtn starts the run',
+    G.gameState === 'playing' && G.turnCount === 0, JSON.stringify(state(G)));
+  // The native click (if it also fires) must not restart: the gate ignores it.
+  const b = state(G);
+  clickEl(elements.startBtn);
+  check('P-G05m2 startBtn click after keyboard start does not restart',
+    G.gameState === 'playing' && G.turnCount === b.turns && G.player.x === b.x && G.player.y === b.y,
+    JSON.stringify(state(G)));
+}
+{
+  const { G, docHandlers, elements } = boot();
+  const ctx = { docHandlers };
+  keyEv(ctx, ' ', { repeat: false, timeStamp: 100, target: elements.startBtn });
+  check('P-G05m3 Space with focus on startBtn starts the run',
+    G.gameState === 'playing' && G.turnCount === 0, JSON.stringify(state(G)));
+}
+{
+  const { G, docHandlers, elements } = boot();
+  const ctx = { docHandlers };
+  G.startGame();
+  G.loseGame();
+  keyEv(ctx, 'Enter', { repeat: false, timeStamp: 100, target: elements.againBtn });
+  check('P-G05m4 Enter with focus on againBtn restarts from death',
+    G.gameState === 'playing' && G.turnCount === 0, JSON.stringify(state(G)));
 }
 
 // P-G05h: touch pad, Drink button and Start button all route through dispatchAction.

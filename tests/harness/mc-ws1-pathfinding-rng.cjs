@@ -26,9 +26,9 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const FILE = path.join(__dirname, '..', '..', 'app', 'index.html');
-const html = fs.readFileSync(FILE, 'utf8');
-const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+const { gameScript, gameHtml } = require('./load-game.cjs');
+const html = gameHtml();
+const script = gameScript();
 
 const failures = [];
 const check = (name, ok, extra = '') => {

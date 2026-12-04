@@ -1,6 +1,6 @@
 'use strict';
 // LOOP 2 — gamepad + accessibility harness (Worker E).
-// Boots the REAL app/index.html script in Node vm with a stubbed DOM/canvas/
+// Boots the REAL game script (src/ modules since Phase 2) in Node vm with a stubbed DOM/canvas/
 // audio layer (Worker B style) and a MOCKED navigator.getGamepads.
 // Proves each gamepad input maps to the SAME action as its keyboard
 // equivalent (same code path: tryMove / drinkPotion / startGame), plus
@@ -13,9 +13,9 @@ const fs = require('fs');
 const vm = require('vm');
 
 const path = require('path');
-const FILE = path.join(__dirname, '..', '..', 'app', 'index.html'); // WS-3 worktree copy: same checks, this branch's file
-const html = fs.readFileSync(FILE, 'utf8');
-const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+const { gameScript, gameHtml } = require('./load-game.cjs');
+const html = gameHtml();
+const script = gameScript();
 
 const failures = [];
 const check = (name, ok, extra = '') => {
