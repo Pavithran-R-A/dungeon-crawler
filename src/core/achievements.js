@@ -182,6 +182,14 @@ var achievements = (function(){
       }
       if(ok){ unlocked[a.id] = true; newly.push(a.id); }
     }
+    // Phase 6 WS-2: achievement on unlock. check() is the single fire
+    // path — fireAchievementEvent (serialization.js) calls it once per
+    // event — and newly is non-empty only when something actually
+    // unlocked, so this fires exactly once per unlock. There is no
+    // toast UI in the game (unlockAchievement only persists the id),
+    // so the cue lives here, at the decision point. Guarded: a
+    // harness that loads this module without audio.js stays silent.
+    if(newly.length && typeof sfx !== "undefined" && typeof sfx.achievement === "function") sfx.achievement();
     return newly;
   }
   function isUnlocked(id){ return !!unlocked[id]; }

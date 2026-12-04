@@ -37,6 +37,11 @@ function tryMove(dx, dy){
   if(merch){ if(typeof openMerchant === "function") openMerchant(); return; }
   if(!isFloor(nx, ny)){ sfx.bump(); return; } // bumping a wall costs no turn
   player.x = nx; player.y = ny;
+  // Phase 6 WS-2: footstep on every accepted move. Wall bumps return
+  // above (they already play bump); bump-attacks return earlier (they
+  // play sword via playerAttack) — this line is reached only by a
+  // genuine step, exactly once per move.
+  if(typeof sfx !== "undefined" && typeof sfx.footstep === "function") sfx.footstep();
 
   // Pick up loot underfoot
   var it = itemAt(nx, ny);
@@ -50,7 +55,7 @@ function tryMove(dx, dy){
     // WS-4 relic pickup + WS-6 relic hook. `relic` is resolved first:
     // WS-6's line reads relic.cursed, so it must exist in this scope
     // (the spec's bare `relic` would throw ReferenceError).
-    if(it.kind === "relic"){ var relic = (typeof getRelic === "function") ? getRelic(it.relicId) : null; var relicResult = applyRelic(player, it.relicId, (it.unidentified === true) ? {hideIdentity:true} : undefined); if(relicResult.ok){ sfx.pickup(); if(typeof bumpStat === "function"){ bumpStat("relicsFound", 1); if(relic && relic.cursed) bumpStat("cursedRelicsFound", 1); } if(typeof fireAchievementEvent === "function") fireAchievementEvent("relic"); } }
+    if(it.kind === "relic"){ var relic = (typeof getRelic === "function") ? getRelic(it.relicId) : null; var relicResult = applyRelic(player, it.relicId, (it.unidentified === true) ? {hideIdentity:true} : undefined); if(relicResult.ok){ if(typeof sfx !== "undefined" && typeof sfx.relic === "function") sfx.relic(); if(typeof bumpStat === "function"){ bumpStat("relicsFound", 1); if(relic && relic.cursed) bumpStat("cursedRelicsFound", 1); } if(typeof fireAchievementEvent === "function") fireAchievementEvent("relic"); } }
     if(it.kind === "consumable"){ player.consumables[it.sub] = (player.consumables[it.sub]||0)+1; sfx.pickup(); logMsg("Picked up a " + CONSUMABLE_NAMES[it.sub] + ". (" + CONSUMABLE_KEYS[it.sub] + " to use)"); }
   }
 
@@ -112,7 +117,11 @@ function drinkPotion(){
   if(typeof bumpStat === "function") bumpStat("overheal", heal - healed);
   player.hp += healed;
   addFloat(player.x, player.y, "+"+healed, "#8be08b");
-  sfx.potion();
+  // Phase 6 WS-2: the drink-potion site plays heal (a distinct
+  // brighter figure), NOT potion — no double-play. sfx.potion stays
+  // for its other sites: bandage (features.js) and fountain
+  // (pacing.js), which are not potion drinks.
+  if(typeof sfx !== "undefined" && typeof sfx.heal === "function") sfx.heal();
   logMsg("You drink a potion and recover " + healed + " HP.");
   endTurn();
 }
@@ -145,6 +154,24 @@ function descend(){
     sfx.boss();
     logMsg("A boss of the " + getBiomeForFloor(floorNum).name + " awaits on this floor. Slay it to descend!");
   }
+  // Phase 6 WS-3: ambience follows the new floor's biome. Boss floors
+  // get the intro cue + boss theme; any other floor stops boss music
+  // (the boss floor behind is done). Guarded: audio is cosmetic only.
+  // NOTE: WS-2 also edits turn-engine.js (tryMove call sites) — this
+  // hook stays in descend()/boss-entry lines only.
+  try{ if(typeof setAmbienceBiome === "function") setAmbienceBiome(getBiomeForFloor(floorNum).id); }catch(e){}
+  try{
+    if(isBossFloor(floorNum)){
+      var _bossId = "king"; // floor 5: the Bone King
+      if(floorNum !== 5 && typeof BOSS_TABLE !== "undefined" && BOSS_TABLE[floorNum]) _bossId = BOSS_TABLE[floorNum].type;
+      if(typeof bossIntro === "function") bossIntro(_bossId);
+      if(typeof startBossMusic === "function") startBossMusic(_bossId);
+      // WS-5 integration: the SFX-layer roar alongside the music intro.
+      if(typeof sfx !== "undefined" && sfx && typeof sfx.bossRoar === "function") sfx.bossRoar();
+    } else if(typeof stopMusic === "function"){
+      stopMusic();
+    }
+  }catch(e){}
   updateHUD();
 }
 

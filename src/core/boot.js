@@ -23,6 +23,28 @@ player = { x:1, y:1, hp:_bootHp, maxhp:_bootHp, weaponIdx:0, potions:1, flash:0,
 if(typeof loadMeta === "function" && typeof achievements !== "undefined" && achievements && typeof achievements.loadUnlocked === "function"){
   try{ achievements.loadUnlocked(loadMeta().achievements); }catch(e){}
 }
+// Phase 6 WS-4: apply the stored audio settings at boot (levels + mute)
+// BEFORE the first user gesture. Every engine call is guarded —
+// pre-integration (WS-1 not yet merged) the setters are absent and this
+// is a no-op — and applying levels never creates an AudioContext:
+// no audio() / tone() call happens here, so creation still waits for a
+// user gesture (autoplay policy). setMuted() also refreshes the HUD
+// mute button label to match the stored state.
+if(typeof getAudioSettings === "function"){
+  try{
+    var _bootAudio = getAudioSettings();
+    if(_bootAudio){
+      if(typeof setMasterVolume === "function") setMasterVolume(_bootAudio.master);
+      if(typeof setMusicVolume === "function") setMusicVolume(_bootAudio.music);
+      if(typeof setAmbienceVolume === "function") setAmbienceVolume(_bootAudio.ambience);
+      if(typeof setSfxVolume === "function") setSfxVolume(_bootAudio.sfx);
+      if(typeof setMuted === "function") setMuted(!!_bootAudio.muted);
+    }
+  }catch(e){}
+}
+// Phase 6 WS-4: wire the start-screen audio sliders (guarded no-op
+// when the markup is absent).
+if(typeof buildAudioSettings === "function"){ try{ buildAudioSettings(); }catch(e){} }
 // Phase 4 WS-5: unlock any starting boons whose achievements were earned
 // in earlier sessions (stats = zeroed run + lifetime totals from meta;
 // the cross-session path inside checkUnlocks reads the restored set).
