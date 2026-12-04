@@ -60,7 +60,7 @@ var BINDINGS = {
   w: "up", s: "down", a: "left", d: "right",
   q: "drink", Enter: "start", " ": "start",
   "1": "select-knight", "2": "select-rogue", "3": "select-acolyte", "4": "select-ranger",
-  m: "merchant", b: "bomb", n: "bandage", v: "smoke"
+  m: "merchant", b: "bomb", n: "bandage", v: "smoke", y: "daily", u: "cycle-boon"
 };
 var INPUT_REPEAT_MS = 120;
 var windowFocused = true; // assumed focused until a blur event says otherwise
@@ -84,12 +84,27 @@ function dispatchAction(type, payload){
     updateDifficultyDisplay(true);
     return true;
   }
+  if(type === "cycle-boon"){
+    // Phase 4 WS-5: cycle the selected starting boon — START SCREEN ONLY
+    // (stricter than "difficulty", which also works on the end screens).
+    // Edge-triggered; no turn is ever spent.
+    if(gameState !== "start") return false;
+    if(payload.repeat) return false;
+    if(typeof cycleBoon === "function") cycleBoon();
+    return true;
+  }
   if(type.indexOf("select-") === 0){
     // Phase 3 WS-2: class selection, start screen only (keys 1-4).
     // Repeats are dropped like drink/start (edge-triggered).
     if(gameState !== "start") return false;
     if(payload.repeat) return false;
     return selectClass(type.slice("select-".length));
+  }
+  // Phase 4 WS-2: daily run (start screen / end screens only; Y key or Daily button).
+  if(type === "daily"){
+    if(gameState === "playing") return false;
+    if(payload.repeat) return false; // held Y starts exactly once
+    return (typeof startDailyRun === "function") ? startDailyRun() : false;
   }
   if(gameState !== "playing") return false; // menus: only "start" gets through
   if(type === "move"){
@@ -172,8 +187,14 @@ document.addEventListener("keydown", function(ev){
   } else if(action.indexOf("select-") === 0){
     // Phase 3 WS-2: keys 1-4 select a class on the start screen.
     dispatchAction(action, { repeat: ev.repeat });
+  } else if(action === "cycle-boon"){
+    // Phase 4 WS-5: U cycles the starting boon on the start screen only
+    // (dispatchAction enforces the gameState gate).
+    dispatchAction("cycle-boon", { repeat: ev.repeat });
   } else if(action === "merchant" || action === "bomb" || action === "bandage" || action === "smoke"){
     dispatchAction(action, { repeat: ev.repeat });
+  } else if(action === "daily"){
+    dispatchAction("daily", { repeat: ev.repeat });
   } else {
     var d = DIRS[action];
     if(d){ ev.preventDefault(); dispatchAction("move", { dx: d[0], dy: d[1], repeat: ev.repeat, timeStamp: ev.timeStamp }); }
@@ -250,7 +271,11 @@ function startGame(){
   audio();
   document.getElementById("startScreen").classList.add("hidden");
   document.getElementById("endScreen").classList.add("hidden");
-  resetRun(selectedClassId); // Phase 3 WS-2: the run uses the picked class (default Knight)
+  // Phase 4 WS-2: a seed typed on the start screen starts a seeded run
+  // through the resetRun seam; consumePendingSeed() clears it, so a
+  // later restart is random again. No typed seed -> undefined -> random.
+  var seed = (typeof consumePendingSeed === "function") ? consumePendingSeed() : undefined;
+  resetRun(selectedClassId, seed); // Phase 3 WS-2: the run uses the picked class (default Knight)
   focusEl(document.getElementById("game"));
 }
 document.getElementById("startBtn").addEventListener("click", function(){ dispatchAction("start"); });

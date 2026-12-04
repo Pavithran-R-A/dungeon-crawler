@@ -48,6 +48,9 @@ function defaultMeta(){
     unlocks:{},
     achievements:[],
     totals:newTotals(),
+    // Phase 4 WS-2: best daily-run result per UTC date, keyed by
+    // "YYYYMMDD" -> {date, floorsReached, kills, won}.
+    dailyBest:{},
     runs:[]
   };
 }
@@ -120,6 +123,20 @@ function _sanitizeMeta(raw){
     if(src.classWinsTotal && typeof src.classWinsTotal === "object"){
       for(var c in t.classWinsTotal){
         if(typeof src.classWinsTotal[c] === "number") t.classWinsTotal[c] = src.classWinsTotal[c];
+      }
+    }
+  }
+  // Phase 4 WS-2: daily bests, keyed by "YYYYMMDD". Only well-formed
+  // entries survive (numeric floors/kills, boolean won); a mistyped
+  // entry is dropped, never trusted.
+  if(raw.dailyBest && typeof raw.dailyBest === "object" && !Array.isArray(raw.dailyBest)){
+    for(var dk in raw.dailyBest){
+      var de = raw.dailyBest[dk];
+      if(de && typeof de === "object"
+         && typeof de.floorsReached === "number" && !isNaN(de.floorsReached)
+         && typeof de.kills === "number" && !isNaN(de.kills)
+         && typeof de.won === "boolean"){
+        meta.dailyBest[dk] = { date:dk, floorsReached:de.floorsReached, kills:de.kills, won:de.won };
       }
     }
   }
