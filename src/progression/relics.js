@@ -55,6 +55,7 @@ function ensureRelicFields(p){
   if(p.lifesteal === undefined) p.lifesteal = 0;
   if(p.thorns === undefined) p.thorns = 0;
   if(!p.relics) p.relics = [];
+  if(!p.unidentifiedRelics) p.unidentifiedRelics = [];
   return p;
 }
 
@@ -155,18 +156,28 @@ function getRelic(id){
 // Applies a relic to a player: runs its effect, records it in
 // player.relics (max RELIC_MAX), retiring the oldest on overflow.
 // Returns {ok:true, removed:<id|null>} or {ok:false, reason}.
-function applyRelic(p, id){
+function applyRelic(p, id, opts){
   ensureRelicFields(p);
+  var hideIdentity = !!(opts && opts.hideIdentity);
   var relic = getRelic(id);
   if(!relic) return {ok:false, reason:"unknown relic: " + id};
   relic.apply(p);
   p.relics.push(id);
+  if(hideIdentity) p.unidentifiedRelics.push(id);
   var removed = null;
   if(p.relics.length > RELIC_MAX){
     removed = p.relics.shift();
-    if(typeof logMsg === "function") logMsg("Your " + (getRelic(removed) ? getRelic(removed).name : removed) + " fades away to make room for the " + relic.name + ".");
+    var retiredIdx = p.unidentifiedRelics.indexOf(removed);
+    if(retiredIdx !== -1) p.unidentifiedRelics.splice(retiredIdx, 1);
+    if(typeof logMsg === "function"){
+      if(hideIdentity) logMsg("An old relic fades away to make room for the strange relic.");
+      else logMsg("Your " + (getRelic(removed) ? getRelic(removed).name : removed) + " fades away to make room for the " + relic.name + ".");
+    }
   }
-  if(typeof logMsg === "function") logMsg((relic.cursed ? "😈 Cursed relic! " : "") + "You gain the " + relic.name + " — " + relic.desc);
+  if(typeof logMsg === "function"){
+    if(hideIdentity) logMsg("You gain a strange, unidentified relic. Its true nature is hidden until you descend.");
+    else logMsg((relic.cursed ? "😈 Cursed relic! " : "") + "You gain the " + relic.name + " — " + relic.desc);
+  }
   return {ok:true, removed:removed};
 }
 
@@ -179,7 +190,7 @@ function applyRelic(p, id){
  * oldest-swap + logging live there) and RETURNS the granted relic
  * object, or null when nothing could be granted (no player, every
  * relic owned, apply failed). Never throws. */
-function grantRelic(source){
+function grantRelic(source, opts){
   try{
     if(typeof player === "undefined" || !player) return null;
     ensureRelicFields(player);
@@ -189,10 +200,32 @@ function grantRelic(source){
       if(owned.indexOf(RELICS[i].id) === -1) pool.push(RELICS[i]);
     if(!pool.length) return null;
     var relic = (typeof choice === "function") ? choice(pool) : pool[0];
-    var result = applyRelic(player, relic.id);
+    var result = applyRelic(player, relic.id, (opts && opts.unidentified) ? {hideIdentity:true} : undefined);
     if(!result || !result.ok) return null;
     return relic;
   }catch(e){ return null; }
+}
+
+// Reveal every carried unidentified relic at once: logs each true
+// name/desc and clears the tracking list. Called from descend()
+// (turn-engine.js patch §3d). Returns how many were identified.
+// Never throws.
+function identifyRelics(){
+  try{
+    if(typeof player === "undefined" || !player) return 0;
+    ensureRelicFields(player);
+    var ids = (player.unidentifiedRelics || []).slice();
+    if(!ids.length) return 0;
+    player.unidentifiedRelics = [];
+    ids.forEach(function(id){
+      var relic = getRelic(id);
+      if(typeof logMsg === "function"){
+        if(relic) logMsg("🔍 The strange relic reveals itself: " + relic.name + " — " + relic.desc);
+        else logMsg("🔍 A strange relic crumbles to dust before it can be identified.");
+      }
+    });
+    return ids.length;
+  }catch(e){ return 0; }
 }
 
 // ---- Derived-stat helpers (single source of truth for combat) ----
