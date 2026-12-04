@@ -17,6 +17,11 @@ of that function (e.g. `playerAttack` kill → won).
 | `tests/harness/mc-baseline.cjs` | Boot, input, combat, potions, descend, win/lose, 200-floor reachability, F-02/F-03/F-04 regressions | 20/20 PASS |
 | `tests/harness/mc-phase1-defects.cjs` | Failing regression probes for G01–G15 (contracts in file header) | 20 fail / 4 pass (expected red) |
 | `tests/harness/mc-ws4-regression.cjs` | WS-4 (G08/G09) deeper checks: retry/continue behaviour, mid-run context loss, strike landing/missing, telegraph visual cue, slime-spit preservation | 12/12 PASS (2026-12-04) |
+| `tests/harness/mc-ws1-pathfinding-rng.cjs` | WS-1 (G01/G02) deeper checks: A*/BFS parity, seeded RNG reproducibility | 11/11 PASS (2026-12-04) |
+| `tests/harness/mc-ws5-presentation.cjs` | WS-5 (G10–G15) deeper checks: focus flow, mute, touch, gamepad, canvas failure | 33/33 PASS (2026-12-04) |
+| `tests/harness/loop2-gamepad-harness.cjs` | Loop 2 gamepad contract: one action per poll, dead-zone, start/drink | 30/30 PASS (2026-12-04) |
+| `tests/harness/mc-phase2-extraction.cjs` | Phase 2 extraction: module files exist, load order, union check vs c01e2a1 script (documented fix lines excepted), old-vs-new behavioural equivalence (2 seeds × 300 driven steps) | 32/32 PASS (2026-12-04) |
+| `tests/harness/load-game.cjs` | Loader: concatenates `src/` modules in `src/load-order.json` order for the vm harnesses (not a harness itself) | — |
 | `~/workspace/dungeon-crawler-verify/*.mjs` | Prior live CDP drivers (headless Chrome, real dispatched input) | Prior loops green |
 
 ## Rules
@@ -26,8 +31,15 @@ of that function (e.g. `playerAttack` kill → won).
 - Simulation, live CDP play, and human playtests are SEPARATE categories —
   never merge their win rates into one statistic (see BALANCE-REPORT.md).
 - Every fix ships with its regression probe green.
-- Full suite (`mc-baseline` + `mc-phase1-defects`) must be green before
-  any workstream is called complete; the coordinator re-runs both after
-  every integration.
+- Full suite (all 7 harnesses) must be green before
+  any workstream is called complete; the coordinator re-runs all after
+  every integration. The live Electron driver
+  (`verify/drive-verify.cjs`) must also pass end-to-end after any
+  input/handler change.
 - Live Electron verification (Linux build under Xvfb + CDP) is NOT Windows
   proof. Windows execution remains owner-only (O-01).
+- Phase 2 union check (`mc-phase2-extraction.cjs` S3): module bodies must
+  contain exactly the original inline script's lines, except the
+  documented keyboard-start fix lines (see PHASE2-SPLIT-MAP.md). A probe
+  that encodes a defect must be updated to the corrected contract, never
+  deleted — see W-FOCUSh/i/j/k (Phase 2 fix).

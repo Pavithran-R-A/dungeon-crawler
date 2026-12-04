@@ -44,3 +44,42 @@
   `release/mossy-crypt-commercial-v1` to GitHub via the website route
   (push manifest in the coordinator's report); then Phase 2 (modular
   extraction) begins.
+
+## Phase 2 — modular extraction (2026-12-04, branch `mc-phase2`, base `c01e2a1`)
+- **Done:** the 1,259-line single-file game is split verbatim into 13
+  classic-script modules under `src/{core,dungeon,combat,presentation,
+  platform}` + `src/load-order.json` (split map:
+  `docs/release/PHASE2-SPLIT-MAP.md`). `app/index.html` loads the 13
+  `<script src="../src/...">` tags in load order; all 6 vm harnesses run
+  the modules via `tests/harness/load-game.cjs`; `scripts/stage-win32.js`
+  now stages `src/` into the packaged app.
+- **Verification (2026-12-04, all exit 0):** mc-baseline 19/19,
+  mc-phase1-defects 57/57 (was 53, +4 new), mc-ws1-pathfinding-rng 11/11,
+  mc-ws4-regression 12/12, mc-ws5-presentation 33/33,
+  loop2-gamepad-harness 30/30, mc-phase2-extraction 32/32 (incl. union
+  check + 2 seeds × 300 driven steps old-vs-new equivalence). **Total
+  194 checks, 0 failures.** Live Electron driver
+  (`verify/drive-verify.cjs`, Linux Electron 45.5.0 under Xvfb): ALL
+  CHECKS PASSED — launch, Enter start, arrow movement, bump-attack kill
+  (kills 0→1, gold 0→4, hp 26). Screenshots visually confirmed (start
+  overlay + live board with torch radius, damage numbers, combat log).
+  `npm run pack` verified: `src/` lands in
+  `dist/.../resources/app/src/` (exe SHA-256
+  `20155c8b8aa5b1f575f3757bdf21490e0bac2f19a65a26ce9ba99bcf9f2c69bd`,
+  238.8 MB); `dist/` removed before commit.
+- **Latent Phase 1 defect found + fixed in Phase 2 (keyboard start):**
+  `src/platform/input.js` returned early when focus was on startBtn/
+  againBtn, relying on the button's native click — but it had just
+  `preventDefault()`ed the keydown, which cancels that click, so
+  Enter/Space could NEVER start the game from the keyboard (mouse click
+  worked; vm harnesses masked it — their fake events carry no
+  `ev.target`). Fix: delete the early return, always
+  `dispatchAction("start")` (menu gate ignores a second start). New
+  probes P-G05m–P-G05m4 (verified to FAIL on the old handler, PASS on
+  the fix); W-FOCUSh/i/j/k updated from the buggy contract to the
+  corrected one. Full detail: PHASE2-SPLIT-MAP.md "Known intentional
+  deviation".
+- **Still open:** parent pushes branch `mc-phase2` to GitHub via the
+  website route (push manifest in the coordinator's report); then
+  Phase 3 (commercial roguelike expansion) begins. O-01 real-Windows
+  execution still owner-only.
