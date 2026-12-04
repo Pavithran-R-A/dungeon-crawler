@@ -111,6 +111,7 @@
   <span class="stat"><span class="lbl">🩹</span><b id="consBandage">1</b></span>
   <span class="stat"><span class="lbl">💨</span><b id="consSmoke">0</b></span>
   <button id="muteBtn" title="Mute sound" aria-pressed="false">🔊 Sound</button>
+  <span class="stat" style="flex-basis:100%"><span class="lbl">Goal</span><b id="objectiveLine">Find the stairs down — floor 1 of 25</b></span>
 </div>
 
 <div id="stage">
@@ -131,6 +132,10 @@
       <div class="controls" id="classSelect"></div>
       <div class="controls"><div><b>Choose your class</b> — press 1 Knight, 2 Rogue, 3 Acolyte, 4 Ranger (default Knight)</div></div>
       <div class="controls"><div><b>Difficulty</b> — <span id="diffName">Wanderer</span> (press D to change: Delver · Wanderer · Nightmare)</div></div>
+      <div class="controls"><div id="boonLine">Starting boon: none unlocked yet — earn achievements to unlock boons.</div></div>
+      <div class="controls"><div><b>Seed</b> — <input id="seedInput" type="text" inputmode="numeric" placeholder="Seed (optional)" autocomplete="off" style="font-family:inherit;font-size:14px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:4px 8px;width:150px" /> <button class="bigbtn ghostbtn" id="dailyBtn" type="button" style="min-height:38px;padding:6px 14px;font-size:15px;margin-top:0">Daily Run (Y)</button></div></div>
+      <div class="controls" id="dailyInfo"></div>
+      <div class="controls"><div><b>Seed / Daily</b> — type a seed to replay a dungeon, or press Y for today's daily run (same seed for everyone)</div></div>
       <br>
       <button class="bigbtn" id="startBtn">Enter the Crypt</button>
     </div>
@@ -147,7 +152,11 @@
         <div><div class="n" id="sumTurns">0</div><div class="t">Turns</div></div>
       </div>
       <div id="runSummaryLine"></div>
+      <div id="buildSummaryLine"></div>
       <div id="newAchievementsLine"></div>
+      <div id="deathRecapLine"></div>
+      <div id="competenceLine"></div>
+      <div id="personalBestsLine"></div>
       <button class="bigbtn" id="againBtn">New Run</button>
     </div>
   </div>
@@ -203,16 +212,21 @@
 <script src="../src/core/state.js"></script>
 <script src="../src/core/achievements.js"></script>
 <script src="../src/platform/persistence.js"></script>
+<script src="../src/core/daily.js"></script>
+<script src="../src/progression/unlocks.js"></script>
 <script src="../src/presentation/audio.js"></script>
 <script src="../src/dungeon/generation.js"></script>
 <script src="../src/dungeon/pathfinding.js"></script>
 <script src="../src/dungeon/features.js"></script>
+<script src="../src/dungeon/mysteries.js"></script>
+<script src="../src/progression/pacing.js"></script>
 <script src="../src/combat/enemies.js"></script>
 <script src="../src/combat/bosses.js"></script>
 <script src="../src/combat/combat.js"></script>
 <script src="../src/progression/economy.js"></script>
 <script src="../src/core/turn-engine.js"></script>
 <script src="../src/core/serialization.js"></script>
+<script src="../src/progression/recap.js"></script>
 <script src="../src/presentation/interface.js"></script>
 <script src="../src/presentation/renderer.js"></script>
 <script src="../src/platform/input.js"></script>
