@@ -1,0 +1,201 @@
+/* src/platform/input.js
+ *
+ * Globals defined: DIRS, BINDINGS, INPUT_REPEAT_MS, windowFocused, __inputLastMoveAt,
+ *   setWindowFocused, dispatchAction, __padPrev, __padLastMove, __padLastDir,
+ *   pollGamepad, startGame
+ * Globals used: gameState, tryMove, drinkPotion, resetRun, focusEl, toggleMute, draw,
+ *   logMsg, document, window, navigator
+ * Source: app/index.html lines 1054-1239
+ * Extracted verbatim from app/index.html lines 1054-1239 at c01e2a1 (Phase 2). No logic changes.
+ */
+"use strict";
+
+/* ================= Input ================= */
+// Unified input architecture (G05–G07). Every input path — keyboard,
+// on-screen touch pad, the Drink button, and the gamepad poll — routes
+// through dispatchAction(); no input path calls tryMove / drinkPotion /
+// startGame directly. Turn consumption, menu gating, focus gating and
+// repeat control therefore live in exactly one place.
+//
+// Contract:
+//   dispatchAction("move",  {dx, dy})  — step / bump-attack / descend
+//   dispatchAction("drink")            — drink a potion
+//   dispatchAction("start")            — start / restart a run
+// Unknown types are ignored (no throw, no turn). dispatchAction returns
+// true when the action was accepted and executed, false when ignored.
+// One dispatched action spends at most one turn, exactly as before:
+// a move / bump / drink / descend costs one turn, bumping a wall costs
+// none, and a potion at full HP costs neither a turn nor a potion
+// (those rules stay inside tryMove / drinkPotion, untouched). A move
+// step is clamped to one tile, so no caller can teleport the hero.
+//
+// Key repeat: a held movement key fires repeated keydown events with
+// ev.repeat === true. Repeats are throttled to one accepted move per
+// 120 ms, measured from the last accepted move using the event's
+// timeStamp (the gamepad's own ~170 ms held-direction repeat is the
+// reference cadence). Fresh presses are never throttled, so rapid
+// tapping still moves on every tap. Drink and start are edge-triggered:
+// repeat events for them are dropped, so holding Q drinks exactly once
+// and holding Enter / Space can never restart the run twice.
+//
+// Focus: dispatchAction is inert while the window is unfocused
+// (setWindowFocused(false)); blur / focus listeners keep the flag in
+// sync. Keyboard input routes through the dispatcher, so it inherits
+// the gate; the gamepad poll does too.
+//
+// Menus: on the start / death / win screens only "start" is accepted —
+// gameplay actions are inert there. While playing, "start" is ignored,
+// so Enter mid-run can never restart the run.
+//
+// Escape is intentionally unhandled (G14): it does nothing in every game
+// state — it never dismisses an overlay, restarts, or spends a turn.
+var DIRS = { up:[0,-1], down:[0,1], left:[-1,0], right:[1,0] };
+
+// Configurable bindings: key name -> action. Change a value here to
+// rebind a key; the handler logic below never needs editing. Lookup is
+// case-insensitive for letter keys, so Q and q both drink, W and w both
+// move up. Defaults preserve the original keys exactly.
+var BINDINGS = {
+  ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right",
+  w: "up", s: "down", a: "left", d: "right",
+  q: "drink", Enter: "start", " ": "start"
+};
+var INPUT_REPEAT_MS = 120;
+var windowFocused = true; // assumed focused until a blur event says otherwise
+var __inputLastMoveAt = -Infinity; // timeStamp of the last accepted keyboard move
+
+function setWindowFocused(focused){ windowFocused = !!focused; }
+
+function dispatchAction(type, payload){
+  if(!windowFocused) return false;
+  payload = payload || {};
+  if(type === "start"){
+    if(gameState === "playing") return false;
+    if(payload.repeat) return false; // held Enter / Space / A: edge-triggered only
+    startGame();
+    return true;
+  }
+  if(gameState !== "playing") return false; // menus: only "start" gets through
+  if(type === "move"){
+    var dx = Math.sign(payload.dx || 0), dy = Math.sign(payload.dy || 0);
+    if(!dx && !dy) return false;
+    if(payload.repeat){
+      // Held-key auto-repeat: throttle to one move per INPUT_REPEAT_MS.
+      var t = (typeof payload.timeStamp === "number") ? payload.timeStamp : NaN;
+      if(isNaN(t)) return false; // cannot verify the cadence: drop the repeat
+      if(t - __inputLastMoveAt < INPUT_REPEAT_MS) return false;
+    }
+    if(typeof payload.timeStamp === "number") __inputLastMoveAt = payload.timeStamp;
+    tryMove(dx, dy);
+    return true;
+  }
+  if(type === "drink"){
+    if(payload.repeat) return false; // held Q / held X: one drink per press
+    drinkPotion();
+    return true;
+  }
+  return false; // unknown action: ignored, no throw, no turn
+}
+window.addEventListener("blur", function(){ setWindowFocused(false); });
+window.addEventListener("focus", function(){ setWindowFocused(true); });
+
+document.addEventListener("keydown", function(ev){
+  var key = ev.key || "";
+  var action = BINDINGS[key] || BINDINGS[key.toLowerCase()];
+  if(!action) return;
+  if(action === "start"){
+    // As before: Enter / Space preventDefault on the start screen only;
+    // Enter on the death / win screens starts without preventing.
+    if(gameState === "start") ev.preventDefault();
+    // G14 (Phase 2 fix): NO early return when focus is on the start/again
+    // button. The old code returned here relying on the button's native
+    // click — but it had just called preventDefault(), which cancels that
+    // click, so Enter/Space could never start the game from the keyboard
+    // (found by the Phase 2 live Electron boot test; the vm harnesses had
+    // masked it because their fake events carry no ev.target). Dispatching
+    // here is safe: if the native click also fires, the dispatcher's menu
+    // gate ignores the second start once playing.
+    dispatchAction("start", { repeat: ev.repeat });
+  } else if(action === "drink"){
+    dispatchAction("drink", { repeat: ev.repeat });
+  } else {
+    var d = DIRS[action];
+    if(d){ ev.preventDefault(); dispatchAction("move", { dx: d[0], dy: d[1], repeat: ev.repeat, timeStamp: ev.timeStamp }); }
+  }
+});
+document.querySelectorAll("#touch button").forEach(function(btn){
+  btn.addEventListener("click", function(){
+    var d = DIRS[btn.getAttribute("data-dir")];
+    if(d) dispatchAction("move", { dx: d[0], dy: d[1] });
+  });
+});
+document.getElementById("drinkBtn").addEventListener("click", function(){ dispatchAction("drink"); });
+document.getElementById("muteBtn").addEventListener("click", toggleMute);
+
+/* ================= Gamepad ================= */
+// Standard-mapping pad, polled once per animation frame from draw().
+// D-pad (12/13/14/15) or left stick moves — the same dispatchAction()
+// path as the arrow keys. A (0) / Start (9) starts or restarts — the same
+// dispatchAction("start") path as Enter. X (2) / B (1) drinks a potion —
+// the same dispatchAction("drink") path as Q. Buttons are edge-triggered
+// (one action per press); a held direction repeats every ~170 ms so a
+// held stick walks steadily. At most one action is dispatched per poll,
+// so a simultaneous button press + held direction can never spend two
+// turns in a single frame.
+// A missing or broken gamepad API must never break the game: every access
+// is guarded and the whole poll is try/catch-wrapped.
+var __padPrev = { buttons: [] };
+var __padLastMove = 0, __padLastDir = "";
+function pollGamepad(now){
+  try{
+    if(!navigator.getGamepads) return;
+    var pads = navigator.getGamepads();
+    var gp = null;
+    for(var i=0;i<pads.length;i++){ if(pads[i] && pads[i].connected){ gp = pads[i]; break; } }
+    if(!gp){ __padPrev = { buttons: [] }; return; }
+    var b = gp.buttons || [];
+    function pressed(idx){ return !!(b[idx] && b[idx].pressed); }
+    function edge(idx){ return pressed(idx) && !__padPrev.buttons[idx]; }
+    // Start / confirm: A or Start. Potion: X or B. Both route through
+    // dispatchAction(), which enforces menu gating, the focus gate and
+    // edge-triggering. At most ONE action per poll: a button press plus
+    // a held direction in the same frame spends one turn, never two.
+    var acted = false;
+    if(edge(0) || edge(9)){ acted = dispatchAction("start"); }
+    else if(edge(2) || edge(1)){ acted = dispatchAction("drink"); }
+    // Movement
+    if(gameState === "playing" && !acted){
+      var dx = 0, dy = 0;
+      if(pressed(14)) dx = -1; else if(pressed(15)) dx = 1;
+      else if(pressed(12)) dy = -1; else if(pressed(13)) dy = 1;
+      else {
+        var ax = (gp.axes && gp.axes[0]) || 0, ay = (gp.axes && gp.axes[1]) || 0;
+        if(Math.abs(ax) > 0.5 || Math.abs(ay) > 0.5){
+          if(Math.abs(ax) > Math.abs(ay)) dx = ax > 0 ? 1 : -1; else dy = ay > 0 ? 1 : -1;
+        }
+      }
+      var dirKey = dx + "," + dy;
+      if(dx || dy){
+        var t = (typeof now === "number") ? now : 0;
+        if(dirKey !== __padLastDir || t - __padLastMove >= 170){
+          __padLastDir = dirKey; __padLastMove = t;
+          dispatchAction("move", { dx: dx, dy: dy });
+        }
+      } else { __padLastDir = ""; }
+    }
+    __padPrev = { buttons: b.map(function(x){ return !!x.pressed; }) };
+  }catch(e){ /* a broken gamepad must never break the game */ }
+}
+window.addEventListener("gamepadconnected", function(ev){
+  try{ logMsg("Gamepad connected — D-pad / stick moves, A starts, X drinks a potion."); }catch(e){}
+});
+
+function startGame(){
+  audio();
+  document.getElementById("startScreen").classList.add("hidden");
+  document.getElementById("endScreen").classList.add("hidden");
+  resetRun();
+  focusEl(document.getElementById("game"));
+}
+document.getElementById("startBtn").addEventListener("click", function(){ dispatchAction("start"); });
+document.getElementById("againBtn").addEventListener("click", function(){ dispatchAction("start"); });
