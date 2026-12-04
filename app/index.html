@@ -107,6 +107,9 @@
   <span class="stat"><span class="lbl">Potions</span><b id="potNum">1</b>
     <button id="drinkBtn" title="Drink a potion (Q)">🧪 Drink</button>
   </span>
+  <span class="stat"><span class="lbl">💣</span><b id="consBomb">1</b></span>
+  <span class="stat"><span class="lbl">🩹</span><b id="consBandage">1</b></span>
+  <span class="stat"><span class="lbl">💨</span><b id="consSmoke">0</b></span>
   <button id="muteBtn" title="Mute sound" aria-pressed="false">🔊 Sound</button>
 </div>
 
@@ -116,14 +119,18 @@
   <div class="overlay" id="startScreen">
     <div class="card">
       <h1>⚔️ The Mossy Crypt</h1>
-      <h2>A torch-lit roguelike — five floors down, one way out</h2>
-      <p>You are a knight with a torch and a rusty sword. Descend through five floors of mossy stone crypts, slay skeletons, bats and slimes, and on <b>Floor 5</b> defeat the <b style="color:var(--gold)">Bone King</b> to win. Death is permanent — there are no continues.</p>
+      <h2>A torch-lit roguelike — twenty-five floors down, one way out</h2>
+      <p>Choose a class below, then descend through twenty-five floors of crypts, halls and cathedrals. Slay the bosses of floors <b>5</b>, <b>10</b>, <b>15</b> and <b>20</b> to descend further, and on <b>Floor 25</b> defeat the <b style="color:var(--gold)">Crypt Sovereign</b> to win. Death is permanent — there are no continues.</p>
       <div class="controls">
         <div><b>Move / Attack</b> — Arrow keys or WASD (bump an enemy to hit it)</div>
         <div><b>Drink potion</b> — Q &nbsp;·&nbsp; <b>Stairs</b> — walk onto them to descend</div>
+        <div><b>Bomb / Bandage / Smoke</b> — B / N / V &nbsp;·&nbsp; <b>Merchant</b> — M near a merchant</div>
         <div><b>Touch</b> — on-screen pad on phones</div>
         <div><b>Gamepad</b> — D-pad / left stick to move, A to start, X to drink a potion</div>
       </div>
+      <div class="controls" id="classSelect"></div>
+      <div class="controls"><div><b>Choose your class</b> — press 1 Knight, 2 Rogue, 3 Acolyte, 4 Ranger (default Knight)</div></div>
+      <div class="controls"><div><b>Difficulty</b> — <span id="diffName">Wanderer</span> (press D to change: Delver · Wanderer · Nightmare)</div></div>
       <br>
       <button class="bigbtn" id="startBtn">Enter the Crypt</button>
     </div>
@@ -137,8 +144,29 @@
         <div><div class="n" id="sumFloor">1</div><div class="t">Floor reached</div></div>
         <div><div class="n" id="sumKills">0</div><div class="t">Kills</div></div>
         <div><div class="n" id="sumGold">0</div><div class="t">Gold</div></div>
+        <div><div class="n" id="sumTurns">0</div><div class="t">Turns</div></div>
       </div>
+      <div id="runSummaryLine"></div>
+      <div id="newAchievementsLine"></div>
       <button class="bigbtn" id="againBtn">New Run</button>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="merchantOverlay" role="dialog" aria-labelledby="merchantTitle">
+    <div class="card">
+      <h1 id="merchantTitle">🧑‍🌾 Wandering Merchant</h1>
+      <p>Your gold: <b id="merchantGold" style="color:var(--gold)">0</b></p>
+      <pre id="merchantStock" style="text-align:left;white-space:pre-wrap;font-family:inherit;font-size:14px;line-height:1.7;color:var(--dim)"></pre>
+      <p>
+        <button class="bigbtn" id="merchantBuy0">Buy 1</button>
+        <button class="bigbtn" id="merchantBuy1">Buy 2</button>
+        <button class="bigbtn" id="merchantBuy2">Buy 3</button>
+      </p>
+      <p>
+        <button class="bigbtn ghostbtn" id="merchantRerollBtn">Re-roll wares</button>
+        <button class="bigbtn ghostbtn" id="merchantCloseBtn">Leave (M / Esc)</button>
+      </p>
+      <p style="font-size:13px;color:var(--dim)">Keys 1–3 buy · M or Esc closes · buying costs no turn, only gold.</p>
     </div>
   </div>
 
@@ -167,13 +195,24 @@
 
 <script src="../src/core/config.js"></script>
 <script src="../src/core/rng.js"></script>
+<script src="../src/core/difficulty.js"></script>
+<script src="../src/dungeon/biomes.js"></script>
+<script src="../src/progression/classes.js"></script>
+<script src="../src/progression/equipment.js"></script>
+<script src="../src/progression/relics.js"></script>
 <script src="../src/core/state.js"></script>
+<script src="../src/core/achievements.js"></script>
+<script src="../src/platform/persistence.js"></script>
 <script src="../src/presentation/audio.js"></script>
 <script src="../src/dungeon/generation.js"></script>
 <script src="../src/dungeon/pathfinding.js"></script>
+<script src="../src/dungeon/features.js"></script>
 <script src="../src/combat/enemies.js"></script>
+<script src="../src/combat/bosses.js"></script>
 <script src="../src/combat/combat.js"></script>
+<script src="../src/progression/economy.js"></script>
 <script src="../src/core/turn-engine.js"></script>
+<script src="../src/core/serialization.js"></script>
 <script src="../src/presentation/interface.js"></script>
 <script src="../src/presentation/renderer.js"></script>
 <script src="../src/platform/input.js"></script>
