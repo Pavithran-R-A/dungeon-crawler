@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "modules": [
+    "src/core/config.js",
+    "src/core/rng.js",
+    "src/core/state.js",
+    "src/presentation/audio.js",
+    "src/dungeon/generation.js",
+    "src/dungeon/pathfinding.js",
+    "src/combat/enemies.js",
+    "src/combat/combat.js",
+    "src/core/turn-engine.js",
+    "src/presentation/interface.js",
+    "src/presentation/renderer.js",
+    "src/platform/input.js",
+    "src/core/boot.js"
+  ]
+}
