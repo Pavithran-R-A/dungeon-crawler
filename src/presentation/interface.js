@@ -1,7 +1,7 @@
 /* src/presentation/interface.js
  *
  * Globals defined: focusEl, showEnd, loseGame, winGame, updateHUD, logMsg,
- *   updateDifficultyDisplay, updateClassDisplay, buildAudioSettings,
+ *   announce, updateDifficultyDisplay, updateClassDisplay, buildAudioSettings,
  *   syncAudioSettingsUI
  * Globals used: gameState, floorNum, kills, gold, player, WEAPONS, messages, sfx, updateHUD, logMsg, document
  * Source: app/index.html lines 756-801
@@ -16,8 +16,9 @@
 // - end screen shown -> focus againBtn
 // - game (re)started -> focus the board canvas (tabindex="-1") so focus
 //   never stays on a now-hidden button
-// Focus is moved, not trapped: Tab still cycles normally (no focus trap
-// in this workstream — full modal trapping is Phase 7 a11y work).
+// Phase 7 WS-3 (D-7.6): focus is moved AND trapped — trapFocus() in
+// src/presentation/focus.js cycles Tab inside the topmost overlay;
+// startGame()/startDailyRun() release the trap on game start.
 // Escape is intentionally a no-op everywhere: it never closes an overlay,
 // restarts, or spends a turn (see the keydown handler).
 function focusEl(el){ if(el && typeof el.focus === "function"){ try{ el.focus(); }catch(e){} } }
@@ -48,6 +49,10 @@ function showEnd(win, title, sub){
         return id;
       });
       naLine.textContent = "Unlocked: " + names.join(", ");
+      // Phase 7 WS-4: achievement unlocks are announced (polite) —
+      // fireAchievementEvent lives in serialization.js, so the
+      // announcement happens here where the unlocks are rendered.
+      announce("Achievement unlocked: " + names.join(", "));
     } else {
       naLine.textContent = "";
     }
@@ -98,7 +103,13 @@ function showEnd(win, title, sub){
     pbLine.textContent = personalBestsLine();
   }
   document.getElementById("endScreen").classList.remove("hidden");
+  // Phase 7 WS-4: death / win is announced (assertive) — the event
+  // the log line alone cannot push with priority.
+  announce(title + ((/[.!?]$/.test(title)) ? " " : ". ") + sub, "assertive");
   focusEl(document.getElementById("againBtn"));
+  // Phase 7 WS-3 (D-7.6): trap Tab inside the end overlay; startGame()
+  // releases the trap (restoring focus to the invoker) on game start.
+  try{ if(typeof trapFocus === "function") trapFocus(document.getElementById("endScreen")); }catch(e){}
   updateHUD();
 }
 function loseGame(){
@@ -165,6 +176,15 @@ function updateHUD(){
   // app/index.html patch (§5); pre-integration this is a no-op.
   var objEl = document.getElementById("objectiveLine");
   if(objEl && typeof objectiveText === "function") objEl.textContent = objectiveText();
+  // Phase 7 WS-4: boss-floor entry is announced (assertive) once per
+  // entry, using the objective line's own boss wording.
+  if(typeof floorNum === "number" && floorNum !== _a11yLastFloor){
+    _a11yLastFloor = floorNum;
+    if(typeof isBossFloor === "function" && isBossFloor(floorNum)
+       && typeof objectiveText === "function"){
+      announce("Boss floor. " + objectiveText() + ".", "assertive");
+    }
+  }
 }
 
 /* Phase 3 WS-2: start-screen class list. Rebuilds the #classSelect rows
@@ -179,6 +199,30 @@ function updateClassDisplay(){
     return "<div>" + c.key + " — <b>" + c.name + "</b>: " + c.desc + sel + "</div>";
   }).join("");
 }
+/* Phase 7 WS-4: accessible status announcements (D-7.7).
+ * announce(msg, priority) writes msg into a visually-hidden aria-live
+ * region in app/index.html: #srAnnouncer (polite, the default) or
+ * #srAnnouncerAssertive (assertive). It is for events the #log does
+ * not cover or that need assertive priority — death, win, achievement
+ * unlocks, boss-floor entry — NOT a second copy of every log line
+ * (the #log itself is already aria-live=polite). Returns true when
+ * the message was written, false when the message is unusable or the
+ * region is absent. Never throws. */
+function announce(msg, priority){
+  try{
+    if(typeof msg !== "string" || !msg) return false;
+    var id = (priority === "assertive") ? "srAnnouncerAssertive" : "srAnnouncer";
+    var el = document.getElementById(id);
+    if(!el) return false;
+    el.textContent = msg;
+    return true;
+  }catch(e){ return false; }
+}
+/* Phase 7 WS-4: floor last seen by updateHUD, so a boss-floor entry
+ * is announced exactly once (updateHUD runs every turn). Initialised
+ * to the floor live at module load. */
+var _a11yLastFloor = (typeof floorNum === "number") ? floorNum : 1;
+
 function logMsg(msg){
   messages.unshift(msg);
   if(messages.length > 4) messages.pop();

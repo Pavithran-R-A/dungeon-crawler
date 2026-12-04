@@ -41,11 +41,26 @@ function showCanvasError(which){
     "Diagnostic: getContext(\"2d\") returned null for the " + label +
     " canvas, so the dungeon map cannot be drawn. Your progress is safe — only the picture is missing.";
   if(canvasErrorEl) canvasErrorEl.classList.remove("hidden");
+  // Phase 7 WS-3 (D-7.6): trap Tab inside the error overlay while it
+  // is visible (replaces any start-overlay trap: the error is topmost).
+  try{ if(typeof trapFocus === "function") trapFocus(canvasErrorEl); }catch(e){}
   logMsg("WARNING: The game board can't be drawn (" + label + " unavailable) — the game continues by log and HUD.");
 }
 function hideCanvasError(){
   canvasErrorShown = false;
   if(canvasErrorEl) canvasErrorEl.classList.add("hidden");
+  // Phase 7 WS-3 (D-7.6): release the error overlay's trap; when the
+  // board failed at boot the start screen is still up, so re-trap it
+  // and Tab keeps cycling inside the start overlay.
+  try{ if(typeof releaseFocus === "function") releaseFocus(); }catch(e){}
+  try{
+    if(typeof gameState !== "undefined" && gameState === "start"
+      && typeof trapFocus === "function"){
+      var _ss = document.getElementById("startScreen");
+      if(_ss && _ss.classList && typeof _ss.classList.contains === "function"
+        && !_ss.classList.contains("hidden")) trapFocus(_ss);
+    }
+  }catch(e){}
 }
 function retryCanvas(){
   // Re-attempt context creation for whichever canvas lost it. A browser
@@ -179,6 +194,56 @@ var _ITEM_FALLBACK_COLOR = {
   "item-relic-unidentified": "#b48ce8", "item-weapon": "#c9a86a"
 };
 
+/* ---- Phase 7 WS-4: accessibility hooks (D-7.7) ----
+ * _a11y() reads the applied settings from window.__a11y, published
+ * by applyA11ySettings() (src/presentation/a11y.js). Guarded: when
+ * a11y.js is absent (window.__a11y undefined) every field falls back
+ * to today's behaviour exactly. _a11yProbe records what draw() actually
+ * used this frame (torch alpha, flicker, float rise, whether a hit
+ * flash was drawn, how many colourblind markers) so the vm harness
+ * can prove the settings take effect without a real canvas. */
+var _a11yProbe = { torchAlpha: 0.6, flick: 0, floatRise: 1.1, floatY: null, flashDrawn: false, markers: 0 };
+function _a11y(){
+  try{
+    if(typeof window !== "undefined" && window && window.__a11y && typeof window.__a11y === "object"){
+      var a = window.__a11y;
+      return {
+        textScale: (typeof a.textScale === "number" && !isNaN(a.textScale)) ? a.textScale : 1,
+        darkness: (typeof a.darkness === "number" && !isNaN(a.darkness)) ? a.darkness : 0.6,
+        contrast: (typeof a.contrast === "number" && !isNaN(a.contrast)) ? a.contrast : 1,
+        reducedMotion: !!a.reducedMotion,
+        flashing: (typeof a.flashing === "boolean") ? a.flashing : true,
+        colorblind: !!a.colorblind
+      };
+    }
+  }catch(e){}
+  return { textScale:1, darkness:0.6, contrast:1, reducedMotion:false, flashing:true, colorblind:false };
+}
+/* Non-colour tile marker for colorblind mode: distinct shape per
+ * feature (trap = triangle, shrine = circle, fountain = square) plus
+ * a corner letter glyph, all in white so shape — never colour — is
+ * the differentiator. Drawn by the caller only when colorblind is on. */
+function _drawA11yMarker(ctx, kind, px, py){
+  var cx = px + tile/2, cy = py + tile/2, r = tile*0.32;
+  ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
+  ctx.beginPath();
+  if(kind === "trap"){
+    ctx.moveTo(cx, cy-r); ctx.lineTo(cx+r, cy+r*0.8); ctx.lineTo(cx-r, cy+r*0.8); ctx.closePath();
+  } else if(kind === "shrine"){
+    ctx.arc(cx, cy, r, 0, Math.PI*2);
+  } else {
+    ctx.rect(px+tile*0.18, py+tile*0.18, tile*0.64, tile*0.64);
+  }
+  ctx.stroke();
+  ctx.font = "bold " + Math.max(9, Math.floor(tile*0.34)) + "px Georgia,serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "rgba(0,0,0,.85)"; ctx.lineWidth = 3;
+  var glyph = (kind === "trap") ? "T" : (kind === "shrine") ? "S" : "F";
+  ctx.strokeText(glyph, px+tile*0.16, py+tile*0.16);
+  ctx.fillText(glyph, px+tile*0.16, py+tile*0.16);
+  _a11yProbe.markers++;
+}
+
 function draw(now){
   requestAnimationFrame(draw);
   pollGamepad(now);
@@ -222,7 +287,13 @@ function draw(now){
   // not a per-frame step, so it needs no change for G12.
   // COSMETIC: the Math.random() flicker term below is visual only — it
   // never consumes gameplay RNG (G02).
-  var flick = Math.sin(now/90)*0.5 + Math.sin(now/37)*0.3 + Math.random()*0.25;
+  // Phase 7 WS-4: reducedMotion fixes the flick at its mean (0.125 =
+  // the mean of the random term; the two sine terms average 0), so the
+  // torch burns steady instead of flickering.
+  var a11y = _a11y();
+  _a11yProbe.markers = 0; _a11yProbe.flashDrawn = false; _a11yProbe.floatY = null;
+  var flick = a11y.reducedMotion ? 0.125 : (Math.sin(now/90)*0.5 + Math.sin(now/37)*0.3 + Math.random()*0.25);
+  _a11yProbe.flick = flick;
 
   // Tiles — Phase 5 sprite tilesets, one sprite per tile, keyed by the
   // floor's biome short id (mossy/flooded/ember/fungal/bone; "mossy"
@@ -286,6 +357,7 @@ function draw(now){
     var tid = (typeof TRAP_SPRITE !== "undefined" && TRAP_SPRITE && TRAP_SPRITE[t.kind]) || "trap-spike";
     if(spritesOn) drawSprite(ctx, tid, tx, ty, tile);
     else { ctx.fillStyle = "#c9a227"; ctx.fillRect(tx+tile*0.25, ty+tile*0.25, tile*0.5, tile*0.5); }
+    if(a11y.colorblind) _drawA11yMarker(ctx, "trap", tx, ty);
   });
   if(typeof merchant !== "undefined" && merchant){
     var mx = offX + merchant.x*tile, my = offY + merchant.y*tile;
@@ -299,6 +371,7 @@ function draw(now){
     var fx = offX + fn.x*tile, fy = offY + fn.y*tile;
     if(spritesOn) drawSprite(ctx, "prop-fountain", fx, fy, tile);
     else { ctx.fillStyle = "#7fc8e8"; ctx.fillRect(fx+tile*0.2, fy+tile*0.2, tile*0.6, tile*0.6); }
+    if(a11y.colorblind) _drawA11yMarker(ctx, "fountain", fx, fy);
   });
   // Phase 4 coordinator (b): shrines — an unspent shrine draws its sprite
   // so the player can see it on the board before the adjacency log fires;
@@ -315,13 +388,17 @@ function draw(now){
       if(!spriteExists(shid)) shid = "prop-shrine-ember";
       drawSprite(ctx, shid, sx, sy, tile);
     } else { ctx.fillStyle = "#b48ce8"; ctx.fillRect(sx+tile*0.2, sy+tile*0.2, tile*0.6, tile*0.6); }
+    if(a11y.colorblind) _drawA11yMarker(ctx, "shrine", sx, sy);
   });
 
   // Enemies (with HP number + bar)
   enemies.forEach(function(e){
     var px = offX + e.x*tile, py = offY + e.y*tile;
     var size = e.boss ? tile*1.7 : tile*0.95;
-    if(e.flash > 0){ ctx.fillStyle = "rgba(255,80,50,.55)"; ctx.fillRect(px- (e.boss?tile*0.35:0), py-(e.boss?tile*0.35:0), e.boss?tile*1.7:tile, e.boss?tile*1.7:tile); e.flash = Math.max(0, e.flash-0.08); }
+    // Phase 7 WS-4: flashing:false skips the hit-flash draw (the flash
+    // value still decays, so re-enabling flashing never replays a stale
+    // hit). The draw is the discrete flash the setting controls.
+    if(e.flash > 0){ if(a11y.flashing){ ctx.fillStyle = "rgba(255,80,50,.55)"; ctx.fillRect(px- (e.boss?tile*0.35:0), py-(e.boss?tile*0.35:0), e.boss?tile*1.7:tile, e.boss?tile*1.7:tile); _a11yProbe.flashDrawn = true; } e.flash = Math.max(0, e.flash-0.08); }
     // Phase 5: boss sprites are "boss-<type>" when the engine has one
     // (duchess/matriarch/sporemother/sovereign); the Bone King has no
     // boss sprite, so he uses "enemy-king" at boss size. The sprite is
@@ -357,7 +434,7 @@ function draw(now){
 
   // Hero — torch-bearing knight
   var hx = offX + player.x*tile, hy = offY + player.y*tile;
-  if(player.flash > 0){ ctx.fillStyle = "rgba(255,80,50,.5)"; ctx.fillRect(hx,hy,tile,tile); player.flash = Math.max(0, player.flash-0.08); }
+  if(player.flash > 0){ if(a11y.flashing){ ctx.fillStyle = "rgba(255,80,50,.5)"; ctx.fillRect(hx,hy,tile,tile); _a11yProbe.flashDrawn = true; } player.flash = Math.max(0, player.flash-0.08); }
   // Phase 5: the hero sprite follows the selected class (player-knight /
   // player-rogue / player-acolyte / player-ranger); an unknown class
   // falls back to the knight sprite. The torch is its own animated
@@ -390,9 +467,13 @@ function draw(now){
     ctx.fillText("DOWN", lx+tile/2, ly+tile-5);
   }
 
-  /* Torch light: darkness with a flickering hole around the hero */
+  /* Torch light: darkness with a flickering hole around the hero.
+   * Phase 7 WS-4: the darkness alpha is settings.a11y.darkness
+   * (default 0.6 = today's literal 0.60). */
   lctx.clearRect(0,0,w,h);
-  lctx.fillStyle = "rgba(4,5,2,0.60)"; lctx.fillRect(0,0,w,h);
+  var torchAlpha = a11y.darkness;
+  lctx.fillStyle = "rgba(4,5,2," + torchAlpha + ")"; lctx.fillRect(0,0,w,h);
+  _a11yProbe.torchAlpha = torchAlpha;
   lctx.globalCompositeOperation = "destination-out";
   var cxp = hx+tile/2, cyp = hy+tile/2;
   var radius = tile*(6 + flick*0.35);
@@ -418,9 +499,39 @@ function draw(now){
   // G12: decay by elapsed real time (1s lifetime), not per frame — at
   // 120Hz the old fixed 0.016/frame faded twice as fast as at 60Hz.
   floats = floats.filter(function(f){ return f.life > 0; });
+  // Phase 7 WS-1 (F5): floats spawned on the same tile in the same
+  // frame used to draw exactly on top of each other. Cap how many may
+  // coexist on one tile — the oldest expire early instead of stacking —
+  // and spread the survivors across the tile in lanes (lane = index
+  // among the same-tile live floats). Lifetime, colours and the G12
+  // real-time decay are unchanged.
+  var MAX_FLOATS_PER_TILE = 4;
+  var _floatsByTile = {};
+  floats.forEach(function(f){
+    var k = f.x + "," + f.y;
+    (_floatsByTile[k] = _floatsByTile[k] || []).push(f);
+  });
+  Object.keys(_floatsByTile).forEach(function(k){
+    var list = _floatsByTile[k], i;
+    for(i = 0; i < list.length - MAX_FLOATS_PER_TILE; i++) list[i].life = 0;
+  });
+  floats = floats.filter(function(f){ return f.life > 0; });
+  _floatsByTile = {};
+  floats.forEach(function(f){
+    var k = f.x + "," + f.y;
+    (_floatsByTile[k] = _floatsByTile[k] || []).push(f);
+  });
+  // Phase 7 WS-4: reducedMotion kills the float rise (fade only) —
+  // the rise factor is 0 instead of today's 1.1.
+  var floatRise = a11y.reducedMotion ? 0 : 1.1;
+  _a11yProbe.floatRise = floatRise;
   floats.forEach(function(f){
     f.life -= dtMs / 1000;
-    var px2 = offX + f.x*tile + tile/2, py2 = offY + f.y*tile - (1-f.life)*tile*1.1;
+    var _list = _floatsByTile[f.x + "," + f.y];
+    var _lane = _list.indexOf(f);
+    var _spread = (_lane - (_list.length - 1) / 2) * tile * 0.22;
+    var px2 = offX + f.x*tile + tile/2 + _spread, py2 = offY + f.y*tile - (1-f.life)*tile*floatRise;
+    _a11yProbe.floatY = py2;
     ctx.font = "bold " + Math.max(12, Math.floor(tile*0.5)) + "px Georgia,serif";
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.globalAlpha = Math.max(0, f.life);
