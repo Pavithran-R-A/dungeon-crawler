@@ -1,0 +1,20 @@
+CELL | skilled cap1200 | knight / delver | wins 0/42 | mean floors 7.76
+CELL | skilled cap1200 | knight / wanderer | wins 0/42 | mean floors 4.14
+CELL | skilled cap1200 | knight / nightmare | wins 0/42 | mean floors 3.00
+CELL | skilled cap1200 | rogue / delver | wins 0/42 | mean floors 6.74
+CELL | skilled cap1200 | rogue / wanderer | wins 0/42 | mean floors 4.43
+CELL | skilled cap1200 | rogue / nightmare | wins 0/42 | mean floors 2.90
+CELL | skilled cap1200 | acolyte / delver | wins 1/42 | mean floors 11.24
+CELL | skilled cap1200 | acolyte / wanderer | wins 0/42 | mean floors 6.29
+CELL | skilled cap1200 | acolyte / nightmare | wins 0/42 | mean floors 3.74
+CELL | skilled cap1200 | ranger / delver | wins 0/42 | mean floors 9.74
+CELL | skilled cap1200 | ranger / wanderer | wins 0/42 | mean floors 5.50
+CELL | skilled cap1200 | ranger / nightmare | wins 0/42 | mean floors 3.40
+Cap-1200 sweep wall time: 831.9s
+TOTAL | skilled cap1200: 504 runs, 1 wins, 470 dead, 33 stalled, 0 exceptions, 0 invalid runs | floor-3 death share 159/470 = 0.3383
+BAND | delver | wins 1/168 = 0.60% | band 10-25% | NOT MET | mean floors 8.8690 | floor-3 death share 12/147 = 0.0816 | mean turns of wins 1165.0
+BAND | wanderer | wins 0/168 = 0.00% | band 3-10% | NOT MET | mean floors 5.0893 | floor-3 death share 46/160 = 0.2875 | mean turns of wins n/a
+BAND | nightmare | wins 0/168 = 0.00% | band 0-5% | MET | mean floors 3.2619 | floor-3 death share 101/163 = 0.6196 | mean turns of wins n/a
+WINS | mean turns 1165.0 | min 1165 | max 1165 | iteration-bound stalls (turns<cap) 0
+
+WS-6 CAP-1200 EXECUTION VALID: all 504 runs executed, 0 exceptions, 0 invalid transitions

@@ -1,0 +1,42 @@
+PASS | A1 R-1: Crypt Thief minFloor is 4 (was 3) | thief minFloor=4
+PASS | A2 R-1: Moss Acolyte (healer) minFloor is 4 (was 3) | acolyte minFloor=4
+PASS | A3 R-1: Crypt Archer still unlocks at floor 3 | archer minFloor=3
+PASS | A4 R-3: Nightmare enemyAtkMult is 1.2 (was 1.3) | enemyAtkMult=1.2
+PASS | A5 R-3: Nightmare enemyHpMult is still 1.3 | enemyHpMult=1.3
+PASS | A6 R-3: Nightmare potionDropMult is 0.85 (was 0.75) | potionDropMult=0.85
+PASS | A7 Delver unchanged (0.8x hp/atk, 2 potions)
+PASS | A8 Wanderer unchanged (1.0x, 1 potion)
+PASS | A9 R-2: kill potion-drop chance is 0.40 (was 0.35)
+PASS | B1 F-1: onEliteKilled pays a positive bonus purse | bonus=19 goldDelta=19
+PASS | B2 F-1: goldEarned increases by exactly the bonus | goldEarned delta=19 bonus=19
+PASS | B3 F-2: elite kill grants a relic to a fresh hero | relics 0 -> 1
+PASS | B4 F-2: relicsFound increases by exactly 1 on the elite grant | relicsFound delta=1
+    (elite relic granted; relicsFound delta=1; cursed delta=0; ids=["sharp-edge"])
+PASS | B5 F-2: cursedRelicsFound never decreases on a grant
+PASS | B6 F-2: 40-grant loop — relicsFound increases by exactly the number of grants | granted=40 delta=40
+PASS | B7 F-2: 40-grant loop — cursedRelicsFound increases by exactly the number of cursed grants | cursedGranted=5 delta=5
+PASS | C1 load-order.json lists 40 modules (Phase 8 adds no src module) | got 40
+CELL | skilled | knight / delver | wins 0/12 | mean floors 6.42
+CELL | skilled | knight / wanderer | wins 0/12 | mean floors 4.00
+CELL | skilled | knight / nightmare | wins 0/12 | mean floors 2.96
+CELL | skilled | rogue / delver | wins 0/12 | mean floors 6.46
+CELL | skilled | rogue / wanderer | wins 0/12 | mean floors 4.50
+CELL | skilled | rogue / nightmare | wins 0/12 | mean floors 2.88
+CELL | skilled | acolyte / delver | wins 0/12 | mean floors 9.96
+CELL | skilled | acolyte / wanderer | wins 0/12 | mean floors 6.46
+CELL | skilled | acolyte / nightmare | wins 0/12 | mean floors 3.67
+CELL | skilled | ranger / delver | wins 0/12 | mean floors 8.08
+CELL | skilled | ranger / wanderer | wins 0/12 | mean floors 4.88
+CELL | skilled | ranger / nightmare | wins 0/12 | mean floors 3.38
+Spot re-run wall time: 389.0s
+TOTAL | skilled spot re-run: 288 runs, 0 wins, 256 dead, 32 stalled | mean floors D 7.73 / W 4.96 / N 3.22 | floor-3 death share 88/256 = 0.3438 (baseline 0.3284)
+PASS | D1 spot re-run executed all 288 runs | executed=288
+PASS | D2 spot re-run: no run threw an exception | exceptions=0
+PASS | D3 spot re-run: every run ended in a valid state (no invalid transitions) | invalid=0
+REPORT | D4 Delver mean floors post=7.7292 baseline=7.1146 delta=+0.6146 (SE ~0.32)
+REPORT | D5 Wanderer mean floors post=4.9583 baseline=4.9792 delta=-0.0209 (SE ~0.30)
+REPORT | D6 Nightmare mean floors post=3.2188 baseline=2.9792 delta=+0.2395 (SE ~0.09)
+REPORT | D7 floor-3 death share post=0.3438 baseline=0.3284 delta=+0.0154 (SE ~0.029)
+    (wins reported, never asserted: 0/288 skilled, cap 600 — see header)
+
+ALL PHASE 8 INTEGRATION CHECKS PASS (20 checks)

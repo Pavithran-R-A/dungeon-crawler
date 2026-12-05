@@ -1,0 +1,95 @@
+FAIL | A1 load-order.json lists 33 modules in the required dependency order | got 40 modules
+FAIL | A2 index.html script tags mirror load-order.json (33, same order) | got 40 tags
+PASS | A3 index.html contains #boonLine
+PASS | A3 index.html contains #dailyInfo
+PASS | A3 index.html contains #seedInput
+PASS | A3 index.html contains #dailyBtn
+PASS | A3 index.html contains #buildSummaryLine
+PASS | A3 index.html contains #deathRecapLine
+PASS | A3 index.html contains #competenceLine
+PASS | A3 index.html contains #personalBestsLine
+PASS | A3 index.html contains #objectiveLine
+PASS | A4 boot reaches the start screen, floor 1 validates | state=start validate={"ok":true}
+PASS | A5 draw() with an unspent shrine + live fountain does not throw
+PASS | A6 draw() with a spent shrine + dry fountain does not throw
+PASS | B1 dailySeedForDate(2026-12-04 UTC) is 20261204 (frozen YYYYMMDD integer)
+PASS | B2 dailySeedForDate is pure: same UTC date, different Date objects, same seed
+PASS | B3 different UTC dates give different daily seeds
+PASS | B4 same daily seed reproduces the identical dungeon (two boots)
+PASS | B5 dispatchAction("daily") starts a run on today's daily seed | seed=20261205 today=20261205
+PASS | B6 daily run is refused while a run is already playing
+PASS | B7 Y key starts the daily run from the start screen
+PASS | B8 daily-best recorded for a daily-seeded run (floor 1, 3 kills, lost) | {"date":"20261205","floorsReached":1,"kills":3,"won":false}
+PASS | B9 a non-daily run never touches the daily best
+PASS | B10 daily display shows today's seed | Daily run — seed 20261205. The same dungeon for every player today. No daily run recorded yet today.
+PASS | C1 same player-entered seed + same actions = same state
+PASS | C2 a different seed diverges
+PASS | C3 setPendingSeed stores the typed seed
+PASS | C4 startGame consumes the pending seed (run uses it)
+PASS | C5 parseSeedInput rejects junk, accepts plain digits
+PASS | D1 Ember Shrine: stepping on pays 10 gold, grants +2 attack, spends the shrine | gold=10 bonusAtk=2
+PASS | D2 Ember Shrine refusal: 5 gold cannot pay 10 — no cost, shrine unspent
+PASS | D3 Blood Shrine: pays 8 max HP, grants +10% lifesteal | maxhp=32 lifesteal=0.1
+PASS | D4 Nameless Shrine: pays 1 potion, grants one unidentified relic | potions=1 relics=["phantom-cloak"]
+PASS | D5 adjacency offer states the shrine cost in the log before committing | The Ember Shrine hums before you. Offer 10 gold to gain +2 attack. Step onto it to accept — or walk away, free.
+PASS | E1 every seeded campaign (8/8) holds >=1 shrine | 8/8
+PASS | E2 every seeded campaign (8/8) holds >=1 vault | 8/8
+PASS | E3 vault elite kill grants a relic (onEliteKilled) and records the elite kill | relics=1 eliteKills=1
+PASS | E4 vault ground relic pickup applies hidden (unidentifiedRelics tracks it) | relics=["brittle-charm","lucky-coin"] relicsFound 1 -> 2
+PASS | E5 vault pickup log never names the hidden relic | You gain a strange, unidentified relic. Its true nature is hidden until you descend. Starting boon unlocked: Demolition Kit — +1 starting bomb. The Elite Skeleton drops a relic: Brittle Charm (Cursed)! (+23 gold) Cursed relic! You gain the Brittle Charm (Cursed) — CURSED: +15% crit chance, but -6 max HP.
+PASS | F1 shrine grant with {unidentified:true} returns a relic and hides it | granted=heart-vessel
+PASS | F2 the hidden grant log never names the relic
+PASS | F3 descend() identifies every carried unidentified relic at once
+PASS | F4 identification log reveals the true name | You descend to floor 2. | The strange relic reveals itself: Heart Vessel — +8 max HP.
+PASS | F5 elite grant reveals immediately (name in the log, never hidden)
+PASS | G1 first secret-room entry logs a lore line and bumps loreFound | loreFound=1
+PASS | G2 re-entering the same secret room logs no second lore line
+PASS | H1 fountain step-on heals 10 HP and runs dry | hp=30
+PASS | H2 a dry fountain heals nothing on a second step
+PASS | H3 stepping on a fountain at full health wastes nothing (still usable)
+PASS | H4 resetRun resets relief tracking (lastReliefFloor 0, no fountains) | lastReliefFloor=0 fountains=0
+PASS | H5 pacing audit: 15 campaigns, relief gap <= 4 floors | campaigns=15 maxReliefGap=4 failures=[]
+PASS | H6 pacing audit: relic-source gap <= 3 floors for floors >= 3 | maxRelicGap=1
+PASS | I1 objective line on floor 1: "Find the stairs down — floor 1 of 25" | Find the stairs down — floor 1 of 25
+PASS | I2 objective line on a boss floor names the boss ("Slay the Bone King to descend") | Slay the Bone King to descend
+PASS | I3 objective line on floor 10 names its boss | Slay the Drowned Duchess to descend
+PASS | I4 objective line returns to the stairs goal off boss floors | Find the stairs down — floor 7 of 25
+PASS | J1 live flow: potion event unlocks potion-chugger AND the Trail Rations boon | events=["potion-chugger"]
+PASS | J2 the boon flag persists in meta.unlocks (survives a meta round-trip)
+PASS | J3 selected boon applies on run start (Knight 2 -> 3 potions) | potions=3
+PASS | J4 unlocked boons are listed on the start screen with the selected one starred | Starting boon (press U to cycle): None ★ · Trail Rations · Iron Constitution
+PASS | J5 dispatchAction("cycle-boon") cycles the selection on the start screen | none -> trail-rations
+PASS | J6 U key cycles the boon (keyboard route through the dispatcher)
+PASS | J7 cycle-boon is inert while a run is playing (start screen only)
+PASS | J8 a locked boon never applies on run start | potions=2
+PASS | J9 applyStartingBoon is a no-op once the boon is already applied (boonApplied guard) | potions=3
+PASS | K1 combat death: recap names the Skeleton, cause combat | Slain by the Skeleton on floor 1 (Mossy Crypt). It caught you in the open. A stronger weapon, a potion kept ready, or letting it come to you can turn the next fight.
+PASS | K2 combat death: competence line reports damage dealt | You dealt 0 damage.
+PASS | K3 combat death: personal bests line renders | Personal bests: deepest floor 1 · most kills in one run 0.
+PASS | K4 trap death: recap names the Spike Trap, cause trap | Slain by a Spike Trap on floor 1 (Mossy Crypt). Traps stay hidden until they fire. Step carefully through new rooms — and keep a potion ready after a close call.
+PASS | K5 blast death: recap names the explosion, cause exploder | Slain by the Volatile Wisp's explosion on floor 1 (Mossy Crypt). Volatile Wisps burst when they die, for 4 damage to anything close by. Make sure you can take the blast — or let it catch another enemy instead.
+PASS | K6 boss death: recap names The Bone King, cause boss | Slain by the The Bone King on floor 1 (Mossy Crypt). Bosses telegraph their big attacks — watch for the warning, then step out of reach before it lands.
+PASS | K7 shrine death: recap names the shrine bargain | The Blood Shrine's price claimed you on floor 1 (Mossy Crypt). The shrine's price was steep. Its bargains are always optional — walk away whenever the cost outweighs the gift.
+PASS | K8 win: death recap line is empty, competence + bests show
+PASS | K9 win: build summary line names the true build (class, weapon, seed) | Build: Knight · Rusty Sword · No relics · Wanderer · Seed 6006
+PASS | L1 blast-killed elite: relic granted, elite kill recorded, loot paid | relics=1 eliteKills=1 gold=32
+PASS | L2 blast-killed floor-5 boss descends to floor 6 (no soft-lock) | floor=6 state=playing
+PASS | L3 blast-killed floor-25 boss wins the run | state=won
+PASS | L4 blast kills hero AND boss: dead, floor stays 5 (no descend) | state=dead floor=5
+PASS | L5 no chain reaction: blast-killed wisp takes 3 but does not explode (hero takes exactly 4) | wispB hp=7 hero hp=36
+PASS | L6 no splitter children from a blast kill (brood slime dies silently) | enemies=0
+PASS | L7 follow-on guard: 40/40 blast boss-kills descend to floor 6 | descends=40/40
+PASS | L8 follow-on guard: 0 items on wall tiles after those 40 descends | wallItems=0
+PASS | M1 same seed + same 60 driven actions = same state (all systems on)
+PASS | M2 a different seed diverges with all systems on
+PASS | M3 serialize/restore round-trips the persisted mid-run core
+PASS | M4 restored run continues identically to the original (persisted core)
+PASS | M5 restore leaves the non-persisted v1 fields at boot defaults (no throw, Phase 7 owns the save shape)
+PASS | N1 generation validation: 25 floors x 3 difficulties x 14 seeds = 1,050 cases, all validate | cases=1050 bad=0
+PASS | O1 save/load preserves damageDealt + loreFound + unidentifiedRelics | damageDealt=7 loreFound=2 unidentified=["windstep"]
+PASS | O2 meta round-trip preserves dailyBest + unlock flags | daily=true unlock=true
+
+mc-phase4-integration: 88 PASS, 2 FAIL
+FAILURES:
+- A1 load-order.json lists 33 modules in the required dependency order
+- A2 index.html script tags mirror load-order.json (33, same order)

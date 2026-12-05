@@ -1,0 +1,23 @@
+PASS | A1 boot state is start screen | {"state":"start","floor":1,"hp":40,"maxhp":40,"x":23,"y":14,"kills":0,"gold":0,"potions":1,"turns":0,"enemies":11}
+PASS | A2 balance constants (24 weapons atk 4..36, heal 16, floors 25)
+PASS | A3 Enter starts a fresh run (Knight: 40 HP, 2 potions) | {"state":"playing","floor":1,"hp":40,"maxhp":40,"x":11,"y":7,"kills":0,"gold":0,"potions":2,"turns":0,"enemies":3}
+PASS | A4 arrow-key move: exactly 1 tile, +1 turn | {"state":"playing","floor":1,"hp":40,"maxhp":40,"x":12,"y":7,"kills":0,"gold":14,"potions":2,"turns":1,"enemies":3}
+PASS | A5 potion at full HP: not consumed, no turn spent | {"before":{"state":"playing","floor":1,"hp":40,"maxhp":40,"x":12,"y":7,"kills":0,"gold":14,"potions":2,"turns":1,"enemies":3},"after":{"state":"playing","floor":1,"hp":40,"maxhp":40,"x":12,"y":7,"kills":0,"gold":14,"potions":2,"turns":1,"enemies":3}}
+PASS | A6 potion at 5 HP: consumed, +1 turn, HP rises | {"before":{"state":"playing","floor":1,"hp":5,"maxhp":40,"x":12,"y":7,"kills":0,"gold":14,"potions":1,"turns":1,"enemies":3},"after":{"state":"playing","floor":1,"hp":21,"maxhp":40,"x":12,"y":7,"kills":0,"gold":14,"potions":0,"turns":2,"enemies":3}}
+PASS | A7 potion with 0 potions: no turn, no HP change | {"before":{"state":"playing","floor":1,"hp":5,"maxhp":40,"x":12,"y":7,"kills":0,"gold":14,"potions":0,"turns":2,"enemies":3},"after":{"state":"playing","floor":1,"hp":5,"maxhp":40,"x":12,"y":7,"kills":0,"gold":14,"potions":0,"turns":2,"enemies":3}}
+PASS | A8 bump-attack: enemy HP drops, +1 turn | enemy 9 -> 1, kills 0 -> 0
+PASS | A9 descend via stairs: floor +1, exactly +1 turn | floor 1 -> 2
+PASS | A10 setup: Bone King present on floor 5 | king@(9,3)
+PASS | A11 floor-5 boss kill descends to floor 6 (not a win) | {"state":"playing","floor":6,"hp":40,"maxhp":40,"x":14,"y":7,"kills":1,"gold":17,"potions":0,"turns":4,"enemies":27}
+PASS | A11b setup: Crypt Sovereign present on floor 25 | The Crypt Sovereign@(20,14)
+PASS | A11b floor-25 boss kill leads to won state | {"state":"won","floor":25,"hp":40,"maxhp":40,"x":11,"y":5,"kills":2,"gold":20,"potions":0,"turns":4,"enemies":3}
+PASS | A12 lethal hit leads to dead state | {"state":"dead","floor":1,"hp":0,"maxhp":40,"x":19,"y":9,"kills":0,"gold":0,"potions":2,"turns":0,"enemies":3}
+PASS | A13 Enter restarts from death: fresh run, turns 0 | {"state":"playing","floor":1,"hp":40,"maxhp":40,"x":22,"y":6,"kills":0,"gold":0,"potions":2,"turns":0,"enemies":4}
+PASS | A14 200 generated floors: all floor tiles + stairs reachable, nothing on stairs/player | 0 bad floors
+PASS | B1 const-random single-room: boss NOT on player tile | boss@(20,5) player@(6,9)
+PASS | B2 const-random single-room: all floor tiles reachable | 130/130
+PASS | C1 null-ctx boot + start + draw + move: no exception | clean
+PASS | C2 null-ctx game still reaches playing state | playing
+PASS | D1 rejecting resume: 0 unhandled rejections after 20 moves + potion | 0 rejection(s)
+
+ALL BASELINE CHECKS PASSED

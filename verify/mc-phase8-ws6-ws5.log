@@ -1,0 +1,160 @@
+PASS | WS-5 damageEnemy routes bomb kills through onEnemyDeath (D-8.3a)
+PASS | WS-5 damageEnemy has the post-onEnemyDeath floor/state guard
+PASS | WS-5 useBomb stops the target loop when the run ends mid-bomb
+PASS | DPS The Bone King / delver: per-turn sequence is exactly telegraph(0)/strike(atk+bonus)/normal(atk) | atk=5 bonus=4 cycle=4
+PASS | DPS The Bone King / delver: 29 complete aligned cycles, all length 4 | cycle sums 19,19,19,19,…
+PASS | DPS The Bone King / delver: long-run total stable at turnCount offsets 0-3 (within one strike — window edge) | totals off0=566 off1-3=570,570,570
+PASS | DPS The Bone King / wanderer: per-turn sequence is exactly telegraph(0)/strike(atk+bonus)/normal(atk) | atk=6 bonus=4 cycle=4
+PASS | DPS The Bone King / wanderer: 29 complete aligned cycles, all length 4 | cycle sums 22,22,22,22,…
+PASS | DPS The Bone King / wanderer: long-run total stable at turnCount offsets 0-3 (within one strike — window edge) | totals off0=656 off1-3=660,660,660
+PASS | DPS The Bone King / nightmare: per-turn sequence is exactly telegraph(0)/strike(atk+bonus)/normal(atk) | atk=7 bonus=4 cycle=4
+PASS | DPS The Bone King / nightmare: 29 complete aligned cycles, all length 4 | cycle sums 25,25,25,25,…
+PASS | DPS The Bone King / nightmare: long-run total stable at turnCount offsets 0-3 (within one strike — window edge) | totals off0=746 off1-3=750,750,750
+PASS | DPS The Drowned Duchess / delver: per-turn sequence is exactly telegraph(0)/strike(atk+bonus)/normal(atk) | atk=6 bonus=6 cycle=5
+PASS | DPS The Drowned Duchess / delver: 23 complete aligned cycles, all length 5 | cycle sums 30,30,30,30,…
+PASS | DPS The Drowned Duchess / delver: long-run total stable at turnCount offsets 0-3 (within one strike — window edge) | totals off0=714 off1-3=720,720,720
+PASS | DPS The Drowned Duchess / wanderer: per-turn sequence is exactly telegraph(0)/strike(atk+bonus)/normal(atk) | atk=8 bonus=6 cycle=5
+PASS | DPS The Drowned Duchess / wanderer: 23 complete aligned cycles, all length 5 | cycle sums 38,38,38,38,…
+PASS | DPS The Drowned Duchess / wanderer: long-run total stable at turnCount offsets 0-3 (within one strike — window edge) | totals off0=906 off1-3=912,912,912
+PASS | DPS The Drowned Duchess / nightmare: per-turn sequence is exactly telegraph(0)/strike(atk+bonus)/normal(atk) | atk=10 bonus=6 cycle=5
+PASS | DPS The Drowned Duchess / nightmare: 23 complete aligned cycles, all length 5 | cycle sums 46,46,46,46,…
+PASS | DPS The Drowned Duchess / nightmare: long-run total stable at turnCount offsets 0-3 (within one strike — window edge) | totals off0=1098 off1-3=1104,1104,1104
+PASS | DPS The Ember Matriarch / delver: per-turn sequence is exactly telegraph(0)/strike(atk+bonus)/normal(atk) | atk=8 bonus=6 cycle=4
+PASS | DPS The Ember Matriarch / delver: 29 complete aligned cycles, all length 4 | cycle sums 30,30,30,30,…
+PASS | DPS The Ember Matriarch / delver: long-run total stable at turnCount offsets 0-3 (within one strike — window edge) | totals off0=894 off1-3=900,900,900
+PASS | DPS The Ember Matriarch / wanderer: per-turn sequence is exactly telegraph(0)/strike(atk+bonus)/normal(atk) | atk=10 bonus=6 cycle=4
+PASS | DPS The Ember Matriarch / wanderer: 29 complete aligned cycles, all length 4 | cycle sums 36,36,36,36,…
+PASS | DPS The Ember Matriarch / wanderer: long-run total stable at turnCount offsets 0-3 (within one strike — window edge) | totals off0=1074 off1-3=1080,1080,1080
+PASS | DPS The Ember Matriarch / nightmare: per-turn sequence is exactly telegraph(0)/strike(atk+bonus)/normal(atk) | atk=12 bonus=6 cycle=4
+PASS | DPS The Ember Matriarch / nightmare: 29 complete aligned cycles, all length 4 | cycle sums 42,42,42,42,…
+PASS | DPS The Ember Matriarch / nightmare: long-run total stable at turnCount offsets 0-3 (within one strike — window edge) | totals off0=1254 off1-3=1260,1260,1260
+PASS | DPS The Spore Mother / delver: per-turn sequence is exactly telegraph(0)/strike(atk+bonus)/normal(atk) | atk=9 bonus=5 cycle=6
+PASS | DPS The Spore Mother / delver: 19 complete aligned cycles, all length 6 | cycle sums 50,50,50,50,…
+PASS | DPS The Spore Mother / delver: long-run total stable at turnCount offsets 0-3 (within one strike — window edge) | totals off0=995 off1-3=1000,1000,1000
+PASS | DPS The Spore Mother / wanderer: per-turn sequence is exactly telegraph(0)/strike(atk+bonus)/normal(atk) | atk=11 bonus=5 cycle=6
+PASS | DPS The Spore Mother / wanderer: 19 complete aligned cycles, all length 6 | cycle sums 60,60,60,60,…
+PASS | DPS The Spore Mother / wanderer: long-run total stable at turnCount offsets 0-3 (within one strike — window edge) | totals off0=1195 off1-3=1200,1200,1200
+PASS | DPS The Spore Mother / nightmare: per-turn sequence is exactly telegraph(0)/strike(atk+bonus)/normal(atk) | atk=13 bonus=5 cycle=6
+PASS | DPS The Spore Mother / nightmare: 19 complete aligned cycles, all length 6 | cycle sums 70,70,70,70,…
+PASS | DPS The Spore Mother / nightmare: long-run total stable at turnCount offsets 0-3 (within one strike — window edge) | totals off0=1395 off1-3=1400,1400,1400
+PASS | DPS The Crypt Sovereign / delver: per-turn sequence is exactly telegraph(0)/strike(atk+bonus)/normal(atk) | atk=10 bonus=6 cycle=5
+PASS | DPS The Crypt Sovereign / delver: 23 complete aligned cycles, all length 5 | cycle sums 46,46,46,46,…
+PASS | DPS The Crypt Sovereign / delver: long-run total stable at turnCount offsets 0-3 (within one strike — window edge) | totals off0=1098 off1-3=1104,1104,1104
+PASS | DPS The Crypt Sovereign / wanderer: per-turn sequence is exactly telegraph(0)/strike(atk+bonus)/normal(atk) | atk=13 bonus=6 cycle=5
+PASS | DPS The Crypt Sovereign / wanderer: 23 complete aligned cycles, all length 5 | cycle sums 58,58,58,58,…
+PASS | DPS The Crypt Sovereign / wanderer: long-run total stable at turnCount offsets 0-3 (within one strike — window edge) | totals off0=1386 off1-3=1392,1392,1392
+PASS | DPS The Crypt Sovereign / nightmare: per-turn sequence is exactly telegraph(0)/strike(atk+bonus)/normal(atk) | atk=16 bonus=6 cycle=5
+PASS | DPS The Crypt Sovereign / nightmare: 23 complete aligned cycles, all length 5 | cycle sums 70,70,70,70,…
+PASS | DPS The Crypt Sovereign / nightmare: long-run total stable at turnCount offsets 0-3 (within one strike — window edge) | totals off0=1674 off1-3=1680,1680,1680
+PASS | DPS sequences are seed-independent across seeds 1-5 (all 15 cells) | mismatches=0
+PASS | DPS Bone King / Wanderer: 22 per 4-turn cycle (BALANCE-REPORT.md claim, re-verified) | meanCycle=22
+PASS | DPS Bone King / Wanderer: counterfactual (telegraph turn = normal hit) is 28 per cycle | cfPerCycle=28
+
+=== (A) BOSS DPS vs STATIONARY HERO — 120 enemy turns/run, seeds 1-5, Knight, no dodge/crit/relics ===
+Boss damage is fully deterministic given difficulty + turnCount alignment (no RNG in the boss branch while adjacent).
+per-4-turn = total damage over 120 enemy turns scaled to 4 turns. cycle = one aligned telegraph-to-telegraph cycle.
+Window-edge note: the 120-turn per-4-turn and the aligned-cycle damage differ slightly — the final cycle in the window
+is cut short (its strike falls on turn 121). The aligned cycle is the exact per-cycle figure; G09 % is computed on it.
+cf(i) = same sequence with telegraph turns dealing normal atk (BALANCE-REPORT methodology). cf(ii) = every turn a normal hit.
+
+boss                  diff       hp  atk special       cyc rng bon | dmg/4turn  cf(i)/4  cf(ii)/4 | cycle dmg  cf(i) cyc | G09 effect
+The Bone King         delver      40    5 BONE SHATTER    4   1   4 |     18.87    23.87    20.00 |     19.00    24.00 | -20.8%
+The Bone King         wanderer    50    6 BONE SHATTER    4   1   4 |     21.87    27.87    24.00 |     22.00    28.00 | -21.4%
+The Bone King         nightmare   65    7 BONE SHATTER    4   1   4 |     24.87    31.87    28.00 |     25.00    32.00 | -21.9%
+The Drowned Duchess   delver      72    6  TIDAL SURGE    5   3   6 |     23.80    28.60    24.00 |     30.00    36.00 | -16.7%
+The Drowned Duchess   wanderer    90    8  TIDAL SURGE    5   3   6 |     30.20    36.60    32.00 |     38.00    46.00 | -17.4%
+The Drowned Duchess   nightmare  117   10  TIDAL SURGE    5   3   6 |     36.60    44.60    40.00 |     46.00    56.00 | -17.9%
+The Ember Matriarch   delver      96    8   EMBER NOVA    4   2   6 |     29.80    37.80    32.00 |     30.00    38.00 | -21.1%
+The Ember Matriarch   wanderer   120   10   EMBER NOVA    4   2   6 |     35.80    45.80    40.00 |     36.00    46.00 | -21.7%
+The Ember Matriarch   nightmare  156   12   EMBER NOVA    4   2   6 |     41.80    53.80    48.00 |     42.00    54.00 | -22.2%
+The Spore Mother      delver     120    9  SPORE BURST    6   3   5 |     33.17    39.17    36.00 |     50.00    59.00 | -15.3%
+The Spore Mother      wanderer   150   11  SPORE BURST    6   3   5 |     39.83    47.17    44.00 |     60.00    71.00 | -15.5%
+The Spore Mother      nightmare  195   13  SPORE BURST    6   3   5 |     46.50    55.17    52.00 |     70.00    83.00 | -15.7%
+The Crypt Sovereign   delver     160   10   GRAVE CALL    5   4   6 |     36.60    44.60    40.00 |     46.00    56.00 | -17.9%
+The Crypt Sovereign   wanderer   200   13   GRAVE CALL    5   4   6 |     46.20    56.60    52.00 |     58.00    71.00 | -18.3%
+The Crypt Sovereign   nightmare  260   16   GRAVE CALL    5   4   6 |     55.80    68.60    64.00 |     70.00    86.00 | -18.6%
+CELL | The Bone King / delver | slain 20/20, slainThenDied 0, dead 0, stalled 0 | outcomes: WWWWWWWWWWWWWWWWWWWW
+CELL | The Bone King / wanderer | slain 20/20, slainThenDied 0, dead 0, stalled 0 | outcomes: WWWWWWWWWWWWWWWWWWWW
+CELL | The Bone King / nightmare | slain 19/20, slainThenDied 1, dead 0, stalled 0 | outcomes: WWWWWwWWWWWWWWWWWWWW
+CELL | The Drowned Duchess / delver | slain 1/20, slainThenDied 1, dead 18, stalled 0 | outcomes: WDDDDDDDDDDDDDDDDDDw
+CELL | The Drowned Duchess / wanderer | slain 0/20, slainThenDied 0, dead 20, stalled 0 | outcomes: DDDDDDDDDDDDDDDDDDDD
+CELL | The Drowned Duchess / nightmare | slain 0/20, slainThenDied 0, dead 20, stalled 0 | outcomes: DDDDDDDDDDDDDDDDDDDD
+CELL | The Ember Matriarch / delver | slain 0/20, slainThenDied 0, dead 20, stalled 0 | outcomes: DDDDDDDDDDDDDDDDDDDD
+CELL | The Ember Matriarch / wanderer | slain 0/20, slainThenDied 0, dead 20, stalled 0 | outcomes: DDDDDDDDDDDDDDDDDDDD
+CELL | The Ember Matriarch / nightmare | slain 0/20, slainThenDied 0, dead 20, stalled 0 | outcomes: DDDDDDDDDDDDDDDDDDDD
+CELL | The Spore Mother / delver | slain 0/20, slainThenDied 0, dead 20, stalled 0 | outcomes: DDDDDDDDDDDDDDDDDDDD
+CELL | The Spore Mother / wanderer | slain 0/20, slainThenDied 0, dead 20, stalled 0 | outcomes: DDDDDDDDDDDDDDDDDDDD
+CELL | The Spore Mother / nightmare | slain 0/20, slainThenDied 0, dead 20, stalled 0 | outcomes: DDDDDDDDDDDDDDDDDDDD
+CELL | The Crypt Sovereign / delver | slain 0/20, slainThenDied 0, dead 20, stalled 0 | outcomes: DDDDDDDDDDDDDDDDDDDD
+CELL | The Crypt Sovereign / wanderer | slain 0/20, slainThenDied 0, dead 20, stalled 0 | outcomes: DDDDDDDDDDDDDDDDDDDD
+CELL | The Crypt Sovereign / nightmare | slain 0/20, slainThenDied 0, dead 20, stalled 0 | outcomes: DDDDDDDDDDDDDDDDDDDD
+PASS | ENC all 300 attempts executed (5 bosses x 3 difficulties x 20 seeds)
+PASS | ENC no attempt threw an exception | errors=0
+PASS | ENC every attempt ended in a valid state (outcome/turns/damage/potions in range) | invalid=0
+PASS | ENC no attempt stalled at the 200-turn cap (a stall here would be a bot stall, D-8.8) | stalled=0
+
+=== (B) BOSS ENCOUNTERS — Knight, starting gear only, sane-targeting bot, 20 seeds/boss/difficulty, cap 200 turns ===
+bossSlain = boss killed and hero survived the turn (floor 25: run won; floors 5-20: descended). sD = slainThenDied:
+boss killed but the hero died on the next floor inside the same turn's endTurn (see encounter()). dmgTaken = damage taken
+per attempt (all attempts, incl. wins); sD attempts include up to one enemyTurn on the next floor.
+
+boss                  diff       slain   sD dead stall | meanTurns slain/dead | dmgTaken dmgDealt potions gold | death causes
+The Bone King         delver        20    0    0     0 |       7.2   7.2/ 0.0 |     30.0     42.5    1.00  6.2 | -
+The Bone King         wanderer      20    0    0     0 |       9.8   9.8/ 0.0 |     48.0     53.9    2.00  5.5 | -
+The Bone King         nightmare     19    1    0     0 |      11.9  11.9/ 0.0 |     70.8     69.1    2.00  6.8 | ranged enemy:1
+The Drowned Duchess   delver         1    1   18     0 |      12.0  12.0/12.0 |     71.7     69.4    2.00  0.4 | boss special:18, ranged enemy:1
+The Drowned Duchess   wanderer       0    0   20     0 |      11.0   0.0/11.0 |     84.0     62.0    2.00  0.0 | boss special:20
+The Drowned Duchess   nightmare      0    0   20     0 |       8.0   0.0/ 8.0 |     76.0     41.3    2.00  0.0 | boss melee:20
+The Ember Matriarch   delver         0    0   20     0 |      10.0   0.0/10.0 |     76.0     55.2    2.00  0.0 | boss special:20
+The Ember Matriarch   wanderer       0    0   20     0 |       9.0   0.0/ 9.0 |     82.0     48.3    2.00  0.0 | boss special:20
+The Ember Matriarch   nightmare      0    0   20     0 |       7.0   0.0/ 7.0 |     78.0     34.5    2.00  0.0 | boss melee:20
+The Spore Mother      delver         0    0   20     0 |       9.0   0.0/ 9.0 |     77.0     48.3    2.00  0.0 | boss melee:20
+The Spore Mother      wanderer       0    0   20     0 |       8.0   0.0/ 8.0 |     82.0     41.3    2.00  0.0 | boss special:20
+The Spore Mother      nightmare      0    0   20     0 |       7.0   0.0/ 7.0 |     83.0     34.5    2.00  0.0 | boss special:20
+The Crypt Sovereign   delver         0    0   20     0 |       8.0   0.0/ 8.0 |     76.0     41.3    2.00  0.0 | boss melee:20
+The Crypt Sovereign   wanderer       0    0   20     0 |       7.0   0.0/ 7.0 |     84.0     34.5    2.00  0.0 | boss special:20
+The Crypt Sovereign   nightmare      0    0   20     0 |       6.0   0.0/ 6.0 |     86.0     27.5    2.00  0.0 | boss special:20
+
+TOTAL (B) | 300 attempts: 60 boss slain (hero survived), 2 slain-then-died, 238 hero deaths to the boss, 0 stalled.
+PASS | C1 bomb-killed wisp explodes: hero takes exactly the 4-damage blast | hp=36 taken=4
+PASS | C1 blast is recorded as its own damage source (kind blast, the wisp) | {"kind":"blast","name":"Volatile Wisp","type":"wisp","boss":false}
+PASS | C1 blast log line present once
+PASS | C1 bomb kill still pays loot | gold 0 -> 2
+PASS | C1 run continues (hero alive, still playing)
+PASS | C2 bomb-killed splitter spawns 2 mites | enemies=mite@11,10 mite@10,11
+PASS | C2 run continues after the split
+PASS | C3 blast kills an adjacent enemy (skeleton, 3 hp vs 3 blast) | enemies=wisp
+PASS | C3 blast hurts but does NOT chain-detonate a second wisp (hp 5 -> 2, alive, no second blast) | wisp2 hp=2 blasts=1
+PASS | C3 hero takes exactly one 4-damage blast
+PASS | C3 blast kill pays loot
+PASS | C4 blast-killed elite drops a relic | relics=["heavy-crown"] eliteKills=1
+PASS | C4 elite relic is logged
+PASS | C5 blast-killed boss (floor 5) descends to floor 6 | floor=6 state=playing
+PASS | C6 bomb-killed boss descends (floor 5 -> 6) | floor=6 state=playing
+PASS | C6 bomb-killed boss descends (floor 10 -> 11) | floor=11 state=playing
+PASS | C6 bomb-killed boss descends (floor 15 -> 16) | floor=16 state=playing
+PASS | C6 bomb-killed boss descends (floor 20 -> 21) | floor=21 state=playing
+PASS | C7 bomb-killed boss (floor 25) wins the run | floor=25 state=won
+PASS | C8a bomb kills hero + boss: run ends DEAD, no descend (floor stays 5) | floor=5 state=dead
+PASS | C8a the blast-killed boss is gone, and bossesSlain counts the genuine kill | bossesSlain=1
+PASS | C8a death cause is the exploder blast | {"kind":"blast","name":"Volatile Wisp","type":"wisp","boss":false}
+PASS | C8b hero dies to the blast first: run ends DEAD, boss never bombed (hp still 5), no descend | floor=5 state=dead king hp=5
+PASS | C8c boss-first order: boss dies, run descends to floor 6, wisp never explodes (no blast line) | floor=6 state=playing blasts=0
+PASS | C9 bomb kills hero + Sovereign on floor 25: run ends DEAD, not won | floor=25 state=dead
+PASS | C10 useBomb with no bombs returns false and spends nothing
+PASS | C10 useBomb with no adjacent enemy returns false and keeps the bomb
+PASS | C10 damageEnemy on an enemy not in the list returns false
+
+=== (C) D-8.3 DECISION ===
+Decision (a): route bomb kills through the same onEnemyDeath pipeline as bump/pierce kills.
+Evidence: pre-fix probe on 31286b3 — bomb-killed wisp did not explode, bomb-killed splitter did not split,
+while bump-killed ones did (playerAttack calls onEnemyDeath; damageEnemy did not). Bomb-killed elites DID
+drop relics and bomb-killed bosses DID descend pre-fix, so only the death-effect half was missing.
+The fix is one call site + the same two guards playerAttack already has (floor/state after the pipeline,
+run-end stops the multi-target loop). Option (b) — keep separate — would have left a player-visible
+inconsistency (bombed wisps silently not exploding) with no compensating benefit. See
+docs/release/PHASE8-WS5-RESULTS.md for the full rationale, the order-dependence note (C8b/C8c), and
+the observed gaps left out of scope (no Acolyte heal-on-kill for bomb kills; blast-kill loot is still
+paid to a hero who died to the same blast — pre-existing R-1 behaviour).
+
+mc-phase8-ws5: 83 PASS, 0 FAIL

@@ -1,0 +1,33 @@
+done delver/knight (33 runs, 7240ms)
+done delver/rogue (33 runs, 18113ms)
+done delver/acolyte (33 runs, 29821ms)
+done delver/ranger (33 runs, 41406ms)
+done wanderer/knight (34 runs, 54526ms)
+done wanderer/rogue (34 runs, 66127ms)
+done wanderer/acolyte (34 runs, 78212ms)
+done wanderer/ranger (34 runs, 89302ms)
+done nightmare/knight (33 runs, 101032ms)
+done nightmare/rogue (33 runs, 111232ms)
+done nightmare/acolyte (33 runs, 117244ms)
+done nightmare/ranger (33 runs, 123241ms)
+generation sweep: 10000 cases, 10000 pass, 0 fail (123241ms)
+determinism re-run: 10 runs x 25 floors, 0 mismatched floors
+results written to verify/mc-phase8-ws2-results.json
+
+--- per difficulty ---
+  delver: 3300/3300
+  wanderer: 3400/3400
+  nightmare: 3300/3300
+--- per biome ---
+  mossy-crypt: 2000/2000
+  flooded-halls: 2000/2000
+  ember-deep: 2000/2000
+  fungal-grotto: 2000/2000
+  bone-cathedral: 2000/2000
+--- genFloor attempts distribution ---
+  {"1":10000}
+--- presence ---
+  merchant floors present: 2000/2000
+  secret rooms: 4967/10000, vaults: 3329, shrines: 4976, fountains: 1600
+
+ALL 10,000 GENERATION CASES PASS; determinism re-run clean.
