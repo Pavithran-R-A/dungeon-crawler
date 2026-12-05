@@ -1,0 +1,88 @@
+FAIL | A1 load-order.json lists 33 modules | got 40
+PASS | A2 difficulty/biomes/classes/equipment/relics load before state.js
+PASS | A3 relics loads after equipment (uses WEAPONS)
+PASS | A4 achievements/persistence load after state.js, serialization after turn-engine.js
+PASS | A5 features after pathfinding, bosses after enemies before combat, economy after combat
+PASS | A6 index.html script tags match load order (33) | 40 tags
+PASS | A7 merchant overlay + buy/reroll/close buttons present
+PASS | A8 class select + difficulty line + consumable HUD spans present
+PASS | A9 end-screen run summary elements present
+PASS | A10 start screen copy is 25 floors / 5 bosses (not five floors / Bone King win)
+PASS | B1 LAST_FLOOR is 25
+PASS | B2 5 biomes with distinct ids, names, palettes, hazards
+PASS | B3 3 difficulties (Delver/Wanderer/Nightmare), Wanderer default
+PASS | B4 4 classes with the frozen stats
+PASS | B5 24 weapons in 6 tiers (atk 4..36), class starting weapons resolve
+PASS | B6 36 relics: 32 beneficial + 4 cursed
+PASS | B7 20 enemy types + 5 bosses (Bone King + 4 in BOSS_TABLE)
+PASS | B8 30 achievements across 14 events
+PASS | B9 merchant floors are 3/8/13/18/23
+PASS | B10 renderer draws a frame with the biome palette (no throw)
+PASS | C1 start screen lists all 4 classes after boot
+PASS | C2 difficulty line shows Wanderer at boot
+PASS | C3 key 2 selects Rogue (star moves)
+PASS | C4 D cycles difficulty Wanderer -> Nightmare
+PASS | C5 D cycles Nightmare -> Delver
+PASS | C6 D cycles Delver -> Wanderer
+PASS | C7 Rogue + Delver run: hp 28, weapon Chipped Dagger (idx 1), potions 2 (Delver +1) | hp=28 weaponIdx=1 potions=2
+PASS | C8 D does nothing while playing (no difficulty change, no move)
+PASS | C9 startGame(knight): hp 40, potions 2, weaponIdx 0 | hp=40 potions=2 weaponIdx=0
+PASS | C9 startGame(acolyte): hp 30, potions 2, weaponIdx 2 | hp=30 potions=2 weaponIdx=2
+PASS | C9 startGame(ranger): hp 30, potions 1, weaponIdx 5 | hp=30 potions=1 weaponIdx=5
+PASS | D1 750 seeded cases (25 floors x 3 difficulties x 10 seeds) validate | 0 bad
+PASS | D2 boss floors: no stairs + exactly 1 boss; other floors: stairs + no boss | 0 bad
+PASS | D3 every biome spawns non-starter enemy types (no all-skeleton fallback) | mossy:acolyte,archer,bat,broodslime,charger,king,mite,molefiend,rat,skeleton,slime,thief | flooded:acolyte,aegis,archer,bat,broodslime,charger,duchess,guardian,mite,molefiend,ogre,rat,skeleton,slime,thief,wisp,wraith | ember:aegis,archer,bat,charger,cultist,guardian,imp,matriarch,molefiend,ogre,rat,skeleton,slime,thief,wisp,wraith | fungal:acolyte,aegis,archer,bat,broodslime,charger,cultist,guardian,imp,mite,molefiend,ogre,rat,skeleton,slime,sporefiend,sporemother,thief,wisp,wraith | bone:acolyte,aegis,archer,bat,charger,cultist,guardian,imp,mite,molefiend,ogre,rat,skeleton,slime,sovereign,thief,wisp,wraith
+PASS | D4 Nightmare enemies are tougher than Delver (same seed, same floor)
+PASS | E1 Knight getPlayerAtk = Rusty Sword 4 + class 2 = 6 | atk=6
+PASS | E2 aegis armor soaks 2 (damage 4..6 vs skeleton 6..8) | aegis=6,6,4,5,4,5,6,5,6,4,6,6,5,4,5,4,6,4,6,6 skel=6,6,8,6,6,6,7,8,6,6,8,6,7,8,6,7,6,8,8,8
+PASS | E3 lifesteal heals on a hit (hp rises) | hp 20->21
+PASS | E4 pierce strikes the adjacent second enemy for half damage | t2 hp=991
+PASS | E5 thorns retaliates but never kills (attacker left at 1 HP) | attacker hp=1
+PASS | E6a Rogue crit chance is 30% with the Chipped Dagger (20% class + 10% weapon) | crit=0.30000000000000004
+PASS | E6b Rogue crit chance is 20% with a plain weapon | crit=0.2
+PASS | E6 Rogue crit rate ~20% over 500 attacks (70..130) | crits=110
+PASS | E7 dodge rate ~35% over 300 hits (75..135) | dodges=92
+PASS | E8 Acolyte heals 4 HP on a kill (10 -> 14) | hp=14
+PASS | E9 applyRelic works (+2 atk, recorded) | atk=8
+PASS | E10 relic cap: at most 8 carried (oldest retires) | carried=8
+PASS | E11 grantRelic returns a real unowned relic and applies it | saints-bandage
+PASS | F5 The Bone King dies in <200 attacks -> descend to 6 | boss=The Bone King hp=50 guard=2 state=playing floor=6
+PASS | F10 The Drowned Duchess dies in <200 attacks -> descend to 11 | boss=The Drowned Duchess hp=90 guard=3 state=playing floor=11
+PASS | F15 The Ember Matriarch dies in <200 attacks -> descend to 16 | boss=The Ember Matriarch hp=120 guard=4 state=playing floor=16
+PASS | F20 The Spore Mother dies in <200 attacks -> descend to 21 | boss=The Spore Mother hp=150 guard=3 state=playing floor=21
+PASS | F25 The Crypt Sovereign dies in <200 attacks -> win | boss=The Crypt Sovereign hp=180 guard=5 state=won floor=25
+PASS | G1 traps placed (2..6) on a generated floor | traps=5
+PASS | G2 stepping on a trap deals damage and disarms it | hp 40->29 armed=false
+PASS | G3 surviving a trap bumps trapsSurvived | trapsSurvived=1
+PASS | G4 secret-room entry logs once + bumps secretsFound
+PASS | G5 second entry does not re-fire
+PASS | G6 secret rooms appear on some generated floors (of 20 seeds) | rooms=13/20
+PASS | G7 elites spawn on floor 3 (1..2) | elites=2
+PASS | G8 elite kill: removed, kills+1, relic granted + bonus gold | relics 0->1 gold 0->35
+PASS | G9 merchant spawns on floor 3
+PASS | G10 buy potion: gold -price, potions +1, merchantBuys+1 | gold=976
+PASS | G11 buy weapon: gold -price, weapon changes | weaponIdx 0->1
+PASS | G12 buy relic: gold -price, relic granted (grantRelic wired) | gold=855
+PASS | G13 merchant overlay renders stock + gold
+PASS | G14 bumping the merchant opens the shop (no turn spent) | open=true turns=0
+PASS | G15 Esc closes the merchant overlay
+PASS | G16 bomb blasts an adjacent enemy for 8 (and spends a turn) | foe hp=42
+PASS | G17 bandage heals 8 HP | hp=18
+PASS | G18 smoke de-alerts an adjacent enemy (smokeUntil set) | smokeUntil=3
+FAIL | H1 serializeRun returns version-1 JSON with the run seed
+PASS | H2 restoreRun ok + identical state + identical RNG position
+PASS | H3 corrupted / wrong-version saves fail cleanly, state untouched
+PASS | H4 suspend/resume round-trips the run
+PASS | H5 first kill unlocks first-blood in meta | achievements=first-blood
+PASS | H6 reaching floor 5 unlocks delver | achievements=first-blood,delver
+PASS | H7 death records the run in meta (1 run, 1 death, best floor 5) | runs=1 deaths=1 best=5
+PASS | H8 boot restores persisted achievements (fresh boot sees them)
+PASS | H9 end screen shows the run summary (turns + seed line)
+PASS | I1 same seed + same actions = identical state (120 moves)
+PASS | I2 a different seed gives a different run
+PASS | J1a Ranger move steps past a foe 2 tiles away (no attack, turn spent, enemy unhurt) | foe hp=1000 player=(6,7)
+PASS | J1b Ranger explicit attack shoots from 2 tiles (player unmoved, turn spent, enemy hurt) | foe hp=991 player=(5,7)
+PASS | J2a reach weapon move steps past a foe 2 tiles away (no attack, turn spent, enemy unhurt) | foe hp=1000
+PASS | J2b reach weapon explicit attack strikes from 2 tiles (player unmoved, turn spent, enemy hurt) | foe hp=988
+
+PHASE 3 INTEGRATION FAILING: 2 — A1 load-order.json lists 33 modules, H1 serializeRun returns version-1 JSON with the run seed

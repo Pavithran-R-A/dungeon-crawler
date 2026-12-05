@@ -1,0 +1,25 @@
+PASS | A1 R-1: Crypt Thief minFloor is 4 (was 3) | thief minFloor=4
+PASS | A2 R-1: Moss Acolyte (healer) minFloor is 4 (was 3) | acolyte minFloor=4
+PASS | A3 R-1: Crypt Archer still unlocks at floor 3 | archer minFloor=3
+PASS | A4 R-3: Nightmare enemyAtkMult is 1.2 (was 1.3) | enemyAtkMult=1.2
+PASS | A5 R-3: Nightmare enemyHpMult is still 1.3 | enemyHpMult=1.3
+PASS | A6 R-3: Nightmare potionDropMult is 0.85 (was 0.75) | potionDropMult=0.85
+PASS | A7 Delver unchanged (0.8x hp/atk, 2 potions)
+PASS | A8 Wanderer unchanged (1.0x, 1 potion)
+FAIL | A9 R-2: kill potion-drop chance is 0.40 (was 0.35)
+PASS | B1 F-1: onEliteKilled pays a positive bonus purse | bonus=17 goldDelta=17
+PASS | B2 F-1: goldEarned increases by exactly the bonus | goldEarned delta=17 bonus=17
+PASS | B3 F-2: elite kill grants a relic to a fresh hero | relics 0 -> 1
+PASS | B4 F-2: relicsFound increases by exactly 1 on the elite grant | relicsFound delta=1
+    (elite relic granted; relicsFound delta=1; cursed delta=0; ids=["golden-chalice"])
+PASS | B5 F-2: cursedRelicsFound never decreases on a grant
+PASS | B6 F-2: 40-grant loop — relicsFound increases by exactly the number of grants | granted=40 delta=40
+PASS | B7 F-2: 40-grant loop — cursedRelicsFound increases by exactly the number of cursed grants | cursedGranted=5 delta=5
+PASS | C1 load-order.json lists 40 modules (Phase 8 adds no src module) | got 40
+CELL | skilled | knight / delver | wins 0/12 | mean floors 9.50
+CELL | skilled | knight / wanderer | wins 0/12 | mean floors 7.13
+CELL | skilled | knight / nightmare | wins 0/12 | mean floors 4.17
+CELL | skilled | rogue / delver | wins 0/12 | mean floors 8.58
+CELL | skilled | rogue / wanderer | wins 0/12 | mean floors 5.38
+CELL | skilled | rogue / nightmare | wins 0/12 | mean floors 3.63
+CELL | skilled | acolyte / delver | wins 0/12 | mean floors 9.83

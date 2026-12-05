@@ -1,0 +1,6 @@
+PASS | SWEEP integrated game carries the R-1 blast-kill fix (blastBoss marker)
+PASS | SWEEP integrated game carries the coordinator follow-on guard (combat.js)
+CELL | DRIVE | knight / delver | wins 0/25, dead 1, stalled 24 | mean floors 1.08 | outcomes(seeds 1-25): SSSSSSSSDSSSSSSSSSSSSSSSS
+CELL | DRIVE | knight / wanderer | wins 0/25, dead 1, stalled 24 | mean floors 1.08 | outcomes(seeds 1-25): SSSSSSSSDSSSSSSSSSSSSSSSS
+CELL | DRIVE | knight / nightmare | wins 0/25, dead 2, stalled 23 | mean floors 1.08 | outcomes(seeds 1-25): SSSSSSSSSSSSSDSSSSSSSDSSS
+CELL | DRIVE | rogue / delver | wins 0/25, dead 2, stalled 23 | mean floors 1.08 | outcomes(seeds 1-25): SSSSSSSDDSSSSSSSSSSSSSSSS

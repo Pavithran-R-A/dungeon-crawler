@@ -1,0 +1,47 @@
+PASS | SPEC anchor block extractable verbatim from PHASE4-PATCHES-ws6.md
+PASS | SPEC replacement block extractable verbatim from PHASE4-PATCHES-ws6.md
+FAIL | SPEC anchor occurs exactly once in the unpatched game script | occurrences: 0
+PASS | SPEC replacement carries every frozen R-1 element
+PASS | SPEC replacement never calls onEnemyDeath (no chain reactions)
+PASS | SPEC §2 header anchor exists verbatim in src/combat/enemies.js
+FAIL | SPEC patched script differs from unpatched only by the replacement
+FAIL | NEG unpatched: blast-killed floor-5 boss is gone but the run does NOT descend (the R-1 bug) | floor=6 stairs={"x":6,"y":12}
+FAIL | NEG unpatched: blast-killed boss records no boss kill
+FAIL | NEG unpatched: blast-killed elite drops NO relic and records no elite kill (the R-1 bug)
+PASS | R1 blast-killed floor-5 boss descends to floor 6 (playing) | floor=6 state=playing
+PASS | R1 blast-killed floor-5 boss records the boss kill + achievement | bossesSlain=1
+PASS | R1 blast-killed floor-10 boss descends to floor 11 (playing) | floor=11 state=playing
+PASS | R1 blast-killed floor-10 boss records the boss kill + achievement | bossesSlain=1
+PASS | R1 blast-killed floor-15 boss descends to floor 16 (playing) | floor=16 state=playing
+PASS | R1 blast-killed floor-15 boss records the boss kill + achievement | bossesSlain=1
+PASS | R1 blast-killed floor-20 boss descends to floor 21 (playing) | floor=21 state=playing
+PASS | R1 blast-killed floor-20 boss records the boss kill + achievement | bossesSlain=1
+PASS | R1 blast-killed floor-25 boss WINS the run (floor stays 25) | state=won
+PASS | R1 blast-killed floor-25 boss records the boss kill
+PASS | R1 blast kills hero AND floor-5 boss: dead, floor unchanged, no descend/win | state=dead floor=5
+PASS | R1 blast kills hero AND floor-5 boss: boss is gone but bossesSlain still recorded
+PASS | R1 blast kills hero AND floor-25 boss: dead, floor unchanged, no descend/win | state=dead floor=25
+PASS | R1 blast kills hero AND floor-25 boss: boss is gone but bossesSlain still recorded
+PASS | R1 blast-killed elite drops its relic (grantRelic runs) | relics=["swift-boots"]
+PASS | R1 blast-killed elite records elite kill + achievement + bonus gold | eliteKills=1 gold=43
+PASS | R1 isolated-blast setup finds a wisp spot away from the hero
+PASS | R1 isolated blast kill pays scaled loot (2-9 gold, wanderer) | loot=2
+PASS | R1 isolated blast kill bumps goldEarned by exactly the loot
+PASS | R1 isolated blast kill counts the kill and fires the kill event | kills=1
+PASS | R1 isolated blast kill: victim is gone, hero unharmed (not adjacent)
+PASS | R1 blast-kill potion drop fires sometimes, not always (0.35 chance over 30 trials) | drops=17/30
+PASS | R1 blast-kill potion drops at most one potion, on the victim tile | bad=0
+PASS | R1 no chain reaction: blast-killed second wisp does NOT explode | third hp=20
+PASS | R1 no chain reaction: second wisp still died to the first blast
+PASS | R1 no splitter children: blast-killed brood slime spawns no mites | enemies=0
+PASS | R1 same seed + same actions = same state (blast loot/relic deterministic)
+MEASURE | R1-FOLLOWON blast-boss descends: 40/40, potions on wall tiles after descend: 0 (spec §4 — coordinator decision, not a failure)
+PASS | R1-FOLLOWON every blast-boss descend lands on floor 6 playing | descended=40
+
+mc-phase4-ws6: 33 PASS, 5 FAIL
+FAILURES:
+- SPEC anchor occurs exactly once in the unpatched game script
+- SPEC patched script differs from unpatched only by the replacement
+- NEG unpatched: blast-killed floor-5 boss is gone but the run does NOT descend (the R-1 bug)
+- NEG unpatched: blast-killed boss records no boss kill
+- NEG unpatched: blast-killed elite drops NO relic and records no elite kill (the R-1 bug)

@@ -1,0 +1,53 @@
+PASS | A1 all 12 new sfx names exist on the sfx object | all present
+PASS | A2 all 12 new sfx fns callable with no AudioContext (zero throws)
+PASS | A3 no-AC calls create zero oscillators | got 0
+FAIL | A4 sfx object holds 11 legacy + 12 new names (23 total) | got 24
+PASS | B1 all 11 legacy effects keep their tone() call counts | all match
+PASS | C1 sfx.js never assigns a legacy sfx name
+PASS | C2 sfx.js never touches gameplay RNG or Math.random
+FAIL | C3 sfx.js defines exactly the 12 frozen new names | bossRoar deliberately absent (see PATCHES §6)
+FAIL | C4 load-order.json untouched: 33 modules, no sfx.js yet (WS-5 owns it) | got 40 modules
+PASS | C5 every new-name call site is typeof-guarded | all guarded
+PASS | C6 audio.js / synth-adjacent files untouched by WS-2 (no sfx.js require)
+PASS | D1 one accepted move plays footstep exactly once | got 1
+PASS | D2 the same move plays nothing else new
+PASS | D3 wall bump plays bump once, footstep zero times | bump +1, footstep +0
+PASS | E1 lethal bump attack plays sword exactly once | got 1
+PASS | E2 lethal bump attack plays hit once + kill once
+PASS | E3 kill loot plays coin exactly once | got 1
+PASS | E4 non-lethal attack plays sword + hit once, kill + coin zero | sword +1, kill +0, coin +0
+PASS | E5 ranged shot plays sword exactly once, footstep zero | sword +1, footstep +0
+PASS | F1 enemy strike plays enemyAttack + armor + hurt exactly once each | enemyAttack +1, armor +1, hurt +1
+PASS | F2 enemy strike plays no footstep / sword
+PASS | F3 dodged strike plays enemyAttack once, armor + hurt zero | enemyAttack +1, armor +0, hurt +0
+PASS | F4 dodged strike deals no damage
+PASS | G1 trap trigger plays trap + hurt exactly once (plus footstep) | trap +1, hurt +1
+PASS | G2 disarmed trap re-step plays trap zero times | got 0
+PASS | G3 secret-room entry plays secret exactly once | got 1
+PASS | G4 secret-room re-entry plays secret zero times | got 0
+PASS | G5 relic grant plays relic once, pickup zero times | relic +1, pickup +0
+PASS | G6 gold pickup plays pickup once, coin zero (legacy site kept) | pickup +1, coin +0
+PASS | G7 drinking a potion plays heal once, potion zero times | heal +1, potion +0
+PASS | G8 bandage keeps potion once, heal zero times | potion +1, heal +0
+PASS | G9 fountain drink keeps potion once, heal zero times | potion +1, heal +0
+PASS | H1 successful buy plays merchant + coin exactly once each | merchant +1, coin +1
+PASS | H2 successful buy retires pickup at this site (zero) | got 0
+PASS | H3 failed buy plays bump once, merchant + coin zero | bump +1, merchant +0
+PASS | H4 relic refund plays coin once, merchant zero, gold unchanged | coin +1, gold 1000
+PASS | I1 first kill unlock plays achievement exactly once | got 1
+PASS | I2 second kill (no new unlock) plays achievement zero times | got 0
+PASS | J1 dispatchAction("start") plays uiClick exactly once | uiClick +1
+PASS | J2 dispatchAction("start") mid-run is ignored, uiClick zero
+PASS | J3 held-key repeat start is ignored, uiClick zero
+PASS | J4 dispatchAction("select-rogue") plays uiClick once | uiClick +1
+PASS | J5 dispatchAction("daily") plays uiClick once, run starts | uiClick +1
+PASS | K1 all 12 new fns are no-ops (no throw) with tone() deleted
+PASS | K2 tone-deleted calls create zero oscillators | got 0
+PASS | K3 move still works with sfx.footstep deleted (no throw)
+PASS | K4 footstep counter stays zero with the fn deleted | got 0
+PASS | L1 full game plays with no AudioContext (zero throws)
+PASS | L2 hero moved with no AC
+PASS | L3 game still playing after no-AC moves + drink
+PASS | L4 zero oscillators with no AC
+
+PHASE 6 WS-2 FAILING: 3 — A4 sfx object holds 11 legacy + 12 new names (23 total), C3 sfx.js defines exactly the 12 frozen new names, C4 load-order.json untouched: 33 modules, no sfx.js yet (WS-5 owns it)

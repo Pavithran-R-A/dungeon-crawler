@@ -1,0 +1,53 @@
+{
+  "generated": "2026-12-05T16:13:20.063Z",
+  "base": "ws-mc9-combat-pipeline (see report for HEAD)",
+  "nPerPath": 2000,
+  "difficulty": "wanderer (potionDropMult=1)",
+  "paths": {
+    "primary": {
+      "n": 2000,
+      "drops": 836,
+      "rate": 0.418,
+      "ci95": [
+        0.3964,
+        0.4396
+      ],
+      "expected": 0.4,
+      "withinCIof040": true
+    },
+    "pierce": {
+      "n": 2000,
+      "drops": 836,
+      "rate": 0.418,
+      "ci95": [
+        0.3964,
+        0.4396
+      ],
+      "expected": 0.4,
+      "withinCIof040": true
+    },
+    "bomb": {
+      "n": 2000,
+      "drops": 799,
+      "rate": 0.3995,
+      "ci95": [
+        0.378,
+        0.421
+      ],
+      "expected": 0.4,
+      "withinCIof040": true
+    },
+    "blast": {
+      "n": 2000,
+      "drops": 836,
+      "rate": 0.418,
+      "ci95": [
+        0.3964,
+        0.4396
+      ],
+      "expected": 0.4,
+      "withinCIof040": true
+    }
+  },
+  "verdict": "PASS — all paths within 95% CI of 0.40"
+}

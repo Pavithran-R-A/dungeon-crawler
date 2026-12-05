@@ -1,0 +1,54 @@
+PASS | MC-069 setup: potionDropMult is 1 on the default difficulty | got 1
+PASS | MC-069 primary kill drops a potion at RNG 0.36 (unified 40%) | potions at death tile: 1
+FAIL | MC-069 pierce kill drops a potion at RNG 0.36 (unified 40%) | potions at death tile: 0
+FAIL | MC-069 bomb kill drops a potion at RNG 0.36 (unified 40%) | potions at death tile: 0
+FAIL | MC-069 blast kill drops a potion at RNG 0.36 (unified 40%) | potions at death tile: 0
+PASS | MC-069 primary kill drops NO potion at RNG 0.41 (negative control) | potions at death tile: 0
+PASS | MC-069 pierce kill drops NO potion at RNG 0.41 (negative control) | potions at death tile: 0
+PASS | MC-069 bomb kill drops NO potion at RNG 0.41 (negative control) | potions at death tile: 0
+PASS | MC-069 blast kill drops NO potion at RNG 0.41 (negative control) | potions at death tile: 0
+PASS | MC-069 primary kill heals the Acolyte (+4 per kill) | hp 30 -> 34 (expected 34)
+FAIL | MC-069 pierce kill heals the Acolyte (+4 per kill) | hp 30 -> 34 (expected 38)
+FAIL | MC-069 bomb kill heals the Acolyte (+4 per kill) | hp 30 -> 30 (expected 34)
+FAIL | MC-069 blast kill heals the Acolyte (+4 per kill) | hp 30 -> 34 (expected 38)
+PASS | MC-069 primary elite kill bumps runStats.eliteKills | 0 -> 1
+FAIL | MC-069 pierce elite kill bumps runStats.eliteKills | 0 -> 0
+PASS | MC-069 bomb elite kill bumps runStats.eliteKills | 0 -> 1
+PASS | MC-069 blast elite kill bumps runStats.eliteKills | 0 -> 1
+PASS | MC-069 bomb boss kill descends (floor 5 -> 6) | floor 5 -> 6
+FAIL | MC-074 _relicEffectDelta exists | function missing
+FAIL | MC-074 whetstone cycle: retire removes +2 atk, reacquire restores exactly +2 | {"retired":true,"afterAcquire":2,"afterRetire":2,"afterReacquire":4}
+FAIL | MC-074 heart-vessel cycle: retire removes +8 max HP, reacquire restores exactly +8 | {"retired":true,"afterAcquire":38,"afterRetire":38,"afterReacquire":46}
+FAIL | MC-074 blood-pact (cursed) cycle: retire reverses BOTH +4 atk and -10 max HP | see cycle values
+FAIL | MC-074 duplicate applyRelic is refused (no double application)
+FAIL | MC-074 retirement never drops the hero below 1 HP
+FAIL | MC-077 freeTile excludes the merchant tile
+FAIL | MC-077 stepToward never steps onto the merchant tile (forced corridor)
+FAIL | MC-077 splitter children never spawn on the merchant tile
+FAIL | MC-077 fuzz: 500 merchant floors, no enemy ever occupies a merchant tile | 500 floors, 500 with a merchant, violations=521
+PASS | MC-078 move steps (no attack): knight | player=(14,8) foe hp=1000 (thorns 0)
+PASS | MC-078 move steps (no attack): rogue | player=(14,8) foe hp=1000 (thorns 0)
+PASS | MC-078 move steps (no attack): acolyte | player=(14,8) foe hp=998 (thorns 2)
+FAIL | MC-078 move steps (no attack): ranger | player=(13,8) foe hp=990 (thorns 0)
+FAIL | MC-078 move steps (no attack): knight/weapon5 | player=(13,8) foe hp=987 (thorns 0)
+FAIL | MC-078 move steps (no attack): knight/weapon12 | player=(13,8) foe hp=978 (thorns 0)
+FAIL | MC-078 move steps (no attack): knight/weapon17 | player=(13,8) foe hp=971 (thorns 0)
+FAIL | MC-078 explicit attack with no reach does NOT shoot from 2 tiles: knight | foe hp=1000 turns=0
+FAIL | MC-078 explicit attack with no reach does NOT shoot from 2 tiles: rogue | foe hp=1000 turns=0
+FAIL | MC-078 explicit attack with no reach does NOT shoot from 2 tiles: acolyte | foe hp=1000 turns=0
+FAIL | MC-078 explicit attack shoots from 2 tiles: ranger | foe hp=1000 player=(13,8)
+FAIL | MC-078 explicit attack shoots from 2 tiles: knight/weapon5 | foe hp=1000 player=(13,8)
+FAIL | MC-078 explicit attack shoots from 2 tiles: knight/weapon12 | foe hp=1000 player=(13,8)
+FAIL | MC-078 explicit attack shoots from 2 tiles: knight/weapon17 | foe hp=1000 player=(13,8)
+PASS | MC-078 adjacent move still bump-attacks (deliberate convention) | foe hp=992
+FAIL | MC-078 adjacent attack still bump-attacks (deliberate convention) | foe hp=1000
+PASS | MC-078 explicit attack at empty air spends no turn
+PASS | MC-078 Shift+ArrowRight attacks from 2 tiles (keyboard) | foe hp=990
+FAIL | MC-078 plain ArrowRight steps (keyboard, no attack) | player=(13,8) foe hp=990
+PASS | MC-078 Shift+D attacks from 2 tiles (WASD) | foe hp=990
+PASS | MC-078 gamepad Y+D-pad attacks from 2 tiles | foe hp=990
+FAIL | MC-078 gamepad D-pad alone steps (no attack) | player=(13,8)
+PASS | MC-078 touch ATK toggle + D-pad attacks from 2 tiles | foe hp=990
+FAIL | MC-078 touch D-pad after the armed attack steps normally | player=(13,8)
+
+MC9 COMBAT PIPELINE FAILING: 32 — MC-069 pierce kill drops a potion at RNG 0.36 (unified 40%), MC-069 bomb kill drops a potion at RNG 0.36 (unified 40%), MC-069 blast kill drops a potion at RNG 0.36 (unified 40%), MC-069 pierce kill heals the Acolyte (+4 per kill), MC-069 bomb kill heals the Acolyte (+4 per kill), MC-069 blast kill heals the Acolyte (+4 per kill), MC-069 pierce elite kill bumps runStats.eliteKills, MC-074 _relicEffectDelta exists, MC-074 whetstone cycle: retire removes +2 atk, reacquire restores exactly +2, MC-074 heart-vessel cycle: retire removes +8 max HP, reacquire restores exactly +8, MC-074 blood-pact (cursed) cycle: retire reverses BOTH +4 atk and -10 max HP, MC-074 duplicate applyRelic is refused (no double application), MC-074 retirement never drops the hero below 1 HP, MC-077 freeTile excludes the merchant tile, MC-077 stepToward never steps onto the merchant tile (forced corridor), MC-077 splitter children never spawn on the merchant tile, MC-077 fuzz: 500 merchant floors, no enemy ever occupies a merchant tile, MC-078 move steps (no attack): ranger, MC-078 move steps (no attack): knight/weapon5, MC-078 move steps (no attack): knight/weapon12, MC-078 move steps (no attack): knight/weapon17, MC-078 explicit attack with no reach does NOT shoot from 2 tiles: knight, MC-078 explicit attack with no reach does NOT shoot from 2 tiles: rogue, MC-078 explicit attack with no reach does NOT shoot from 2 tiles: acolyte, MC-078 explicit attack shoots from 2 tiles: ranger, MC-078 explicit attack shoots from 2 tiles: knight/weapon5, MC-078 explicit attack shoots from 2 tiles: knight/weapon12, MC-078 explicit attack shoots from 2 tiles: knight/weapon17, MC-078 adjacent attack still bump-attacks (deliberate convention), MC-078 plain ArrowRight steps (keyboard, no attack), MC-078 gamepad D-pad alone steps (no attack), MC-078 touch D-pad after the armed attack steps normally

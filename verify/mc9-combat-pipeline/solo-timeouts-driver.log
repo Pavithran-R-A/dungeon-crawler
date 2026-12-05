@@ -1,0 +1,8 @@
+===== mc-phase4-balance (solo, 1500s) =====
+exit=1
+FAILURES:
+- SWEEP integrated game carries the coordinator follow-on guard (combat.js)
+===== mc-phase8-ws2 (solo, 1500s) =====
+exit=0
+
+ALL 10,000 GENERATION CASES PASS; determinism re-run clean.
