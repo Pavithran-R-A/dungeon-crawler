@@ -1,6 +1,6 @@
 /* src/combat/combat.js
- * Globals defined: addFloat, playerAttack, enemyDamagePlayer, enemyTurn,
- *   tryRangedAttack
+ * Globals defined: addFloat, KILL_POTION_DROP_CHANCE, resolveKill,
+ *   playerAttack, enemyDamagePlayer, enemyTurn, tryRangedAttack
  * Globals used: floats, WEAPONS, player, rnd, sfx, enemies, kills, gold, RNG,
  *   getPlayerAtk, getCritChance, getDodgeChance, getLifesteal, getThorns,
  *   getGoldMult, classHealOnKill, classAttackRange, classRangedPenalty
@@ -8,6 +8,8 @@
  *   itemAt, items, logMsg, winGame, loseGame, gameState, dist, choice, freeTile,
  *   turnCount, hasLineOfSight, stepToward, onEnemyDeath, onEliteKilled,
  *   goldMult, potionDropMult, onBossKilled, bumpStat, fireAchievementEvent
+ *   bossSpecialRange, bossSpecialHits (src/combat/bosses.js — the shared
+ *   special geometry; bossEscapeExists is defined in this file)
  * Extracted verbatim from app/index.html lines 521-553 and 614-700 at c01e2a1
  * (Phase 2). No logic changes. The two ranges are joined with a single blank line;
  * lines 555-613 (tryMove, drinkPotion, descend, endTurn) belong to WS-1's
@@ -21,6 +23,115 @@
 
 /* ================= Combat & turns ================= */
 function addFloat(x,y,text,color){ floats.push({x:x,y:y,text:text,color:color,life:1}); }
+
+/* KILL_POTION_DROP_CHANCE — the single authoritative kill potion-drop
+ * probability (MC-069). Phase 8 R-2 raised the primary path 35% ->
+ * 40% and the bomb / blast paths were never retuned (they kept 35%);
+ * pierce kills never rolled at all (0%). 40% is the reference value:
+ * R-2 raised it deliberately because 0-potions deaths dominate, and
+ * no evidence since says 40% is wrong — the alternate paths were
+ * simply missed in that retune. Every kill path now routes through
+ * resolveKill below, so all four pay exactly this chance (times
+ * potionDropMult()). */
+var KILL_POTION_DROP_CHANCE = 0.40;
+
+/* resolveKill(e, dropX, dropY, opts) — the ONE authoritative
+ * death-resolution pipeline (MC-069). Every kill path — primary bump
+ * (playerAttack), pierce (playerAttack), bomb (damageEnemy, features.js),
+ * explosion blast (onEnemyDeath, enemies.js) — routes through it, so
+ * rewards, class effects, achievements and statistics are identical no
+ * matter how the enemy died. Previously each path inlined its own copy
+ * of the sequence and they had drifted apart: 40% vs 35% vs 0% potion
+ * drops, pierce paid no Acolyte heal / eliteKills stat / kill cue,
+ * blast and bomb paid no Acolyte heal.
+ *
+ * Order (the primary path's order, preserved exactly): splice + kills
+ * -> death effects -> floor/run guard -> Acolyte heal -> scaled gold
+ * loot -> kill achievement + cues -> elite hook + stat -> potion roll
+ * -> boss stat/event. Returns {ended, bossKilled}: `ended` when a
+ * death effect descended / won the run or killed the hero (caller must
+ * stop processing); `bossKilled` when the dead enemy was a boss — the
+ * CALLER runs onBossKilled() (descend / win), immediately for bump /
+ * pierce / bomb kills, deferred until after its iteration for blast
+ * kills (the blast loop must never descend mid-iteration).
+ *
+ * opts: { deathEffects: bool (default true), killText: string,
+ *   payAfterDeath: bool (default false) }. A blast kill passes
+ *   deathEffects:false: no chain reactions, no splitter children from
+ *   blast kills (deliberate, pre-existing design — the pipeline
+ *   unifies rewards, it does not change death-effect semantics).
+ *   killText is the log prefix before "(+N gold)"; the default is the
+ *   primary path's "You slew the X!". payAfterDeath is true only for
+ *   blast kills: a blast that kills the hero AND a boss still records
+ *   the boss kill (Phase 4 WS-6 R-1 frozen behavior — the boss did
+ *   die, the run just does not descend). Bump / pierce / bomb kills
+ *   stop payment when the run has ended (the floor is gone, or the
+ *   hero is dead and must not be healed back up).
+ *
+ * The splice + kills++ always happen, even when the run has ended:
+ * the enemy is dead regardless of what else the death caused. */
+function resolveKill(e, dropX, dropY, opts){
+  opts = opts || {};
+  var runDeathEffects = opts.deathEffects !== false;
+  var payAfterDeath = opts.payAfterDeath === true;
+  var killText = opts.killText || ("You slew the " + e.name + "!");
+  var floorAtStart = floorNum;
+  var idx = enemies.indexOf(e);
+  if(idx !== -1) enemies.splice(idx, 1);
+  kills++;
+  // WS-3 splitter / exploder death effects (src/combat/enemies.js).
+  // Called AFTER the splice so the dead enemy's tile is free for
+  // splitter children.
+  if(runDeathEffects && typeof onEnemyDeath === "function") onEnemyDeath(e, dropX, dropY);
+  // Phase 4 coordinator (WS-6 §4 follow-on): a blast boss-kill may
+  // have descended / won inside onEnemyDeath — the floor (and the
+  // original coordinates) are gone, so nothing further is paid or
+  // descended here. (Mirrors the old post-onEnemyDeath guard in
+  // playerAttack.) Blast kills are the exception (payAfterDeath):
+  // their rewards are recorded even when the same blast killed the
+  // hero — the boss/elite did die — but the caller still must not
+  // descend on a dead run (see the blastBoss guard in enemies.js).
+  if(floorNum !== floorAtStart || (gameState !== "playing" && !payAfterDeath)) return {ended:true, bossKilled:false};
+  // WS-2: Acolyte heals 4 HP on EVERY kill (class contract) — the
+  // pierce / bomb / blast paths previously skipped it.
+  var heal = (typeof classHealOnKill === "function") ? classHealOnKill(player.classId) : 0;
+  if(heal > 0 && gameState === "playing" && player.hp < player.maxhp){
+    var healed = Math.min(player.maxhp - player.hp, heal);
+    player.hp += healed;
+    addFloat(player.x, player.y, "+"+healed, "#8be08b");
+    logMsg("Your faith mends you for " + healed + " HP.");
+  }
+  // Kill loot: the primary path's single-round scaled formula is the
+  // reference (damageEnemy's double round could differ by 1 gold).
+  var loot = rnd(2,9);
+  if(typeof goldMult === "function") loot = loot * goldMult();
+  if(typeof getGoldMult === "function") loot = loot * getGoldMult();
+  loot = Math.round(loot);
+  gold += loot;
+  // Phase 6 WS-2: coin on every gold gain + kill cue on every kill.
+  if(typeof sfx !== "undefined" && typeof sfx.coin === "function") sfx.coin();
+  if(typeof bumpStat === "function") bumpStat("goldEarned", loot);
+  if(typeof fireAchievementEvent === "function") fireAchievementEvent("kill");
+  if(typeof sfx !== "undefined" && typeof sfx.kill === "function") sfx.kill();
+  logMsg(killText + " (+" + loot + " gold)");
+  // WS-5: elites drop a relic + bonus gold (onEliteKilled, features.js).
+  if(e.elite){
+    if(typeof onEliteKilled === "function") onEliteKilled(e);
+    if(typeof bumpStat === "function") bumpStat("eliteKills", 1);
+    if(typeof fireAchievementEvent === "function") fireAchievementEvent("eliteKill");
+  }
+  var dropChance = KILL_POTION_DROP_CHANCE * ((typeof potionDropMult === "function") ? potionDropMult() : 1);
+  if(!e.boss && RNG.next() < dropChance && !itemAt(dropX, dropY)){
+    items.push({kind:"potion", x:dropX, y:dropY});
+    logMsg("The " + e.name + " dropped a potion!");
+  }
+  if(e.boss){
+    if(typeof bumpStat === "function") bumpStat("bossesSlain", 1);
+    if(typeof fireAchievementEvent === "function") fireAchievementEvent("bossKill");
+    return {ended:false, bossKilled:true};
+  }
+  return {ended:false, bossKilled:false};
+}
 
 function playerAttack(e, dmgOverride){
   // Phase 3 MERGED playerAttack (WS-1 difficulty gold + WS-2 class
@@ -70,22 +181,14 @@ function playerAttack(e, dmgOverride){
         addFloat(pe.x, pe.y, "-"+pdmg, "#ffd166");
         logMsg("Your blow pierces through to the " + pe.name + " for " + pdmg + ".");
         if(pe.hp <= 0){
-          enemies.splice(enemies.indexOf(pe),1);
-          kills++;
-          if(typeof onEnemyDeath === "function") onEnemyDeath(pe, pe.x, pe.y);
-          var ploot = Math.round(rnd(2,9) * goldMult() * getGoldMult());
-          gold += ploot;
-          // Phase 6 WS-2: coin on gold gain (pierce-kill loot).
-          if(typeof sfx !== "undefined" && typeof sfx.coin === "function") sfx.coin();
-          if(typeof bumpStat === "function") bumpStat("goldEarned", ploot);
-          if(typeof fireAchievementEvent === "function") fireAchievementEvent("kill");
-          logMsg("You slew the " + pe.name + "! (+" + ploot + " gold)");
-          if(pe.elite && typeof onEliteKilled === "function") onEliteKilled(pe);
-          if(pe.boss){
-            if(typeof bumpStat === "function") bumpStat("bossesSlain", 1);
-            if(typeof fireAchievementEvent === "function") fireAchievementEvent("bossKill");
-            onBossKilled();
-          }
+          // MC-069: a pierce kill pays the full kill sequence through
+          // the one pipeline — it previously paid gold only (no potion
+          // roll, no Acolyte heal, no eliteKills stat, no kill cue).
+          // A pierce boss kill descends / wins here, at once, like the
+          // old code (guarded on still-playing so a blast that killed
+          // the hero inside onEnemyDeath does not also descend).
+          var pk = resolveKill(pe, pe.x, pe.y, {});
+          if(pk.bossKilled && gameState === "playing") onBossKilled();
         }
         break;
       }
@@ -96,61 +199,26 @@ function playerAttack(e, dmgOverride){
   // same guard covers a pierce explosion killing the hero.)
   if(floorNum !== floorAtStart || gameState !== "playing") return;
   if(e.hp <= 0){
-    var dropX = e.x, dropY = e.y;
-    enemies.splice(enemies.indexOf(e),1);
-    kills++;
-    // WS-3 splitter / exploder death effects (src/combat/enemies.js).
-    // Called AFTER the splice so the dead enemy's tile is free for
-    // splitter children.
-    if(typeof onEnemyDeath === "function") onEnemyDeath(e, dropX, dropY);
-    // Phase 4 coordinator (WS-6 §4 follow-on): a blast boss-kill may
-    // have descended / won inside onEnemyDeath — the floor (and the
-    // original coordinates) are gone, so nothing further to process
-    // here. (Mirrors the post-pierce guard above.)
-    if(floorNum !== floorAtStart || gameState !== "playing") return;
-    // WS-2: Acolyte heals 4 HP on every kill (capped at max HP). Only
-    // while still playing: an exploder blast may have killed the hero
-    // a line above, and the dead must not be healed back up.
-    var heal = classHealOnKill(player.classId);
-    if(heal > 0 && gameState === "playing" && player.hp < player.maxhp){
-      var healed2 = Math.min(player.maxhp - player.hp, heal);
-      player.hp += healed2;
-      addFloat(player.x, player.y, "+"+healed2, "#8be08b");
-      logMsg("Your faith mends you for " + healed2 + " HP.");
-    }
-    var loot = Math.round(rnd(2,9) * goldMult() * getGoldMult());
-    gold += loot;
-    // Phase 6 WS-2: coin on gold gain (kill loot).
-    if(typeof sfx !== "undefined" && typeof sfx.coin === "function") sfx.coin();
-    if(typeof bumpStat === "function") bumpStat("goldEarned", loot);
-    if(typeof fireAchievementEvent === "function") fireAchievementEvent("kill");
-    sfx.kill();
-    logMsg("You slew the " + e.name + "! (+" + loot + " gold)");
-    // WS-5: elites drop a relic + bonus gold (onEliteKilled, features.js).
-    if(e.elite){
-      if(typeof onEliteKilled === "function") onEliteKilled(e);
-      if(typeof bumpStat === "function") bumpStat("eliteKills", 1);
-      if(typeof fireAchievementEvent === "function") fireAchievementEvent("eliteKill");
-    }
-    if(!e.boss && RNG.next() < 0.40 * potionDropMult() && !itemAt(dropX, dropY)){ // Phase 8 R-2: kill potion-drop 35% -> 40% (0-potions deaths dominate, WS-3 §3 / WS-4)
-      items.push({kind:"potion", x:dropX, y:dropY});
-      logMsg("The " + e.name + " dropped a potion!");
-    }
-    if(e.boss){
-      if(typeof bumpStat === "function") bumpStat("bossesSlain", 1);
-      if(typeof fireAchievementEvent === "function") fireAchievementEvent("bossKill");
-      onBossKilled();
-    }
+    // MC-069: the whole kill sequence lives in resolveKill (one
+    // pipeline for every kill path); the boss descent stays here so
+    // the call order matches the old code (rewards, then descend).
+    var kr = resolveKill(e, e.x, e.y, {});
+    if(kr.ended) return;
+    if(kr.bossKilled) onBossKilled();
   } else {
     logMsg((isCrit ? "Critical hit! " : "") + "You hit the " + e.name + " for " + dmg + ". (" + e.hp + "/" + e.maxhp + " HP left)");
   }
 }
 
-// Phase 3 WS-2: Ranger 2-tile shot. Called from tryMove (turn-engine.js)
-// when the bump target is empty: if an enemy stands exactly 2 tiles away
-// in the moved direction with a floor tile between, shoot it for base
-// damage -1 (min 1) instead of stepping. Returns true when a shot was
-// fired (the turn is spent, exactly like a bump attack).
+// Phase 3 WS-2: Ranger 2-tile shot. Called from tryAttack
+// (turn-engine.js, the explicit attack input) when the attacked
+// direction holds no adjacent enemy: if an enemy stands exactly 2
+// tiles away in the attacked direction with a floor tile between,
+// shoot it for base damage -1 (min 1) instead of stepping. Returns
+// true when a shot was fired (the turn is spent, exactly like a bump
+// attack). MC-078: it used to be called from tryMove, so a MOVE input
+// fired the shot instead of stepping — the shot now needs the
+// explicit attack input.
 function tryRangedAttack(dx, dy){
   if(classAttackRange(player.classId) < 2) return false;
   var mx = player.x + dx, my = player.y + dy;
@@ -212,6 +280,39 @@ function enemyDamagePlayer(e, dmg, label, sourceKind){
     logMsg("Thorns strike the " + e.name + " for " + thDmg + ".");
   }
   if(player.hp <= 0){ player.hp = 0; loseGame(); }
+}
+
+/* MC9 Addendum Group A (MC-065 residual): the escape-aware telegraph
+ * guard. A telegraphed special is only ever announced when the hero
+ * HAS an escape — an orthogonal step onto a steppable tile (freeTile:
+ * floor + unoccupied, the same rule a hero move obeys) outside the
+ * special's range. Measured on real floors (mc9-counterplay-live-probe):
+ * when a dodging hero was struck, it was always because no escape
+ * tile existed — the fight had left the boss room into a 1-wide
+ * corridor (walls both sides) with an add behind the hero — never
+ * because the fuse was too short in the open. Without this guard the
+ * special is unavoidable in that position; with it, the boss makes
+ * its normal melee attack on that cycle turn instead, and telegraphs
+ * normally on a later cycle once the hero can step away. The guard
+ * is evaluated only on cycle turns in range (short-circuit), so the
+ * open-room behaviour — and every measured arena number — is
+ * untouched. The HUD countdown counts cycle turns, as before: a
+ * guarded cycle turn passes without a telegraph exactly like a cycle
+ * turn the hero spent out of range. The same check also guards the
+ * STRIKE (see both boss branches): the trigger guard runs
+ * mid-enemyTurn, before the adds move, so an add can still close the
+ * last escape tile after the announcement — in that case the special
+ * resolves as a normal melee hit instead of landing on a hero with
+ * nowhere to run. Together the two guards make the invariant airtight:
+ * a special never lands on a hero who had no escape. */
+function bossEscapeExists(e){
+  var DIRS = [[1,0],[-1,0],[0,1],[0,-1]];
+  var range = bossSpecialRange(e);
+  for(var i=0;i<DIRS.length;i++){
+    var nx = player.x + DIRS[i][0], ny = player.y + DIRS[i][1];
+    if(freeTile(nx, ny) && dist(nx, ny, e.x, e.y) > range) return true;
+  }
+  return false;
 }
 
 function enemyTurn(){
@@ -438,17 +539,37 @@ function enemyTurn(){
       // of range, it fizzles and the boss closes in instead. On any other
       // turn the boss bites adjacent or closes in. Distinct from the Bone
       // King's BONE SHATTER (adjacent-only, fixed +4, 4-turn cycle).
+      // MC9 Addendum Group A: the range checks below are bossSpecialHits
+      // (bosses.js — the one shared damage geometry; the renderer draws
+      // exactly the same set), and the telegraph only arms when the hero
+      // has an escape (bossEscapeExists — MC-065 residual: a hemmed-in
+      // hero in a corridor must never eat an unavoidable special).
       if(e.telegraph){
-        if(d <= e.specialRange){
-          e.telegraph = false;
-          e.lastSpecial = turnCount;
-          enemyDamagePlayer(e, e.atk + e.specialBonus, e.name + " unleashes " + e.specialName + " for " + (e.atk + e.specialBonus) + "!");
+        if(bossSpecialHits(e, player.x, player.y)){
+          if(bossEscapeExists(e)){
+            e.telegraph = false;
+            e.lastSpecial = turnCount;
+            enemyDamagePlayer(e, e.atk + e.specialBonus, e.name + " unleashes " + e.specialName + " for " + (e.atk + e.specialBonus) + "!");
+          } else {
+            // MC-065 strike-time guard: the hero's escape closed AFTER
+            // the telegraph was announced (an add stepped onto the last
+            // escape tile later in the same enemy turn — the trigger
+            // guard above runs mid-enemyTurn, before the adds move).
+            // A special the hero cannot escape is never fair, so the
+            // boss strikes normally instead; the telegraph is spent.
+            // Live-probe evidence: 1 such strike in 150 real-floor
+            // attempts post-trigger-guard (Matriarch / Wanderer /
+            // seed 10, turn 25) — this closes it.
+            e.telegraph = false;
+            logMsg(e.name + "'s " + e.specialName + " falters — you have nowhere left to run!");
+            enemyDamagePlayer(e, e.atk);
+          }
         } else {
           e.telegraph = false;
           logMsg(e.name + "'s " + e.specialName + " fizzles — you slipped out of range!");
           stepToward(e);
         }
-      } else if(d <= e.specialRange && turnCount % e.specialCycle === 0){
+      } else if(bossSpecialHits(e, player.x, player.y) && turnCount % e.specialCycle === 0 && bossEscapeExists(e)){
         e.telegraph = true;
         logMsg(e.name + " gathers power — " + e.specialName + " is coming! Get out of range!");
       } else if(d === 1){
@@ -458,7 +579,7 @@ function enemyTurn(){
       }
     }
     else { // skeleton + Bone King chase
-      if(d === 1){
+      if(bossSpecialHits(e, player.x, player.y)){
         if(e.boss){
           // ---- Bone King attack cycle (G09) ----
           // Every 4th turn (turnCount % 4 === 0) with the hero adjacent,
@@ -472,10 +593,24 @@ function enemyTurn(){
           // Balance: the +4 bonus is unchanged; the telegraph turn replaces
           // a normal 6-damage hit, so against a hero who never moves the
           // king deals 22 damage per 4-turn cycle instead of 28.
+          // MC9 Addendum Group A: the adjacency gate above is
+          // bossSpecialHits (the King carries no specialRange field, so
+          // it defaults to 1 — identical to the old d === 1), and the
+          // telegraph only arms when the hero has an escape
+          // (bossEscapeExists — MC-065 residual, as in the WS-3 branch).
           if(e.telegraph){
             e.telegraph = false;
-            enemyDamagePlayer(e, e.atk + 4, "The Bone King unleashes BONE SHATTER for " + (e.atk+4) + "!");
-          } else if(turnCount % 4 === 0){
+            if(bossEscapeExists(e)){
+              enemyDamagePlayer(e, e.atk + 4, "The Bone King unleashes BONE SHATTER for " + (e.atk+4) + "!");
+            } else {
+              // MC-065 strike-time guard (as in the WS-3 branch above):
+              // the hero's escape closed after the telegraph was
+              // announced; the shatter never fairly lands, so the king
+              // strikes normally instead.
+              logMsg("The Bone King's BONE SHATTER falters — you have nowhere left to run!");
+              enemyDamagePlayer(e, e.atk);
+            }
+          } else if(turnCount % 4 === 0 && bossEscapeExists(e)){
             e.telegraph = true;
             logMsg("The Bone King raises his shattered blade — BONE SHATTER is coming! Step away!");
           } else {

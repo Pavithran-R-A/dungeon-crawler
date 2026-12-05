@@ -171,33 +171,27 @@ function onEnemyDeath(e, dropX, dropY){
         other.hp -= 3;
         addFloat(other.x, other.y, "-3", "#ff9f43");
         if(other.hp <= 0){
-          enemies.splice(j, 1);
-          kills++;
-          // Phase 4 WS-6 (R-1): a blast kill runs the FULL kill sequence
-          // inline — the same rewards the pierce kill pays
-          // (combat.js:57-82) — but NEVER recurses into onEnemyDeath:
-          // no chain reactions, no splitter children from blast kills.
-          var bLoot = Math.round(rnd(2,9) * goldMult() * getGoldMult());
-          gold += bLoot;
-          // WS-5 integration: blast-kill loot pays the coin cue like
-          // every other gold gain (it had none — WS-2 §6 gap 3).
-          if(typeof sfx !== "undefined" && sfx && typeof sfx.coin === "function") sfx.coin();
-          if(typeof bumpStat === "function") bumpStat("goldEarned", bLoot);
-          if(typeof fireAchievementEvent === "function") fireAchievementEvent("kill");
-          logMsg("The blast finishes the " + other.name + "! (+" + bLoot + " gold)");
-          if(other.elite){
-            if(typeof onEliteKilled === "function") onEliteKilled(other);
-            if(typeof bumpStat === "function") bumpStat("eliteKills", 1);
-            if(typeof fireAchievementEvent === "function") fireAchievementEvent("eliteKill");
-          }
-          if(!other.boss && RNG.next() < 0.35 * potionDropMult() && !itemAt(other.x, other.y)){
-            items.push({kind:"potion", x:other.x, y:other.y});
-            logMsg("The " + other.name + " dropped a potion!");
-          }
-          if(other.boss){
-            if(typeof bumpStat === "function") bumpStat("bossesSlain", 1);
-            if(typeof fireAchievementEvent === "function") fireAchievementEvent("bossKill");
-            blastBoss = other;
+          // MC-069: a blast kill pays the full kill sequence through
+          // the one pipeline (resolveKill, combat.js) — but NEVER
+          // recurses into onEnemyDeath (deathEffects:false): no chain
+          // reactions, no splitter children from blast kills
+          // (deliberate, pre-existing design — the pipeline unifies
+          // rewards, it does not change death-effect semantics). The
+          // old inline sequence paid 35% potion drops and no Acolyte
+          // heal; the pipeline pays the unified 40% + heal + kill cue.
+          // The boss is recorded, not descended here: onBossKilled()
+          // runs once, AFTER this loop (see below).
+          if(typeof resolveKill === "function"){
+            var bk = resolveKill(other, other.x, other.y,
+              {deathEffects:false, payAfterDeath:true, killText:"The blast finishes the " + other.name + "!"});
+            if(bk.bossKilled) blastBoss = other;
+          } else {
+            // Partial harness boot without combat.js: the enemy is
+            // dead regardless — remove it and count the kill, but no
+            // rewards can be paid without the pipeline.
+            enemies.splice(j, 1);
+            kills++;
+            logMsg("The blast finishes the " + other.name + "!");
           }
         }
       }
