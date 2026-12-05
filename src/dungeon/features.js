@@ -193,6 +193,12 @@ function placeElites(floorNumArg){
 function onEliteKilled(e){
   var bonus = rnd(10, 20) + floorNum * 5;
   gold += bonus;
+  // Phase 8 F-1: the elite bonus purse is gold earned — the live gold
+  // total already counted it but runStats.goldEarned did not (WS-4:
+  // 35,968 gold undercounted in 79/100 live attempts; the 500-gold
+  // achievement reads goldEarned). Mirror the gold-pickup path.
+  if(typeof bumpStat === "function") bumpStat("goldEarned", bonus);
+  if(typeof fireAchievementEvent === "function") fireAchievementEvent("gold");
   // Phase 6 WS-2: coin on gold gain (elite bonus purse).
   if(typeof sfx !== "undefined" && typeof sfx.coin === "function") sfx.coin();
   var relic = null;
@@ -208,8 +214,20 @@ function onEliteKilled(e){
 // Shared damage path for consumable (and future) sources: applies damage,
 // floats, and the full kill sequence (loot, potion drop, elite hook,
 // boss win) without duplicating playerAttack's kill block.
+// Phase 8 WS-5 (D-8.3, decision (a)): a bomb kill runs through the SAME
+// onEnemyDeath death-effect pipeline as a bump/pierce kill — the bomb
+// path previously skipped it, so a bomb-killed Volatile Wisp never
+// exploded and a bomb-killed Brood Slime never split, while bump-killed
+// ones did (verified on the 31286b3 base: wisp-bomb left the hero at
+// full HP, splitter-bomb left 0 enemies). The call sits right after the
+// splice, exactly where playerAttack puts it, and the same two guards
+// follow it: a blast inside onEnemyDeath may have descended/won the run
+// (blast-killed boss) or killed the hero (blast vs a low-HP hero), so
+// nothing further is paid or descended in that case.
 function damageEnemy(e, dmg, label){
   if(!e || enemies.indexOf(e) === -1) return false;
+  if(gameState !== "playing") return false;
+  var floorAtStart = floorNum;
   e.hp -= dmg;
   e.flash = 1;
   addFloat(e.x, e.y, "-" + dmg, "#ffd166");
@@ -220,6 +238,13 @@ function damageEnemy(e, dmg, label){
   var dropX = e.x, dropY = e.y;
   enemies.splice(enemies.indexOf(e), 1);
   kills++;
+  // Phase 8 WS-5 (D-8.3a): death effects through the shared pipeline.
+  if(typeof onEnemyDeath === "function") onEnemyDeath(e, dropX, dropY);
+  // Phase 8 WS-5: a blast inside onEnemyDeath may have descended / won
+  // (blast-killed boss) or killed the hero (blast vs a low-HP hero) —
+  // the floor (and the run) is gone, so nothing further to process here.
+  // (Mirrors the post-onEnemyDeath guard in playerAttack, combat.js.)
+  if(floorNum !== floorAtStart || gameState !== "playing") return true;
   // Phase 3 integration: bomb kills pay the same scaled loot as bump
   // kills (difficulty x relic gold), with the same achievement hooks.
   // Guarded so the WS-5 harness sandbox (no difficulty/relic modules)
@@ -265,21 +290,43 @@ function placeMerchant(rooms, floorNumArg){
   var start = rooms[0];
   var candidates = rooms.filter(function(r){ return r !== start; });
   if(!candidates.length) return null;
-  var room = choice(candidates);
-  // Prefer the room centre; scan the room for a free tile if taken.
+  // WS-2 (Phase 8): a merchant tile must be a free floor tile — never
+  // the player spawn, stairs, an enemy, an item, or a trap. Shared by
+  // the room scan and the row-major fallback below.
+  function merchantTileOk(x, y){
+    if(!isFloor(x, y)) return false;
+    if(x === player.x && y === player.y) return false;
+    if(stairs && x === stairs.x && y === stairs.y) return false;
+    if(enemyAt(x, y) || itemAt(x, y) || trapAt(x, y)) return false;
+    return true;
+  }
+  function scanRoom(room){
+    // Prefer the room centre; scan the room for a free tile if taken.
+    var spots = [{ x: room.cx, y: room.cy }];
+    for(var y = room.y; y < room.y + room.h; y++)
+      for(var x = room.x; x < room.x + room.w; x++)
+        spots.push({ x: x, y: y });
+    for(var i = 0; i < spots.length; i++){
+      if(merchantTileOk(spots[i].x, spots[i].y)) return spots[i];
+    }
+    return null;
+  }
+  // Try every candidate room (seeded order), not a single chosen room:
+  // on crowded deep floors the one picked room can be full while free
+  // tiles exist elsewhere — WS-2 found the merchant missing on 27/2000
+  // merchant-floor cases despite 21+ free tiles on the floor.
   var placed = null;
-  var spots = [{ x: room.cx, y: room.cy }];
-  for(var y = room.y; y < room.y + room.h; y++)
-    for(var x = room.x; x < room.x + room.w; x++)
-      spots.push({ x: x, y: y });
-  for(var i = 0; i < spots.length; i++){
-    var s = spots[i];
-    if(!isFloor(s.x, s.y)) continue;
-    if(s.x === player.x && s.y === player.y) continue;
-    if(stairs && s.x === stairs.x && s.y === stairs.y) continue;
-    if(enemyAt(s.x, s.y) || itemAt(s.x, s.y) || trapAt(s.x, s.y)) continue;
-    placed = s;
-    break;
+  var remaining = candidates.slice();
+  while(!placed && remaining.length){
+    var ridx = Math.floor(RNG.next() * remaining.length);
+    placed = scanRoom(remaining.splice(ridx, 1)[0]);
+  }
+  // Deterministic fallback: first free floor tile in row-major order,
+  // so a merchant floor has a merchant whenever any free tile exists.
+  if(!placed){
+    for(var yy = 0; yy < ROWS && !placed; yy++)
+      for(var xx = 0; xx < COLS; xx++)
+        if(merchantTileOk(xx, yy)){ placed = { x: xx, y: yy }; break; }
   }
   if(!placed) return null;
   var stock = (typeof buildMerchantStock === "function") ? buildMerchantStock(f) : [];
@@ -312,7 +359,14 @@ function useBomb(){
   player.consumables.bomb--;
   if(typeof sfx !== "undefined" && sfx.hit) sfx.hit();
   logMsg("You hurl a bomb! It blasts every adjacent enemy for 8 damage.");
-  targets.slice().forEach(function(e){ damageEnemy(e, 8, "The bomb blasts the " + e.name); });
+  // Phase 8 WS-5 (D-8.3a): stop at the first kill that ends the run — a
+  // bomb-killed boss descends/wins inside damageEnemy, and a
+  // bomb-triggered blast can kill the hero; the remaining targets are
+  // stale (new floor) or must not be processed on a dead run.
+  targets.slice().forEach(function(e){
+    if(gameState !== "playing") return;
+    damageEnemy(e, 8, "The bomb blasts the " + e.name);
+  });
   updateHUD();
   endTurn();
   return true;
@@ -368,6 +422,11 @@ function spawnConsumableLoot(rooms, floorNumArg){
     if(x === player.x && y === player.y) continue;
     if(stairs && x === stairs.x && y === stairs.y) continue;
     if(enemyAt(x, y) || itemAt(x, y) || trapAt(x, y)) continue;
+    // WS-2 (Phase 8): spawnConsumableLoot runs AFTER placeMerchant, so
+    // the merchant tile must be excluded here or the consumable lands
+    // on the merchant — unpickable, since the player can never step
+    // onto the merchant tile (bumping opens the shop instead).
+    if(typeof merchantAt === "function" && merchantAt(x, y)) continue;
     var sub = choice(["bomb", "bandage", "smoke"]);
     var it = { kind: "consumable", sub: sub, x: x, y: y };
     items.push(it);

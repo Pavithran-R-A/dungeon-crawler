@@ -244,6 +244,12 @@ function placeVaults(gridArg, rooms, floorNumArg){
       if(stairs && x === stairs.x && y === stairs.y) continue;
       if(enemyAt(x, y) || itemAt(x, y)) continue;
       if(typeof trapAt === "function" && trapAt(x, y)) continue;
+      // WS-2 (Phase 8): the vault guard and relic are placed AFTER the
+      // merchant, so the merchant tile must be excluded here or the
+      // guard / relic lands on the merchant — the relic would be
+      // unpickable, since the player can never step onto the merchant
+      // tile (bumping opens the shop instead).
+      if(typeof merchantAt === "function" && merchantAt(x, y)) continue;
       if(shrineAt(x, y)) continue;
       return { x:x, y:y };
     }
