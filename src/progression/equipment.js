@@ -36,7 +36,8 @@
  * special is one of: none | crit | lifesteal | reach | pierce | thorns
  *   crit      +0.10 crit chance (x2 damage on crit) — getCritChance()
  *   lifesteal +0.15 lifesteal (heal that fraction of damage dealt)
- *   reach     attacks from 2 tiles (turn-engine patch, tryMove)
+ *   reach     attacks from 2 tiles (explicit attack input, tryAttack —
+ *             MC-078; it used to fire implicitly from a move input)
  *   pierce    hit also strikes a second enemy adjacent to the target
  *             for half damage (combat.js patch, playerAttack)
  *   thorns    +2 damage returned to an attacker (combat.js patch,

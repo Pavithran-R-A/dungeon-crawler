@@ -35,9 +35,19 @@
  *
  * Carrying: player.relics = [] (max 8, RELIC_MAX). Picking up a 9th
  * relic retires the OLDEST carried relic from the list (logged) and
- * takes its slot. Retiring a relic removes it from the carried list
- * only — bonuses already applied are permanent for the run (they were
- * consumed on pickup); this is the documented rule, not an oversight.
+ * takes its slot. MC-074: retirement REMOVES the retired relic's
+ * applied bonus — its power fades with it. The old rule kept bonuses
+ * permanently, which let a retired relic be re-granted (the grant
+ * pools exclude only currently-carried relics) and stack without
+ * bound: acquire Whetstone (+2 atk), retire it, re-grant it, +4 total
+ * from one relic id, repeatable all run. And the player was never
+ * told: the "fades away" log and the "Relics (N of 8)" inventory both
+ * imply the relic is gone. Retirement now reverses exactly the
+ * recorded effect (apply-time receipt in player.relicDeltas, with a
+ * table-derived delta as fallback for pre-fix saves), so
+ * acquire -> retire -> reacquire is exactly acquire-once. A relic
+ * already carried can never be applied twice (applyRelic refuses
+ * duplicates — the backstop for the same accumulation vector).
  * Relic sources (elites, bosses, secret rooms, merchant) are WS-5;
  * this module only defines the table + pickup mechanics.
  */
@@ -56,7 +66,71 @@ function ensureRelicFields(p){
   if(p.thorns === undefined) p.thorns = 0;
   if(!p.relics) p.relics = [];
   if(!p.unidentifiedRelics) p.unidentifiedRelics = [];
+  // MC-074: apply-time effect receipts, {relicId: {field: delta}}.
+  // Defaulted (never overwritten) so a restored pre-fix save, which
+  // has no receipts, gains an empty map and retirement falls back to
+  // the table-derived delta below.
+  if(!p.relicDeltas) p.relicDeltas = {};
   return p;
+}
+
+/* Numeric player fields a relic apply() may change. The receipt and
+ * the table-derived delta both speak in these fields. */
+var RELIC_EFFECT_FIELDS = ["bonusMaxHp", "maxhp", "hp", "bonusAtk",
+  "potionBonus", "goldMult", "critChance", "dodgeChance", "lifesteal", "thorns"];
+
+/* _relicEffectDelta(id) — the relic's exact additive effect, derived
+ * from its table entry (MC-074 fallback). Applies the relic to a
+ * scratch player at full health with huge HP, so the _loseMaxHp clamp
+ * (maxhp >= 1) never triggers and the measured diff is the relic's
+ * true effect. Every apply() in the table is a plain += / -= on the
+ * effect fields, so the diff is exact. Returns null for an unknown id.
+ * Used when a retiring relic has no apply-time receipt (a pre-fix
+ * save); live grants always record a receipt, which is exact even for
+ * a cursed relic taken while hurt (its HP change then depends on the
+ * hero's HP at grant time, which the table alone cannot know). */
+function _relicEffectDelta(id){
+  var relic = getRelic(id);
+  if(!relic) return null;
+  var scratch = {bonusMaxHp:0, maxhp:10000, hp:10000, bonusAtk:0, potionBonus:0,
+    goldMult:1, critChance:0, dodgeChance:0, lifesteal:0, thorns:0};
+  var before = {};
+  for(var i=0;i<RELIC_EFFECT_FIELDS.length;i++) before[RELIC_EFFECT_FIELDS[i]] = scratch[RELIC_EFFECT_FIELDS[i]];
+  relic.apply(scratch);
+  var delta = {};
+  for(var j=0;j<RELIC_EFFECT_FIELDS.length;j++){
+    var f = RELIC_EFFECT_FIELDS[j];
+    delta[f] = scratch[f] - before[f];
+  }
+  return delta;
+}
+
+/* _removeRelicEffect(p, id) — reverse exactly the bonus a relic
+ * application added (MC-074). Prefers the apply-time receipt in
+ * p.relicDeltas; falls back to the table-derived delta. Clamps keep
+ * the removal safe: max HP never below 1, current HP clamped to
+ * [1, maxhp] so a retirement can never kill the hero (a hero who took
+ * damage after gaining +8 max HP loses that bonus HP, not their life).
+ * Returns true when an effect was removed. */
+function _removeRelicEffect(p, id){
+  if(!p || !id) return false;
+  var delta = (p.relicDeltas && p.relicDeltas[id]) || _relicEffectDelta(id);
+  if(!delta) return false;
+  var FIELDS = ["bonusMaxHp", "bonusAtk", "potionBonus", "goldMult",
+    "critChance", "dodgeChance", "lifesteal", "thorns"];
+  for(var i=0;i<FIELDS.length;i++){
+    var f = FIELDS[i];
+    if(typeof delta[f] === "number" && typeof p[f] === "number") p[f] -= delta[f];
+  }
+  if(typeof delta.maxhp === "number" && typeof p.maxhp === "number"){
+    p.maxhp = Math.max(1, p.maxhp - delta.maxhp);
+  }
+  if(typeof delta.hp === "number" && typeof p.hp === "number"){
+    p.hp -= delta.hp;
+    if(p.hp > p.maxhp) p.hp = p.maxhp;
+    if(p.hp < 1) p.hp = 1;
+  }
+  return true;
 }
 
 function _gainMaxHp(p, n){
@@ -155,13 +229,34 @@ function getRelic(id){
 
 // Applies a relic to a player: runs its effect, records it in
 // player.relics (max RELIC_MAX), retiring the oldest on overflow.
+// MC-074: retirement REMOVES the retired relic's applied bonus (see
+// _removeRelicEffect); a relic already carried is refused, so one id
+// can never stack its bonus twice. Records an apply-time receipt in
+// player.relicDeltas so the retirement reversal is exact.
 // Returns {ok:true, removed:<id|null>} or {ok:false, reason}.
 function applyRelic(p, id, opts){
   ensureRelicFields(p);
   var hideIdentity = !!(opts && opts.hideIdentity);
   var relic = getRelic(id);
   if(!relic) return {ok:false, reason:"unknown relic: " + id};
+  // MC-074: one application per relic id per run. The grant pools
+  // already exclude carried relics; this is the invariant's backstop
+  // (a second application would stack the bonus with no way to tell
+  // the two applications apart at retirement).
+  if(p.relics.indexOf(id) !== -1) return {ok:false, reason:"already carried: " + id};
+  // MC-074: snapshot the effect fields so retirement can remove
+  // exactly what this application added. A cursed relic taken while
+  // hurt records the true HP change, not the full-health one.
+  var before = {};
+  for(var i=0;i<RELIC_EFFECT_FIELDS.length;i++) before[RELIC_EFFECT_FIELDS[i]] = p[RELIC_EFFECT_FIELDS[i]];
   relic.apply(p);
+  var delta = {};
+  for(var j=0;j<RELIC_EFFECT_FIELDS.length;j++){
+    var f = RELIC_EFFECT_FIELDS[j];
+    delta[f] = (p[f] || 0) - (before[f] || 0);
+  }
+  if(!p.relicDeltas) p.relicDeltas = {};
+  p.relicDeltas[id] = delta;
   p.relics.push(id);
   if(hideIdentity) p.unidentifiedRelics.push(id);
   var removed = null;
@@ -169,9 +264,13 @@ function applyRelic(p, id, opts){
     removed = p.relics.shift();
     var retiredIdx = p.unidentifiedRelics.indexOf(removed);
     if(retiredIdx !== -1) p.unidentifiedRelics.splice(retiredIdx, 1);
+    // MC-074: the retired relic's power fades with it — remove exactly
+    // the bonus its application added, then consume the receipt.
+    _removeRelicEffect(p, removed);
+    if(p.relicDeltas) delete p.relicDeltas[removed];
     if(typeof logMsg === "function"){
-      if(hideIdentity) logMsg("An old relic fades away to make room for the strange relic.");
-      else logMsg("Your " + (getRelic(removed) ? getRelic(removed).name : removed) + " fades away to make room for the " + relic.name + ".");
+      if(hideIdentity) logMsg("An old relic fades away, and its power fades with it, to make room for the strange relic.");
+      else logMsg("Your " + (getRelic(removed) ? getRelic(removed).name : removed) + " fades away, and its power fades with it, to make room for the " + relic.name + ".");
     }
   }
   if(typeof logMsg === "function"){

@@ -56,11 +56,11 @@ var CLASSES = [
     attackRange: 1, rangedPenalty: 0,
     passive: "Faith: heals 4 HP on every kill." },
   { id: "ranger", name: "Ranger", key: "4",
-    desc: "A keen-eyed bow-fighter. Attacks from 2 tiles away, -1 damage.",
+    desc: "A keen-eyed bow-fighter. Shoots from 2 tiles away, -1 damage (Shift + direction to shoot).",
     hp: 30, weaponIdx: 0, weaponName: "Hunter's Bow", weaponKind: "bow",
     potions: 1, critChance: 0, dodgeChance: 0, bonusAtk: 0, healOnKill: 0,
     attackRange: 2, rangedPenalty: 1,
-    passive: "Longshot: attacks from 2 tiles away, -1 damage." }
+    passive: "Longshot: shoot from 2 tiles away, -1 damage (Shift + direction)." }
 ];
 
 /* The class currently picked on the start screen (default Knight). The

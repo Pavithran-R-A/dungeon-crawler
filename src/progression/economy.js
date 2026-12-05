@@ -13,8 +13,11 @@
  * nothing from combat at load time, but the merchant overlay buttons are
  * wired at load, so this must load after the DOM exists — all scripts
  * sit at the end of <body>), before src/core/turn-engine.js is NOT
- * required. All prices are deterministic functions of floorNum (no RNG),
- * so the same floor always offers the same prices.
+ * required. The INITIAL stock's prices are deterministic functions of
+ * floorNum (no RNG), so the same floor always offers the same first
+ * prices. Re-rolls (MC-073) deliberately draw VARIED offers from a
+ * dedicated seeded draw — see buildRerollStock — so paying to re-roll
+ * is never paying for the identical shelves again.
  */
 "use strict";
 
@@ -75,8 +78,12 @@ function buyItem(playerArg, slot){
   }
   gold -= entry.price;
   if(entry.type === "potion"){
-    p.potions++;
-    logMsg("You buy a potion for " + entry.price + " gold. (" + gold + " gold left)");
+    // MC-073: a rerolled stock may offer a bundle (qty 2); the base
+    // stock has no qty field, which means 1 — never change that.
+    var qty = (typeof entry.qty === "number" && entry.qty > 1) ? entry.qty : 1;
+    p.potions += qty;
+    logMsg("You buy " + (qty > 1 ? "a potion bundle (x" + qty + ")" : "a potion") +
+      " for " + entry.price + " gold. (" + gold + " gold left)");
   } else if(entry.type === "weapon"){
     p.weaponIdx = entry.idx;
     if(typeof sfx !== "undefined" && sfx.weapon) sfx.weapon();
@@ -112,9 +119,127 @@ function buyItem(playerArg, slot){
   return true;
 }
 
+/* ---- Reroll variety (MC-073) ----
+ * The pre-fix reroll rebuilt the stock with buildMerchantStock(), a
+ * pure function of floorNum + player.weaponIdx — so every reroll of an
+ * untouched merchant regenerated the IDENTICAL offers (same items, same
+ * order, same prices) and the gold sink bought nothing. buildRerollStock
+ * draws a genuinely different stock instead, keeping the 3-slot shape
+ * (potion / weapon / relic):
+ *   slot 0 — potion, or a 2-potion bundle at ~1.8x the single price;
+ *   slot 1 — a weapon drawn from the floor's unlocked tier band
+ *     (tierForFloor, the same band floor loot draws from), never the
+ *     weapon the player already carries; priced by the usual formula;
+ *   slot 2 — Mystery Relic at a varied price (0.75x–1.25x the base).
+ * Determinism: the draw uses a DEDICATED local mulberry32 seeded by a
+ * hash of (run seed, floor, current-stock signature, salt) — it never
+ * consumes the shared RNG stream, so rerolling cannot perturb the
+ * dungeon that follows, and the same seed + same actions reproduce
+ * the same reroll sequence. No extra state is stored: the chain is
+ * derived from the stock itself, which MC-070 already persists, so a
+ * save/load mid-chain resumes the same chain. A salt loop re-draws
+ * until the new stock differs from the current one in at least one
+ * slot, so a reroll is GUARANTEED to change the shelves (bounded at
+ * 16 attempts; the draw space makes the first attempt differ in
+ * practice). Falls back to buildMerchantStock() when the weapon-table
+ * helpers are absent (partial harness boot). */
+function _mc073Hash32(str){
+  var h = 0x811c9dc5;
+  for(var i = 0; i < str.length; i++){
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}
+function _mc073Rng(seed){
+  var a = seed >>> 0;
+  return function(){
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    var t = Math.imul(a ^ (a >>> 15), a | 1);
+    t = (t + Math.imul(t ^ (t >>> 7), t | 61)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function _mc073StockSig(stock){
+  try{
+    return JSON.stringify((stock || []).map(function(e){
+      if(!e) return null;
+      return [e.type, e.name, (typeof e.idx === "number") ? e.idx : null,
+        e.price, (typeof e.qty === "number") ? e.qty : 1, !!e.sold];
+    }));
+  }catch(e){ return "unhashable"; }
+}
+function _mc073StocksDiffer(a, b){
+  if(!a || !b || a.length !== b.length) return true;
+  for(var i = 0; i < a.length; i++){
+    if(!a[i] || !b[i]) return true;
+    if(a[i].name !== b[i].name || a[i].price !== b[i].price ||
+       ((a[i].qty || 1) !== (b[i].qty || 1)) ||
+       ((typeof a[i].idx === "number" ? a[i].idx : null) !==
+        (typeof b[i].idx === "number" ? b[i].idx : null))) return true;
+  }
+  return false;
+}
+function buildRerollStock(floorNumArg){
+  var f = (typeof floorNumArg === "number") ? floorNumArg : floorNum;
+  // Partial-boot fallback: no weapon table, no variety — the old stock.
+  if(typeof WEAPONS === "undefined" || !WEAPONS || !WEAPONS.length ||
+     typeof tierForFloor !== "function" || typeof tierStart !== "function" ||
+     typeof player === "undefined" || !player){
+    return buildMerchantStock(f);
+  }
+  var current = (typeof merchant !== "undefined" && merchant) ? merchant.stock : null;
+  var runSeed = 1;
+  try{ if(typeof getRunSeed === "function") runSeed = getRunSeed(); }catch(e){}
+  var sig = _mc073StockSig(current);
+  var singlePrice = 15 + f * 3;
+  var relicBase = 40 + f * 10;
+  var relicMults = [0.75, 0.9, 1.0, 1.15, 1.25];
+  var drawn = null;
+  for(var salt = 0; salt < 16; salt++){
+    var rng = _mc073Rng(_mc073Hash32(runSeed + "|" + f + "|" + sig + "|" + salt));
+    // Slot 0 — potion or 2-potion bundle (bundle ~1.8x a single: a
+    // small bulk discount, so the bundle is a real choice, not a trap).
+    var qty = (rng() < 0.5) ? 1 : 2;
+    var potion = (qty === 1)
+      ? { slot:0, type:"potion", name:"Potion", price:singlePrice,
+          desc:"Restores 16 HP when drunk (Q)." }
+      : { slot:0, type:"potion", name:"Potion Bundle (x2)", qty:2,
+          price:Math.round(singlePrice * 1.8),
+          desc:"Two potions for the price of ~1.8. Each restores 16 HP (Q)." };
+    // Slot 1 — a weapon from the floor-unlocked tier band, never the
+    // one the player carries (buying your own weapon back is not an
+    // offer). Priced by the same formula as the base stock.
+    var tier = tierForFloor(f);
+    var start = tierStart(tier);
+    var candidates = [];
+    for(var k = 0; k < WEAPON_TIER_SIZE; k++){
+      var idx = start + k;
+      if(idx >= 0 && idx < WEAPONS.length && idx !== player.weaponIdx) candidates.push(idx);
+    }
+    if(!candidates.length) candidates = [Math.min(player.weaponIdx + 1, WEAPONS.length - 1)];
+    var wIdx = candidates[Math.floor(rng() * candidates.length)];
+    var weapon = { slot:1, type:"weapon", idx:wIdx, name:WEAPONS[wIdx].name,
+      price:25 + WEAPONS[wIdx].atk * 4 + f * 2,
+      desc:"Attack " + WEAPONS[wIdx].atk + ". Replaces your current weapon." };
+    // Slot 2 — Mystery Relic at a varied price (the relic itself is
+    // still drawn at purchase time, as before).
+    var mult = relicMults[Math.floor(rng() * relicMults.length)];
+    var relic = { slot:2, type:"relic", name:"Mystery Relic",
+      price:Math.max(1, Math.round(relicBase * mult)),
+      desc:"A relic from the merchant's hoard. (Relics: max 8 carried.)" };
+    drawn = [potion, weapon, relic];
+    if(!current || _mc073StocksDiffer(drawn, current)) break;
+  }
+  return drawn;
+}
+
 /* ================= Gold sink: re-roll the stock ================= */
 // Pay to refresh the merchant's three offers. The cost itself is the
 // sink; re-rolling never refunds and never changes the 3-slot shape.
+// MC-073: the refresh draws VARIED offers (buildRerollStock) — a
+// reroll is guaranteed to change the shelves — and the log + button
+// say so plainly, so the player knows what the gold bought.
 function rerollMerchantStock(){
   if(!merchant || !merchant.stock){
     logMsg("There is no merchant here to re-roll.");
@@ -128,8 +253,8 @@ function rerollMerchantStock(){
   }
   gold -= cost;
   if(typeof bumpStat === "function") bumpStat("goldSpent", cost); // WS-6: re-roll gold is spent gold
-  merchant.stock = buildMerchantStock(floorNum);
-  logMsg("The merchant shuffles his wares for " + cost + " gold. (" + gold + " gold left)");
+  merchant.stock = buildRerollStock(floorNum);
+  logMsg("The merchant shuffles his wares for " + cost + " gold — fresh offers on the shelves. (" + gold + " gold left)");
   updateHUD();
   renderMerchantOverlay();
   return true;
@@ -175,6 +300,14 @@ function toggleMerchant(){
 function renderMerchantOverlay(){
   var goldEl = document.getElementById("merchantGold");
   if(goldEl) goldEl.textContent = gold;
+  // MC-073: the re-roll button states its cost AND its effect up
+  // front, so the player never pays for a mystery — "new offers" is
+  // the promise, and buildRerollStock guarantees it.
+  try{
+    var rb = document.getElementById("merchantRerollBtn");
+    if(rb && typeof floorNum === "number")
+      rb.textContent = "Re-roll wares (" + (10 + floorNum * 2) + " gold — new offers)";
+  }catch(e){}
   var stockEl = document.getElementById("merchantStock");
   if(!stockEl) return;
   if(!merchant || !merchant.stock){
