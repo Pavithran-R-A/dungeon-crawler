@@ -11,7 +11,8 @@
  *
  *   Delver    — 0.8x enemy hp/atk, +1 starting potion (2 total).
  *   Wanderer  — 1.0x everywhere, 1 starting potion. The crypt as intended.
- *   Nightmare — 1.3x enemy hp/atk, 0.75x potion drops, +25% gold.
+ *   Nightmare — 1.3x enemy hp, 1.2x enemy atk (Phase 8 R-3, was 1.3x atk),
+ *     0.85x potion drops (was 0.75x), +25% gold.
  *
  * Multipliers are consulted where the numbers are produced, not baked
  * into makeEnemy: generation.js scales spawned enemies (via
@@ -33,8 +34,8 @@ var DIFFICULTIES = [
     potionDropMult: 1, goldMult: 1, startingPotions: 1 },
   { id: "nightmare", name: "Nightmare",
     desc: "Deadlier foes, scarcer potions, richer gold.",
-    enemyHpMult: 1.3, enemyAtkMult: 1.3,
-    potionDropMult: 0.75, goldMult: 1.25, startingPotions: 1 }
+    enemyHpMult: 1.3, enemyAtkMult: 1.2, // Phase 8 R-3: was 1.3 (Nightmare mean floors 2.3-3.8, 40-42/42 dead per cell, WS-3 §4)
+    potionDropMult: 0.85, goldMult: 1.25, startingPotions: 1 } // Phase 8 R-3: was 0.75
 ];
 
 /* Current selection (start screen). Default Wanderer. */
