@@ -1,0 +1,8 @@
+BASE --quick duelCells TOTAL {"n":840,"slain":701,"slainThenDied":0,"dead":139,"stalled":0}
+The Bone King f5 {"n":168,"slain":168,"dead":0,"stalled":0}
+The Crypt Sovereign f25 {"n":168,"slain":130,"dead":38,"stalled":0}
+The Drowned Duchess f10 {"n":168,"slain":140,"dead":28,"stalled":0}
+The Ember Matriarch f15 {"n":168,"slain":131,"dead":37,"stalled":0}
+The Spore Mother f20 {"n":168,"slain":132,"dead":36,"stalled":0}
+realFloor n= 10 outcomes: {"bossSlain":7,"dead":3}
+meta quick= true base= mc-phase8-ws6 6799f06 branch= ws-mc9-boss
