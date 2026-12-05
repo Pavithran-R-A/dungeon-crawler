@@ -1,0 +1,26 @@
+[2026-12-05T02:36:50.087Z] launching Electron: /home/hatch/workspace/penguin-peaks-audit/repo/node_modules/electron/dist/electron | app: /home/hatch/workspace/dungeon-crawler-worktrees/mc-phase8-ws6 | port: 9343
+[2026-12-05T02:36:54.191Z] page target: file:///home/hatch/workspace/dungeon-crawler-worktrees/mc-phase8-ws6/app/index.html
+[2026-12-05T02:36:56.200Z] --- live attempt 1/3 seed=80013 delver/knight ---
+[2026-12-05T02:37:03.126Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/mc-phase8-ws6/verify/phase8-ws6-live/ws6-a1-floor1.png
+[2026-12-05T02:37:07.992Z] ELITE KILL observed: turn=29 floor=1 goldEarned 35 -> 63 (delta 28) gold=63 hudGold=63
+[2026-12-05T02:37:19.510Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/mc-phase8-ws6/verify/phase8-ws6-live/ws6-a1-floor3.png
+[2026-12-05T02:37:23.713Z] ELITE KILL observed: turn=141 floor=3 goldEarned 226 -> 258 (delta 32) gold=258 hudGold=258
+[2026-12-05T02:37:27.698Z] ELITE KILL observed: turn=169 floor=4 goldEarned 323 -> 360 (delta 37) gold=360 hudGold=360
+[2026-12-05T02:37:28.310Z] ELITE KILL observed: turn=174 floor=4 goldEarned 360 -> 402 (delta 42) gold=402 hudGold=402
+[2026-12-05T02:37:31.601Z] ELITE KILL observed: turn=194 floor=4 goldEarned 488 -> 532 (delta 44) gold=532 hudGold=532
+[2026-12-05T02:37:40.283Z] ELITE KILL observed: turn=267 floor=6 goldEarned 626 -> 679 (delta 53) gold=679 hudGold=679
+[2026-12-05T02:37:45.309Z] ELITE KILL observed: turn=306 floor=6 goldEarned 801 -> 846 (delta 45) gold=846 hudGold=846
+[2026-12-05T02:37:53.224Z] ELITE KILL observed: turn=358 floor=7 goldEarned 992 -> 1044 (delta 52) gold=1044 hudGold=1044
+[2026-12-05T02:38:05.385Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/mc-phase8-ws6/verify/phase8-ws6-live/ws6-a1-end.png
+[2026-12-05T02:38:05.385Z] result 1: outcome=dead maxFloor=8 turns=448 kills=112 eliteKills=8 merchantOpened=false 69s
+[2026-12-05T02:38:05.385Z] --- live attempt 2/3 seed=80051 delver/acolyte ---
+[2026-12-05T02:38:11.800Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/mc-phase8-ws6/verify/phase8-ws6-live/ws6-a2-floor1.png
+[2026-12-05T02:38:22.797Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/mc-phase8-ws6/verify/phase8-ws6-live/ws6-a2-floor3.png
+[2026-12-05T02:38:24.491Z] ELITE KILL observed: turn=88 floor=3 goldEarned 117 -> 154 (delta 37) gold=154 hudGold=154
+[2026-12-05T02:38:26.996Z] ELITE KILL observed: turn=106 floor=3 goldEarned 170 -> 198 (delta 28) gold=198 hudGold=198
+[2026-12-05T02:38:28.183Z] MERCHANT adjacent at floor 3; bumping up with a real key event
+[2026-12-05T02:38:28.550Z] MERCHANT OPENED: turn=115 floor=3 merchantGold="198" stock="1. Potion — 24 gold — Restores 16 HP when drunk (Q).\n2. Iron Sword — 59 gold — Attack 7. Replaces your current weapon.\n3. Mystery Relic — 70 gold — A relic from the merchant's hoard. (Relics: max 8 carried.)" overlayHidden=false
+[2026-12-05T02:38:29.123Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/mc-phase8-ws6/verify/phase8-ws6-live/ws6-a2-merchant.png
+[2026-12-05T02:38:30.894Z] ELITE KILL observed: turn=128 floor=3 goldEarned 203 -> 233 (delta 30) gold=233 hudGold=233
+[2026-12-05T02:38:33.500Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/mc-phase8-ws6/verify/phase8-ws6-live/ws6-a2-end.png
+[2026-12-05T02:38:33.500Z] result 2: outcome=objectives-met maxFloor=4 turns=143 kills=27 eliteKills=3 merchantOpened=true 27s

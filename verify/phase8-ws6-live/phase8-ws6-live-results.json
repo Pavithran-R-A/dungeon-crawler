@@ -1,0 +1,257 @@
+{
+  "meta": {
+    "driver": "verify/mc-phase8-ws6-live.cjs",
+    "gameVersion": "1.0.0",
+    "revision": "20648a47d4c13c81ac9e92bd154390094f1ad14e",
+    "electron": "/home/hatch/workspace/penguin-peaks-audit/repo/node_modules/electron/dist/electron",
+    "electronVersion": "45.6.1",
+    "platform": "Linux Electron (NOT Windows proof)",
+    "turnCap": 1200,
+    "timeCapMs": 300000,
+    "stepMs": 45,
+    "seeds": [
+      {
+        "seed": 80013,
+        "difficulty": "delver",
+        "class": "knight"
+      },
+      {
+        "seed": 80051,
+        "difficulty": "delver",
+        "class": "acolyte"
+      },
+      {
+        "seed": 80063,
+        "difficulty": "delver",
+        "class": "acolyte"
+      }
+    ],
+    "startedAt": "2026-12-05T02:36:56.200Z",
+    "finishedAt": "2026-12-05T02:38:33.500Z",
+    "pageExceptions": 0,
+    "consoleErrors": 0,
+    "objectivesMet": true
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "seed": 80013,
+      "difficulty": "delver",
+      "class": "knight",
+      "outcome": "dead",
+      "floorsReached": 8,
+      "turns": 448,
+      "kills": 112,
+      "gold": 1267,
+      "eliteKillsObserved": [
+        {
+          "turn": 29,
+          "floor": 1,
+          "eliteKills": 1,
+          "goldEarnedBefore": 35,
+          "goldEarnedAfter": 63,
+          "goldEarnedDelta": 28,
+          "gold": 63,
+          "hudGold": "63",
+          "logTail": "The Elite Skeleton dropped a potion!Starting boon unlocked: Demolition Kit — +1 starting bomb.The Elite Skeleton drops a relic: Mossy Heart! (+25 gold)You gain the Mossy Heart — +10 max HP, potions heal +4 HP."
+        },
+        {
+          "turn": 141,
+          "floor": 3,
+          "eliteKills": 2,
+          "goldEarnedBefore": 226,
+          "goldEarnedAfter": 258,
+          "goldEarnedDelta": 32,
+          "gold": 258,
+          "hudGold": "258",
+          "logTail": "The Elite Crypt Rat drops a relic: Assassin's Hood! (+26 gold)You gain the Assassin's Hood — +10% crit chance.You slew the Elite Crypt Rat! (+6 gold)You slew the Skeleton! (+9 gold)"
+        },
+        {
+          "turn": 169,
+          "floor": 4,
+          "eliteKills": 3,
+          "goldEarnedBefore": 323,
+          "goldEarnedAfter": 360,
+          "goldEarnedDelta": 37,
+          "gold": 360,
+          "hudGold": "360",
+          "logTail": "The Elite Slime Mite drops a relic: Lucky Coin! (+32 gold)Starting boon unlocked: Lucky Start — Begin each run carrying the Lucky Coin relic (+5% crit chance).You gain the Lucky Coin — +5% crit chance.You slew the Elite Slime Mite! (+5 gold)"
+        },
+        {
+          "turn": 174,
+          "floor": 4,
+          "eliteKills": 4,
+          "goldEarnedBefore": 360,
+          "goldEarnedAfter": 402,
+          "goldEarnedDelta": 42,
+          "gold": 402,
+          "hudGold": "402",
+          "logTail": "The Elite Slime Mite dropped a potion!The Elite Slime Mite drops a relic: Giant's Belt! (+34 gold)You gain the Giant's Belt — +4 attack.You slew the Elite Slime Mite! (+8 gold)"
+        },
+        {
+          "turn": 194,
+          "floor": 4,
+          "eliteKills": 5,
+          "goldEarnedBefore": 488,
+          "goldEarnedAfter": 532,
+          "goldEarnedDelta": 44,
+          "gold": 532,
+          "hudGold": "532",
+          "logTail": "The Elite Crypt Archer dropped a potion!The Elite Crypt Archer drops a relic: Bear's Endurance! (+40 gold)You gain the Bear's Endurance — +12 max HP.You slew the Elite Crypt Archer! (+4 gold)"
+        },
+        {
+          "turn": 267,
+          "floor": 6,
+          "eliteKills": 6,
+          "goldEarnedBefore": 626,
+          "goldEarnedAfter": 679,
+          "goldEarnedDelta": 53,
+          "gold": 679,
+          "hudGold": "679",
+          "logTail": "Thorns strike the Dusk Charger for 2.Dusk Charger hits you for 6.The Elite Crypt Rat dropped a potion!The Elite Crypt Rat drops a relic: Thornmail! (+44 gold)"
+        },
+        {
+          "turn": 306,
+          "floor": 6,
+          "eliteKills": 7,
+          "goldEarnedBefore": 801,
+          "goldEarnedAfter": 846,
+          "goldEarnedDelta": 45,
+          "gold": 846,
+          "hudGold": "846",
+          "logTail": "The Elite Bat drops a relic: Heavy Crown (Cursed)! (+40 gold)Cursed relic! You gain the Heavy Crown (Cursed) — CURSED: +12 max HP, but -15% dodge chance.You slew the Elite Bat! (+5 gold)Thorns strike the Elite Bat for 2."
+        },
+        {
+          "turn": 358,
+          "floor": 7,
+          "eliteKills": 8,
+          "goldEarnedBefore": 992,
+          "goldEarnedAfter": 1044,
+          "goldEarnedDelta": 52,
+          "gold": 1044,
+          "hudGold": "1044",
+          "logTail": "Thorns strike the Slime Mite for 2.Slime Mite hits you for 2.The Elite Aegis Wight drops a relic: Idol of Greed (Cursed)! (+47 gold)Cursed relic! You gain the Idol of Greed (Cursed) — CURSED: +50% gold, but -10% dodge chance."
+        }
+      ],
+      "merchantOpens": [],
+      "screenshots": [
+        "floor1",
+        "floor3",
+        "end"
+      ],
+      "setupError": null,
+      "stallReason": null,
+      "durationMs": 68592,
+      "finalState": "dead",
+      "finalHud": {
+        "hp": "0/74",
+        "floor": "8",
+        "gold": "1267",
+        "kills": "112"
+      },
+      "finalLogTail": "You have fallen in the crypt…Thorns strike the Dusk Charger for 2.Dusk Charger hits you for 6.You slew the Crypt Rat! (+3 gold)",
+      "finalStats": {
+        "damageDealt": 2504,
+        "damageTaken": 497,
+        "potionsDrunk": 21,
+        "goldEarned": 1281,
+        "goldSpent": 0,
+        "bossesSlain": 1,
+        "eliteKills": 8,
+        "relicsFound": 8,
+        "merchantBuys": 0
+      },
+      "maxFloor": 8,
+      "merchantOpened": false
+    },
+    {
+      "attempt": 2,
+      "seed": 80051,
+      "difficulty": "delver",
+      "class": "acolyte",
+      "outcome": "objectives-met",
+      "floorsReached": 4,
+      "turns": 143,
+      "kills": 27,
+      "gold": 241,
+      "eliteKillsObserved": [
+        {
+          "turn": 88,
+          "floor": 3,
+          "eliteKills": 1,
+          "goldEarnedBefore": 117,
+          "goldEarnedAfter": 154,
+          "goldEarnedDelta": 37,
+          "gold": 154,
+          "hudGold": "154",
+          "logTail": "The Elite Slime drops a relic: Phantom Cloak! (+32 gold)You gain the Phantom Cloak — +15% dodge chance.You slew the Elite Slime! (+5 gold)Your faith mends you for 4 HP."
+        },
+        {
+          "turn": 106,
+          "floor": 3,
+          "eliteKills": 2,
+          "goldEarnedBefore": 170,
+          "goldEarnedAfter": 198,
+          "goldEarnedDelta": 28,
+          "gold": 198,
+          "hudGold": "198",
+          "logTail": "The Elite Crypt Archer dropped a potion!The Elite Crypt Archer drops a relic: Alchemist's Flask! (+26 gold)You gain the Alchemist's Flask — Potions heal +6 HP.You slew the Elite Crypt Archer! (+2 gold)"
+        },
+        {
+          "turn": 128,
+          "floor": 3,
+          "eliteKills": 3,
+          "goldEarnedBefore": 203,
+          "goldEarnedAfter": 233,
+          "goldEarnedDelta": 30,
+          "gold": 233,
+          "hudGold": "233",
+          "logTail": "You dodge the Slime's attack!The Elite Crypt Rat drops a relic: Ember Heart! (+28 gold)You gain the Ember Heart — +14 max HP.You slew the Elite Crypt Rat! (+2 gold)"
+        }
+      ],
+      "merchantOpens": [
+        {
+          "turn": 115,
+          "floor": 3,
+          "gold": 198,
+          "merchantGoldText": "198",
+          "merchantStockText": "1. Potion — 24 gold — Restores 16 HP when drunk (Q).\n2. Iron Sword — 59 gold — Attack 7. Replaces your current weapon.\n3. Mystery Relic — 70 gold — A relic from the merchant's hoard. (Relics: max 8 carried.)",
+          "overlayHidden": false,
+          "logTail": "The merchant spreads his wares. (1–3 to buy, M or Esc to leave)The Elite Crypt Archer dropped a potion!The Elite Crypt Archer drops a relic: Alchemist's Flask! (+26 gold)You gain the Alchemist's Flask — Potions heal +6 HP."
+        }
+      ],
+      "screenshots": [
+        "floor1",
+        "floor3",
+        "merchant",
+        "end"
+      ],
+      "setupError": null,
+      "stallReason": null,
+      "durationMs": 27198,
+      "finalState": "playing",
+      "finalHud": {
+        "hp": "30/44",
+        "floor": "4",
+        "gold": "241",
+        "kills": "27"
+      },
+      "finalLogTail": "Thorns strike the Slime for 2.Slime spits acid at you for 2.You descend to floor 4.The Slime dropped a potion!",
+      "finalStats": {
+        "damageDealt": 292,
+        "damageTaken": 88,
+        "potionsDrunk": 0,
+        "goldEarned": 241,
+        "goldSpent": 0,
+        "bossesSlain": 0,
+        "eliteKills": 3,
+        "relicsFound": 3,
+        "merchantBuys": 0
+      },
+      "maxFloor": 4,
+      "merchantOpened": true
+    }
+  ],
+  "pageExceptions": [],
+  "consoleErrors": []
+}
