@@ -1,0 +1,184 @@
+{
+ "arm": "weapon",
+ "policyHash": "c25e989493ef9166",
+ "seeds": "1-12",
+ "turnCap": 600,
+ "runs": 144,
+ "exceptions": 0,
+ "wallSec": 136.4,
+ "wins": 0,
+ "deaths": 133,
+ "stalled": 11,
+ "f3deaths": 39,
+ "f3share": 0.2932,
+ "meanFloorsByDiff": {
+  "delver": 8.6458,
+  "wanderer": 5.0625,
+  "nightmare": 3.4167
+ },
+ "deathFloorDist": {
+  "1": 1,
+  "2": 4,
+  "3": 39,
+  "4": 31,
+  "5": 5,
+  "6": 24,
+  "7": 11,
+  "8": 9,
+  "9": 4,
+  "10": 1,
+  "11": 1,
+  "12": 1,
+  "13": 1,
+  "14": 1
+ },
+ "causeDist": {
+  "melee enemy": 99,
+  "trap": 9,
+  "ranged enemy": 24,
+  "boss special": 1
+ },
+ "perClassF3": {
+  "knight": {
+   "deaths": 32,
+   "f3": 10
+  },
+  "rogue": {
+   "deaths": 34,
+   "f3": 11
+  },
+  "acolyte": {
+   "deaths": 33,
+   "f3": 6
+  },
+  "ranger": {
+   "deaths": 34,
+   "f3": 12
+  }
+ },
+ "perDiffF3": {
+  "delver": {
+   "deaths": 38,
+   "f3": 2
+  },
+  "wanderer": {
+   "deaths": 47,
+   "f3": 11
+  },
+  "nightmare": {
+   "deaths": 48,
+   "f3": 26
+  }
+ },
+ "floorAgg": {
+  "1": {
+   "runsReaching": 144,
+   "meanTurns": 25.7,
+   "meanCombatTurns": 3.8,
+   "meanAdjInCombat": 1.09,
+   "shareCombatTurnsAdj2plus": 0.091,
+   "shareCombatTurnsCorridor": 0.194,
+   "meanDamagePerCombatTurn": 2.63,
+   "meanDamagePerTurn": 0.39,
+   "shareTurnsWithDamage": 0.116,
+   "maxAdjSeen": 2
+  },
+  "2": {
+   "runsReaching": 143,
+   "meanTurns": 29.9,
+   "meanCombatTurns": 8.4,
+   "meanAdjInCombat": 1.12,
+   "shareCombatTurnsAdj2plus": 0.111,
+   "shareCombatTurnsCorridor": 0.29,
+   "meanDamagePerCombatTurn": 2.73,
+   "meanDamagePerTurn": 0.77,
+   "shareTurnsWithDamage": 0.205,
+   "maxAdjSeen": 3
+  },
+  "3": {
+   "runsReaching": 139,
+   "meanTurns": 33.8,
+   "meanCombatTurns": 15,
+   "meanAdjInCombat": 1.22,
+   "shareCombatTurnsAdj2plus": 0.199,
+   "shareCombatTurnsCorridor": 0.363,
+   "meanDamagePerCombatTurn": 3.69,
+   "meanDamagePerTurn": 1.64,
+   "shareTurnsWithDamage": 0.329,
+   "maxAdjSeen": 3
+  },
+  "4": {
+   "runsReaching": 100,
+   "meanTurns": 34.1,
+   "meanCombatTurns": 17,
+   "meanAdjInCombat": 1.31,
+   "shareCombatTurnsAdj2plus": 0.252,
+   "shareCombatTurnsCorridor": 0.273,
+   "meanDamagePerCombatTurn": 3.64,
+   "meanDamagePerTurn": 1.81,
+   "shareTurnsWithDamage": 0.351,
+   "maxAdjSeen": 4
+  }
+ },
+ "entryAgg": {
+  "2": {
+   "n": 143,
+   "meanHp": 26.83,
+   "meanPotions": 2.43,
+   "meanGold": 26.13,
+   "meanEnemies": 8.2,
+   "meanElites": 0.36,
+   "meanPotionsOnFloor": 1.67,
+   "shareHpBelowHalf": 0.049,
+   "shareZeroPotions": 0.014,
+   "weaponIdxDist": {
+    "0": 33,
+    "1": 32,
+    "2": 33,
+    "4": 3,
+    "5": 33,
+    "6": 1,
+    "7": 8
+   },
+   "merchantPresent": 0
+  },
+  "3": {
+   "n": 139,
+   "meanHp": 20.92,
+   "meanPotions": 3.17,
+   "meanGold": 76.87,
+   "meanEnemies": 13.24,
+   "meanElites": 1.81,
+   "meanPotionsOnFloor": 1.7,
+   "shareHpBelowHalf": 0.288,
+   "shareZeroPotions": 0.072,
+   "weaponIdxDist": {
+    "4": 94,
+    "5": 31,
+    "6": 6,
+    "7": 8
+   },
+   "merchantPresent": 139
+  },
+  "4": {
+   "n": 100,
+   "meanHp": 20.52,
+   "meanPotions": 4.24,
+   "meanGold": 173.47,
+   "meanEnemies": 15.47,
+   "meanElites": 1.91,
+   "meanPotionsOnFloor": 1.67,
+   "shareHpBelowHalf": 0.37,
+   "shareZeroPotions": 0.08,
+   "weaponIdxDist": {
+    "4": 48,
+    "5": 31,
+    "6": 10,
+    "7": 9,
+    "8": 2
+   },
+   "merchantPresent": 0
+  }
+ },
+ "interventionsApplied": 143
+}
