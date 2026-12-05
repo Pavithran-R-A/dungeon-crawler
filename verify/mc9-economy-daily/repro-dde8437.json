@@ -1,0 +1,76 @@
+{
+  "head": "dde8437 MC-073/075/076: suite-diff fixes — restore ws1 patch anchor, update integration harness to new daily contract",
+  "mc073": {
+    "initial": "potion:Potion:24 | weapon:Chipped Dagger#1:51 | relic:Mystery Relic:70",
+    "rerolls": [
+      "potion:Potion Bundle (x2):43x2 | weapon:Vampire Fang#6:71 | relic:Mystery Relic:81",
+      "potion:Potion:24 | weapon:Rune Sword#7:75 | relic:Mystery Relic:88",
+      "potion:Potion:24 | weapon:Hunter's Bow#5:67 | relic:Mystery Relic:88",
+      "potion:Potion Bundle (x2):43x2 | weapon:Knight's Blade#4:63 | relic:Mystery Relic:53",
+      "potion:Potion Bundle (x2):43x2 | weapon:Vampire Fang#6:71 | relic:Mystery Relic:88",
+      "potion:Potion Bundle (x2):43x2 | weapon:Vampire Fang#6:71 | relic:Mystery Relic:63",
+      "potion:Potion:24 | weapon:Hunter's Bow#5:67 | relic:Mystery Relic:63",
+      "potion:Potion:24 | weapon:Rune Sword#7:75 | relic:Mystery Relic:63",
+      "potion:Potion Bundle (x2):43x2 | weapon:Hunter's Bow#5:67 | relic:Mystery Relic:70",
+      "potion:Potion:24 | weapon:Vampire Fang#6:71 | relic:Mystery Relic:70"
+    ],
+    "rerollsIdenticalToInitial": "0 of 10",
+    "meanConsecutiveOverlap": 0.3333333333333333,
+    "verdict": "NOT-REPRODUCED — rerolls differ (see rerolls list)"
+  },
+  "mc075": {
+    "todaySeed": 20261205,
+    "todayKey": "20261205",
+    "summarySeed": 20261205,
+    "summaryDailyDateKey": null,
+    "summaryIsDaily": false,
+    "dailyBestAfterCustomSeedRun": null,
+    "verdict": "NOT-REPRODUCED — custom-seed run did not enter daily results",
+    "genuineDaily": {
+      "summarySeed": 20261205,
+      "summaryDailyDateKey": "20261205",
+      "summaryIsDaily": true,
+      "dailyBestAfterGenuineDaily": {
+        "date": "20261205",
+        "floorsReached": 6,
+        "kills": 0,
+        "won": false,
+        "classId": "knight",
+        "difficultyId": "wanderer",
+        "boonId": "none"
+      }
+    }
+  },
+  "mc076": {
+    "runA": {
+      "classId": "knight",
+      "difficultyId": "wanderer",
+      "floorsReached": 5
+    },
+    "dailyBestAfterA": {
+      "date": "20261205",
+      "floorsReached": 5,
+      "kills": 0,
+      "won": false,
+      "classId": "knight",
+      "difficultyId": "wanderer",
+      "boonId": "none"
+    },
+    "runB": {
+      "classId": "knight",
+      "difficultyId": "wanderer",
+      "floorsReached": 8
+    },
+    "dailyBestAfterB": {
+      "date": "20261205",
+      "floorsReached": 8,
+      "kills": 0,
+      "won": false,
+      "classId": "knight",
+      "difficultyId": "wanderer",
+      "boonId": "none"
+    },
+    "entryCarriesConfig": true,
+    "verdict": "NOT-REPRODUCED — see data above"
+  }
+}

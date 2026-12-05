@@ -1,0 +1,72 @@
+{
+  "head": "1df2976 MC9 Step 1 (iii): Sovereign base HP 200 -> 180 (Nightmare 260 -> 234)",
+  "mc073": {
+    "initial": "potion:Potion:24 | weapon:Chipped Dagger#1:51 | relic:Mystery Relic:70",
+    "rerolls": [
+      "potion:Potion:24 | weapon:Chipped Dagger#1:51 | relic:Mystery Relic:70",
+      "potion:Potion:24 | weapon:Chipped Dagger#1:51 | relic:Mystery Relic:70",
+      "potion:Potion:24 | weapon:Chipped Dagger#1:51 | relic:Mystery Relic:70",
+      "potion:Potion:24 | weapon:Chipped Dagger#1:51 | relic:Mystery Relic:70",
+      "potion:Potion:24 | weapon:Chipped Dagger#1:51 | relic:Mystery Relic:70",
+      "potion:Potion:24 | weapon:Chipped Dagger#1:51 | relic:Mystery Relic:70",
+      "potion:Potion:24 | weapon:Chipped Dagger#1:51 | relic:Mystery Relic:70",
+      "potion:Potion:24 | weapon:Chipped Dagger#1:51 | relic:Mystery Relic:70",
+      "potion:Potion:24 | weapon:Chipped Dagger#1:51 | relic:Mystery Relic:70",
+      "potion:Potion:24 | weapon:Chipped Dagger#1:51 | relic:Mystery Relic:70"
+    ],
+    "rerollsIdenticalToInitial": "10 of 10",
+    "meanConsecutiveOverlap": 1,
+    "verdict": "CONFIRMED — every reroll regenerates the identical offers (same items, same order, same prices)"
+  },
+  "mc075": {
+    "todaySeed": 20261205,
+    "todayKey": "20261205",
+    "summarySeed": 20261205,
+    "summaryDailyDateKey": null,
+    "summaryIsDaily": "absent",
+    "dailyBestAfterCustomSeedRun": {
+      "date": "20261205",
+      "floorsReached": 4,
+      "kills": 0,
+      "won": false
+    },
+    "verdict": "CONFIRMED — a custom-seed run whose seed equals today's date entered the daily results",
+    "genuineDaily": {
+      "summarySeed": 20261205,
+      "summaryDailyDateKey": "20261205",
+      "summaryIsDaily": "absent",
+      "dailyBestAfterGenuineDaily": {
+        "date": "20261205",
+        "floorsReached": 6,
+        "kills": 0,
+        "won": false
+      }
+    }
+  },
+  "mc076": {
+    "runA": {
+      "classId": "rogue",
+      "difficultyId": "nightmare",
+      "floorsReached": 5
+    },
+    "dailyBestAfterA": {
+      "date": "20261205",
+      "floorsReached": 5,
+      "kills": 0,
+      "won": false
+    },
+    "runB": {
+      "classId": "knight",
+      "difficultyId": "wanderer",
+      "floorsReached": 8
+    },
+    "dailyBestAfterB": {
+      "date": "20261205",
+      "floorsReached": 8,
+      "kills": 0,
+      "won": false
+    },
+    "entryCarriesConfig": false,
+    "verdict": "CONFIRMED — two daily runs differing only in class/difficulty share one date-keyed best slot and the stored entry records no config, so they are ranked as if identical"
+  }
+}
