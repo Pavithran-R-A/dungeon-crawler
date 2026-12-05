@@ -1,0 +1,5 @@
+---
+screened 300 seeds (81101..81400), turnCap 1200
+delver/knight wins: 0 -> []
+outcome distribution: {"stalled:turn-cap":95,"dead":202,"stalled:no-progress":3}
+SCREEN-EXIT:0

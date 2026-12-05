@@ -1,0 +1,205 @@
+[2026-12-04T23:00:50.424Z] launching Electron: /home/hatch/workspace/penguin-peaks-audit/repo/node_modules/electron/dist/electron | app: /home/hatch/workspace/dungeon-crawler-worktrees/mc-phase8-ws4 | port: 9342
+[2026-12-04T23:00:53.810Z] page target: file:///home/hatch/workspace/dungeon-crawler-worktrees/mc-phase8-ws4/app/index.html
+[2026-12-04T23:00:55.701Z] --- attempt 1/100 label=full-1 seed=80001 delver/knight ---
+[2026-12-04T23:05:56.019Z] result 1: outcome=stalled floors=16 turns=1117 kills=379 dmg=14714/1821 cause=- killer=- stall=time-cap-ms 300s
+[2026-12-04T23:05:56.020Z] --- attempt 2/100 label=full-2 seed=80002 delver/rogue ---
+[2026-12-04T23:07:15.693Z] result 2: outcome=dead floors=6 turns=258 kills=57 dmg=924/372 cause=combat killer=Slime 80s
+[2026-12-04T23:07:15.695Z] --- attempt 3/100 label=full-3 seed=80003 delver/acolyte ---
+[2026-12-04T23:07:54.497Z] result 3: outcome=dead floors=3 turns=147 kills=16 dmg=432/194 cause=combat killer=Slime 39s
+[2026-12-04T23:07:54.497Z] --- attempt 4/100 label=full-4 seed=80004 delver/ranger ---
+[2026-12-04T23:10:03.530Z] result 4: outcome=dead floors=8 turns=457 kills=110 dmg=2223/521 cause=combat killer=Brood Slime 129s
+[2026-12-04T23:10:03.531Z] --- attempt 5/100 label=full-5 seed=80005 wanderer/knight ---
+[2026-12-04T23:10:49.424Z] result 5: outcome=dead floors=4 turns=117 kills=20 dmg=388/169 cause=combat killer=Elite Brood Slime 46s
+[2026-12-04T23:10:49.490Z] --- attempt 6/100 label=full-6 seed=80006 wanderer/rogue ---
+[2026-12-04T23:14:02.901Z] result 6: outcome=stalled floors=10 turns=799 kills=162 dmg=4359/1113 cause=- killer=- stall=bot-no-progress 193s
+[2026-12-04T23:14:02.933Z] --- attempt 7/100 label=full-7 seed=80007 wanderer/acolyte ---
+[2026-12-04T23:15:14.395Z] result 7: outcome=dead floors=7 turns=319 kills=71 dmg=1575/736 cause=combat killer=Hollow Wraith 71s
+[2026-12-04T23:15:14.395Z] --- attempt 8/100 label=full-8 seed=80008 wanderer/ranger ---
+[2026-12-04T23:19:07.433Z] result 8: outcome=dead floors=14 turns=1067 kills=301 dmg=11347/3506 cause=combat killer=Crypt Archer 233s
+[2026-12-04T23:19:07.515Z] --- attempt 9/100 label=full-9 seed=80009 nightmare/knight ---
+[2026-12-04T23:19:43.493Z] result 9: outcome=dead floors=3 turns=146 kills=21 dmg=288/153 cause=combat killer=Crypt Rat 36s
+[2026-12-04T23:19:43.493Z] --- attempt 10/100 label=full-10 seed=80010 nightmare/rogue ---
+[2026-12-04T23:20:02.592Z] result 10: outcome=dead floors=3 turns=71 kills=12 dmg=175/79 cause=combat killer=Crypt Thief 19s
+[2026-12-04T23:20:02.592Z] --- attempt 11/100 label=full-11 seed=80011 nightmare/acolyte ---
+[2026-12-04T23:20:39.628Z] result 11: outcome=dead floors=4 turns=176 kills=38 dmg=468/315 cause=combat killer=Dusk Charger 37s
+[2026-12-04T23:20:39.628Z] --- attempt 12/100 label=full-12 seed=80012 nightmare/ranger ---
+[2026-12-04T23:22:35.894Z] result 12: outcome=dead floors=8 turns=583 kills=139 dmg=3663/588 cause=combat killer=Aegis Wight 116s
+[2026-12-04T23:22:35.907Z] --- attempt 13/100 label=full-13 seed=80013 delver/knight ---
+[2026-12-04T23:26:39.002Z] result 13: outcome=stalled floors=17 turns=1200 kills=414 dmg=16900/2045 cause=- killer=- stall=turn-cap-1200 243s
+[2026-12-04T23:26:39.003Z] --- attempt 14/100 label=full-14 seed=80014 delver/rogue ---
+[2026-12-04T23:27:45.825Z] result 14: outcome=dead floors=7 turns=339 kills=88 dmg=1747/309 cause=trap killer=Poison Trap 67s
+[2026-12-04T23:27:45.826Z] --- attempt 15/100 label=full-15 seed=80015 delver/acolyte ---
+[2026-12-04T23:30:05.401Z] result 15: outcome=dead floors=11 turns=702 kills=186 dmg=4191/1037 cause=combat killer=Slime Mite 139s
+[2026-12-04T23:30:05.431Z] --- attempt 16/100 label=full-16 seed=80016 delver/ranger ---
+[2026-12-04T23:30:34.902Z] result 16: outcome=dead floors=4 turns=125 kills=33 dmg=426/129 cause=combat killer=Elite Dusk Charger 29s
+[2026-12-04T23:30:34.911Z] --- attempt 17/100 label=full-17 seed=80017 wanderer/knight ---
+[2026-12-04T23:31:06.998Z] result 17: outcome=dead floors=4 turns=163 kills=29 dmg=548/229 cause=combat killer=Dusk Charger 32s
+[2026-12-04T23:31:06.999Z] --- attempt 18/100 label=full-18 seed=80018 wanderer/rogue ---
+[2026-12-04T23:31:35.692Z] result 18: outcome=dead floors=3 turns=121 kills=14 dmg=209/97 cause=combat killer=Elite Slime 29s
+[2026-12-04T23:31:35.699Z] --- attempt 19/100 label=full-19 seed=80019 wanderer/acolyte ---
+[2026-12-04T23:32:21.516Z] result 19: outcome=dead floors=5 turns=227 kills=43 dmg=620/287 cause=combat killer=Skeleton 46s
+[2026-12-04T23:32:21.536Z] --- attempt 20/100 label=full-20 seed=80020 wanderer/ranger ---
+[2026-12-04T23:36:20.802Z] result 20: outcome=stalled floors=16 turns=1200 kills=389 dmg=13948/2762 cause=- killer=- stall=turn-cap-1200 239s
+[2026-12-04T23:36:20.814Z] --- attempt 21/100 label=full-21 seed=80021 nightmare/knight ---
+[2026-12-04T23:36:41.725Z] result 21: outcome=dead floors=2 turns=63 kills=9 dmg=125/75 cause=combat killer=Skeleton 21s
+[2026-12-04T23:36:41.725Z] --- attempt 22/100 label=full-22 seed=80022 nightmare/rogue ---
+[2026-12-04T23:36:57.594Z] result 22: outcome=dead floors=2 turns=44 kills=6 dmg=94/61 cause=combat killer=Skeleton 16s
+[2026-12-04T23:36:57.613Z] --- attempt 23/100 label=full-23 seed=80023 nightmare/acolyte ---
+[2026-12-04T23:37:39.790Z] result 23: outcome=dead floors=4 turns=210 kills=36 dmg=445/324 cause=combat killer=Crypt Archer 42s
+[2026-12-04T23:37:39.798Z] --- attempt 24/100 label=full-24 seed=80024 nightmare/ranger ---
+[2026-12-04T23:38:00.315Z] result 24: outcome=dead floors=3 turns=86 kills=12 dmg=193/46 cause=combat killer=Skeleton 20s
+[2026-12-04T23:38:00.316Z] --- attempt 25/100 label=full-25 seed=80025 delver/knight ---
+[2026-12-04T23:38:55.697Z] result 25: outcome=dead floors=6 turns=285 kills=56 dmg=885/267 cause=combat killer=Crypt Thief 55s
+[2026-12-04T23:38:55.697Z] --- attempt 26/100 label=full-26 seed=80026 delver/rogue ---
+[2026-12-04T23:39:24.522Z] result 26: outcome=dead floors=3 turns=120 kills=14 dmg=165/109 cause=combat killer=Moss Acolyte 29s
+[2026-12-04T23:39:24.523Z] --- attempt 27/100 label=full-27 seed=80027 delver/acolyte ---
+[2026-12-04T23:41:31.823Z] result 27: outcome=dead floors=11 turns=771 kills=218 dmg=5916/1109 cause=trap killer=Spike Trap 127s
+[2026-12-04T23:41:31.825Z] --- attempt 28/100 label=full-28 seed=80028 delver/ranger ---
+[2026-12-04T23:43:32.510Z] result 28: outcome=stalled floors=14 turns=1200 kills=347 dmg=10464/2049 cause=- killer=- stall=turn-cap-1200 121s
+[2026-12-04T23:43:32.515Z] --- attempt 29/100 label=full-29 seed=80029 wanderer/knight ---
+[2026-12-04T23:43:45.991Z] result 29: outcome=dead floors=3 turns=102 kills=12 dmg=196/106 cause=combat killer=Elite Skeleton 13s
+[2026-12-04T23:43:45.991Z] --- attempt 30/100 label=full-30 seed=80030 wanderer/rogue ---
+[2026-12-04T23:44:09.095Z] result 30: outcome=dead floors=4 turns=205 kills=31 dmg=392/194 cause=combat killer=Crypt Thief 23s
+[2026-12-04T23:44:09.095Z] --- attempt 31/100 label=full-31 seed=80031 wanderer/acolyte ---
+[2026-12-04T23:44:55.340Z] result 31: outcome=dead floors=8 turns=439 kills=94 dmg=1108/796 cause=combat killer=Elite Crypt Rat 46s
+[2026-12-04T23:44:55.346Z] --- attempt 32/100 label=full-32 seed=80032 wanderer/ranger ---
+[2026-12-04T23:46:51.552Z] result 32: outcome=stalled floors=16 turns=1200 kills=388 dmg=14747/1919 cause=- killer=- stall=turn-cap-1200 116s
+[2026-12-04T23:46:51.603Z] --- attempt 33/100 label=full-33 seed=80033 nightmare/knight ---
+[2026-12-04T23:47:00.109Z] result 33: outcome=dead floors=2 turns=38 kills=7 dmg=90/89 cause=combat killer=Dusk Charger 8s
+[2026-12-04T23:47:00.109Z] --- attempt 34/100 label=full-34 seed=80034 nightmare/rogue ---
+[2026-12-04T23:47:14.004Z] result 34: outcome=dead floors=3 turns=103 kills=18 dmg=251/74 cause=combat killer=Skeleton 14s
+[2026-12-04T23:47:14.004Z] --- attempt 35/100 label=full-35 seed=80035 nightmare/acolyte ---
+[2026-12-04T23:47:48.092Z] result 35: outcome=stalled floors=3 turns=336 kills=32 dmg=453/177 cause=- killer=- stall=bot-no-progress 34s
+[2026-12-04T23:47:48.092Z] --- attempt 36/100 label=full-36 seed=80036 nightmare/ranger ---
+[2026-12-04T23:49:35.326Z] result 36: outcome=dead floors=14 turns=1088 kills=305 dmg=11309/2790 cause=combat killer=Elite Dusk Charger 107s
+[2026-12-04T23:49:35.395Z] --- attempt 37/100 label=full-37 seed=80037 delver/knight ---
+[2026-12-04T23:51:29.745Z] result 37: outcome=stalled floors=16 turns=1200 kills=365 dmg=14933/2014 cause=- killer=- stall=turn-cap-1200 114s
+[2026-12-04T23:51:29.791Z] --- attempt 38/100 label=full-38 seed=80038 delver/rogue ---
+[2026-12-04T23:51:57.410Z] result 38: outcome=dead floors=5 turns=258 kills=48 dmg=578/241 cause=trap killer=Dart Trap 28s
+[2026-12-04T23:51:57.416Z] --- attempt 39/100 label=full-39 seed=80039 delver/acolyte ---
+[2026-12-04T23:53:52.703Z] result 39: outcome=stalled floors=14 turns=1200 kills=378 dmg=6244/2957 cause=- killer=- stall=turn-cap-1200 115s
+[2026-12-04T23:53:52.727Z] --- attempt 40/100 label=full-40 seed=80040 delver/ranger ---
+[2026-12-04T23:54:09.704Z] result 40: outcome=dead floors=6 turns=191 kills=46 dmg=889/188 cause=combat killer=Aegis Wight 17s
+[2026-12-04T23:54:09.704Z] --- attempt 41/100 label=full-41 seed=80041 wanderer/knight ---
+[2026-12-04T23:54:47.216Z] result 41: outcome=dead floors=8 turns=509 kills=117 dmg=3094/643 cause=combat killer=Slime 38s
+[2026-12-04T23:54:47.216Z] --- attempt 42/100 label=full-42 seed=80042 wanderer/rogue ---
+[2026-12-04T23:54:58.213Z] result 42: outcome=dead floors=3 turns=100 kills=16 dmg=203/90 cause=combat killer=Skeleton 11s
+[2026-12-04T23:54:58.216Z] --- attempt 43/100 label=full-43 seed=80043 wanderer/acolyte ---
+[2026-12-04T23:55:52.939Z] result 43: outcome=dead floors=11 turns=696 kills=189 dmg=4651/1157 cause=combat killer=Ember Imp 55s
+[2026-12-04T23:55:52.989Z] --- attempt 44/100 label=full-44 seed=80044 wanderer/ranger ---
+[2026-12-04T23:56:22.127Z] result 44: outcome=dead floors=5 turns=250 kills=50 dmg=907/175 cause=combat killer=Elite Slime 29s
+[2026-12-04T23:56:22.131Z] --- attempt 45/100 label=full-45 seed=80045 nightmare/knight ---
+[2026-12-04T23:56:34.033Z] result 45: outcome=dead floors=3 turns=103 kills=16 dmg=326/89 cause=combat killer=Dusk Charger 12s
+[2026-12-04T23:56:34.042Z] --- attempt 46/100 label=full-46 seed=80046 nightmare/rogue ---
+[2026-12-04T23:56:42.503Z] result 46: outcome=dead floors=2 turns=47 kills=12 dmg=121/62 cause=combat killer=Dusk Charger 8s
+[2026-12-04T23:56:42.504Z] --- attempt 47/100 label=full-47 seed=80047 nightmare/acolyte ---
+[2026-12-04T23:56:53.133Z] result 47: outcome=dead floors=3 turns=85 kills=15 dmg=179/158 cause=combat killer=Elite Crypt Rat 11s
+[2026-12-04T23:56:53.134Z] --- attempt 48/100 label=full-48 seed=80048 nightmare/ranger ---
+[2026-12-04T23:57:01.604Z] result 48: outcome=dead floors=2 turns=49 kills=7 dmg=154/48 cause=combat killer=Slime 8s
+[2026-12-04T23:57:01.604Z] --- attempt 49/100 label=full-49 seed=80049 delver/knight ---
+[2026-12-04T23:57:18.410Z] result 49: outcome=dead floors=3 turns=150 kills=21 dmg=288/105 cause=combat killer=Elite Slime 17s
+[2026-12-04T23:57:18.418Z] --- attempt 50/100 label=full-50 seed=80050 delver/rogue ---
+[2026-12-04T23:57:58.048Z] result 50: outcome=dead floors=9 turns=505 kills=132 dmg=3322/637 cause=combat killer=Aegis Wight 40s
+[2026-12-04T23:57:58.089Z] --- attempt 51/100 label=full-51 seed=80051 delver/acolyte ---
+[2026-12-04T23:59:24.536Z] result 51: outcome=stalled floors=17 turns=1200 kills=419 dmg=18618/2394 cause=- killer=- stall=turn-cap-1200 86s
+[2026-12-04T23:59:24.538Z] --- attempt 52/100 label=full-52 seed=80052 delver/ranger ---
+[2026-12-05T00:00:34.995Z] result 52: outcome=dead floors=8 turns=423 kills=105 dmg=1762/542 cause=combat killer=Aegis Wight 70s
+[2026-12-05T00:00:35.005Z] --- attempt 53/100 label=full-53 seed=80053 wanderer/knight ---
+[2026-12-05T00:01:00.199Z] result 53: outcome=dead floors=3 turns=107 kills=19 dmg=222/151 cause=combat killer=Slime 25s
+[2026-12-05T00:01:00.199Z] --- attempt 54/100 label=full-54 seed=80054 wanderer/rogue ---
+[2026-12-05T00:04:04.905Z] result 54: outcome=stalled floors=13 turns=1200 kills=252 dmg=7804/2496 cause=- killer=- stall=turn-cap-1200 185s
+[2026-12-05T00:04:04.913Z] --- attempt 55/100 label=full-55 seed=80055 wanderer/acolyte ---
+[2026-12-05T00:04:53.215Z] result 55: outcome=dead floors=8 turns=647 kills=113 dmg=2380/1071 cause=combat killer=Aegis Wight 48s
+[2026-12-05T00:04:53.215Z] --- attempt 56/100 label=full-56 seed=80056 wanderer/ranger ---
+[2026-12-05T00:05:01.626Z] result 56: outcome=dead floors=3 turns=132 kills=18 dmg=297/149 cause=combat killer=Elite Crypt Thief 8s
+[2026-12-05T00:05:01.626Z] --- attempt 57/100 label=full-57 seed=80057 nightmare/knight ---
+[2026-12-05T00:05:07.372Z] result 57: outcome=dead floors=2 turns=59 kills=4 dmg=69/93 cause=combat killer=Dusk Charger 6s
+[2026-12-05T00:05:07.372Z] --- attempt 58/100 label=full-58 seed=80058 nightmare/rogue ---
+[2026-12-05T00:05:16.089Z] result 58: outcome=dead floors=3 turns=143 kills=20 dmg=320/114 cause=combat killer=Dusk Charger 9s
+[2026-12-05T00:05:16.089Z] --- attempt 59/100 label=full-59 seed=80059 nightmare/acolyte ---
+[2026-12-05T00:05:25.212Z] result 59: outcome=dead floors=4 turns=142 kills=23 dmg=298/283 cause=combat killer=Brood Slime 9s
+[2026-12-05T00:05:25.212Z] --- attempt 60/100 label=full-60 seed=80060 nightmare/ranger ---
+[2026-12-05T00:05:36.030Z] result 60: outcome=dead floors=3 turns=128 kills=23 dmg=408/102 cause=combat killer=Elite Dusk Charger 11s
+[2026-12-05T00:05:36.030Z] --- attempt 61/100 label=full-61 seed=80061 delver/knight ---
+[2026-12-05T00:05:46.811Z] result 61: outcome=dead floors=4 turns=192 kills=31 dmg=347/229 cause=combat killer=Slime 11s
+[2026-12-05T00:05:46.811Z] --- attempt 62/100 label=full-62 seed=80062 delver/rogue ---
+[2026-12-05T00:06:42.827Z] result 62: outcome=stalled floors=14 turns=1200 kills=343 dmg=8016/3180 cause=- killer=- stall=turn-cap-1200 56s
+[2026-12-05T00:06:42.827Z] --- attempt 63/100 label=full-63 seed=80063 delver/acolyte ---
+[2026-12-05T00:08:45.600Z] result 63: outcome=stalled floors=17 turns=1200 kills=400 dmg=15356/2784 cause=- killer=- stall=turn-cap-1200 123s
+[2026-12-05T00:08:45.601Z] --- attempt 64/100 label=full-64 seed=80064 delver/ranger ---
+[2026-12-05T00:10:46.615Z] result 64: outcome=dead floors=17 turns=1178 kills=393 dmg=14765/2272 cause=combat killer=Slime Mite 121s
+[2026-12-05T00:10:46.626Z] --- attempt 65/100 label=full-65 seed=80065 wanderer/knight ---
+[2026-12-05T00:11:20.909Z] result 65: outcome=dead floors=6 turns=323 kills=45 dmg=886/350 cause=combat killer=Brood Slime 34s
+[2026-12-05T00:11:20.909Z] --- attempt 66/100 label=full-66 seed=80066 wanderer/rogue ---
+[2026-12-05T00:11:42.791Z] result 66: outcome=dead floors=4 turns=175 kills=32 dmg=440/229 cause=combat killer=Slime 22s
+[2026-12-05T00:11:42.791Z] --- attempt 67/100 label=full-67 seed=80067 wanderer/acolyte ---
+[2026-12-05T00:12:15.809Z] result 67: outcome=dead floors=6 turns=303 kills=61 dmg=888/474 cause=combat killer=Crypt Rat 33s
+[2026-12-05T00:12:15.809Z] --- attempt 68/100 label=full-68 seed=80068 wanderer/ranger ---
+[2026-12-05T00:12:43.912Z] result 68: outcome=dead floors=6 turns=248 kills=42 dmg=787/357 cause=combat killer=Crypt Rat 28s
+[2026-12-05T00:12:43.918Z] --- attempt 69/100 label=full-69 seed=80069 nightmare/knight ---
+[2026-12-05T00:12:59.728Z] result 69: outcome=dead floors=3 turns=112 kills=26 dmg=293/175 cause=combat killer=Slime 16s
+[2026-12-05T00:12:59.728Z] --- attempt 70/100 label=full-70 seed=80070 nightmare/rogue ---
+[2026-12-05T00:13:08.522Z] result 70: outcome=dead floors=2 turns=38 kills=6 dmg=71/47 cause=combat killer=Dusk Charger 9s
+[2026-12-05T00:13:08.522Z] --- attempt 71/100 label=full-71 seed=80071 nightmare/acolyte ---
+[2026-12-05T00:13:30.428Z] result 71: outcome=dead floors=4 turns=187 kills=25 dmg=438/202 cause=combat killer=Dusk Charger 22s
+[2026-12-05T00:13:30.428Z] --- attempt 72/100 label=full-72 seed=80072 nightmare/ranger ---
+[2026-12-05T00:13:47.693Z] result 72: outcome=dead floors=3 turns=133 kills=22 dmg=333/171 cause=combat killer=Elite Crypt Thief 17s
+[2026-12-05T00:13:47.694Z] --- attempt 73/100 label=full-73 seed=80073 delver/knight ---
+[2026-12-05T00:14:01.218Z] result 73: outcome=dead floors=3 turns=99 kills=15 dmg=188/90 cause=combat killer=Elite Crypt Thief 14s
+[2026-12-05T00:14:01.218Z] --- attempt 74/100 label=full-74 seed=80074 delver/rogue ---
+[2026-12-05T00:16:00.221Z] result 74: outcome=stalled floors=14 turns=1200 kills=384 dmg=11907/1686 cause=- killer=- stall=turn-cap-1200 119s
+[2026-12-05T00:16:00.222Z] --- attempt 75/100 label=full-75 seed=80075 delver/acolyte ---
+[2026-12-05T00:17:57.702Z] result 75: outcome=stalled floors=16 turns=1200 kills=342 dmg=16078/1320 cause=- killer=- stall=turn-cap-1200 117s
+[2026-12-05T00:17:57.711Z] --- attempt 76/100 label=full-76 seed=80076 delver/ranger ---
+[2026-12-05T00:18:32.123Z] result 76: outcome=dead floors=7 turns=303 kills=86 dmg=1720/222 cause=combat killer=Elite Crypt Archer 34s
+[2026-12-05T00:18:32.129Z] --- attempt 77/100 label=full-77 seed=80077 wanderer/knight ---
+[2026-12-05T00:20:24.111Z] result 77: outcome=dead floors=16 turns=1113 kills=376 dmg=16130/2200 cause=trap killer=Spike Trap 112s
+[2026-12-05T00:20:24.117Z] --- attempt 78/100 label=full-78 seed=80078 wanderer/rogue ---
+[2026-12-05T00:20:48.927Z] result 78: outcome=dead floors=4 turns=202 kills=43 dmg=586/149 cause=combat killer=Brood Slime 25s
+[2026-12-05T00:20:48.934Z] --- attempt 79/100 label=full-79 seed=80079 wanderer/acolyte ---
+[2026-12-05T00:22:46.492Z] result 79: outcome=stalled floors=16 turns=1200 kills=349 dmg=14589/2759 cause=- killer=- stall=turn-cap-1200 117s
+[2026-12-05T00:22:46.505Z] --- attempt 80/100 label=full-80 seed=80080 wanderer/ranger ---
+[2026-12-05T00:22:56.220Z] result 80: outcome=dead floors=2 turns=60 kills=11 dmg=157/46 cause=combat killer=Elite Slime 10s
+[2026-12-05T00:22:56.221Z] --- attempt 81/100 label=full-81 seed=80081 nightmare/knight ---
+[2026-12-05T00:23:07.321Z] result 81: outcome=dead floors=2 turns=68 kills=12 dmg=144/106 cause=combat killer=Crypt Rat 11s
+[2026-12-05T00:23:07.321Z] --- attempt 82/100 label=full-82 seed=80082 nightmare/rogue ---
+[2026-12-05T00:23:17.136Z] result 82: outcome=dead floors=2 turns=51 kills=5 dmg=96/61 cause=combat killer=Crypt Rat 10s
+[2026-12-05T00:23:17.136Z] --- attempt 83/100 label=full-83 seed=80083 nightmare/acolyte ---
+[2026-12-05T00:24:40.633Z] result 83: outcome=dead floors=12 turns=853 kills=228 dmg=7343/1987 cause=combat killer=Dusk Charger 83s
+[2026-12-05T00:24:40.727Z] --- attempt 84/100 label=full-84 seed=80084 nightmare/ranger ---
+[2026-12-05T00:24:50.899Z] result 84: outcome=dead floors=2 turns=52 kills=6 dmg=115/62 cause=combat killer=Slime 10s
+[2026-12-05T00:24:50.919Z] --- attempt 85/100 label=full-85 seed=80085 delver/knight ---
+[2026-12-05T00:25:14.018Z] result 85: outcome=dead floors=6 turns=209 kills=37 dmg=588/227 cause=combat killer=Elite Dusk Charger 23s
+[2026-12-05T00:25:14.018Z] --- attempt 86/100 label=full-86 seed=80086 delver/rogue ---
+[2026-12-05T00:25:45.599Z] result 86: outcome=dead floors=6 turns=281 kills=62 dmg=920/270 cause=trap killer=Poison Trap 31s
+[2026-12-05T00:25:45.604Z] --- attempt 87/100 label=full-87 seed=80087 delver/acolyte ---
+[2026-12-05T00:27:43.816Z] result 87: outcome=stalled floors=14 turns=1200 kills=431 dmg=13417/2025 cause=- killer=- stall=turn-cap-1200 118s
+[2026-12-05T00:27:43.890Z] --- attempt 88/100 label=full-88 seed=80088 delver/ranger ---
+[2026-12-05T00:28:48.309Z] result 88: outcome=dead floors=11 turns=649 kills=199 dmg=5706/635 cause=trap killer=Poison Trap 64s
+[2026-12-05T00:28:48.339Z] --- attempt 89/100 label=full-89 seed=80089 wanderer/knight ---
+[2026-12-05T00:29:07.801Z] result 89: outcome=dead floors=3 turns=142 kills=24 dmg=294/120 cause=combat killer=Elite Bat 19s
+[2026-12-05T00:29:07.801Z] --- attempt 90/100 label=full-90 seed=80090 wanderer/rogue ---
+[2026-12-05T00:29:24.696Z] result 90: outcome=dead floors=3 turns=126 kills=14 dmg=295/117 cause=combat killer=Elite Dusk Charger 17s
+[2026-12-05T00:29:24.697Z] --- attempt 91/100 label=full-91 seed=80091 wanderer/acolyte ---
+[2026-12-05T00:30:10.431Z] result 91: outcome=dead floors=8 turns=425 kills=98 dmg=1459/744 cause=combat killer=Elite Crypt Rat 46s
+[2026-12-05T00:30:10.432Z] --- attempt 92/100 label=full-92 seed=80092 wanderer/ranger ---
+[2026-12-05T00:30:38.838Z] result 92: outcome=dead floors=6 turns=239 kills=46 dmg=911/155 cause=combat killer=Brood Slime 28s
+[2026-12-05T00:30:38.838Z] --- attempt 93/100 label=full-93 seed=80093 nightmare/knight ---
+[2026-12-05T00:30:48.526Z] result 93: outcome=dead floors=2 turns=57 kills=12 dmg=151/91 cause=trap killer=Spike Trap 10s
+[2026-12-05T00:30:48.532Z] --- attempt 94/100 label=full-94 seed=80094 nightmare/rogue ---
+[2026-12-05T00:31:04.992Z] result 94: outcome=dead floors=3 turns=121 kills=18 dmg=289/96 cause=combat killer=Elite Moss Acolyte 16s
+[2026-12-05T00:31:05.000Z] --- attempt 95/100 label=full-95 seed=80095 nightmare/acolyte ---
+[2026-12-05T00:31:31.627Z] result 95: outcome=dead floors=5 turns=243 kills=41 dmg=891/331 cause=combat killer=Elite Dusk Charger 27s
+[2026-12-05T00:31:31.627Z] --- attempt 96/100 label=full-96 seed=80096 nightmare/ranger ---
+[2026-12-05T00:31:46.526Z] result 96: outcome=dead floors=3 turns=104 kills=20 dmg=322/115 cause=combat killer=Elite Moss Acolyte 15s
+[2026-12-05T00:31:46.532Z] --- attempt 97/100 label=full-97 seed=80097 delver/knight ---
+[2026-12-05T00:34:02.902Z] result 97: outcome=stalled floors=16 turns=1200 kills=410 dmg=14098/1874 cause=- killer=- stall=turn-cap-1200 136s
+[2026-12-05T00:34:02.934Z] --- attempt 98/100 label=full-98 seed=80098 delver/rogue ---
+[2026-12-05T00:34:57.891Z] result 98: outcome=dead floors=8 turns=475 kills=125 dmg=2519/324 cause=trap killer=Poison Trap 55s
+[2026-12-05T00:34:57.896Z] --- attempt 99/100 label=full-99 seed=80099 delver/acolyte ---
+[2026-12-05T00:36:03.300Z] result 99: outcome=dead floors=9 turns=575 kills=109 dmg=2145/798 cause=combat killer=Volatile Wisp 65s
+[2026-12-05T00:36:03.302Z] --- attempt 100/100 label=full-100 seed=80100 delver/ranger ---
+[2026-12-05T00:38:11.295Z] result 100: outcome=stalled floors=16 turns=1200 kills=360 dmg=11235/2037 cause=- killer=- stall=turn-cap-1200 128s
+[2026-12-05T00:38:11.310Z] aggregate overall: {"attempts":100,"wins":0,"deaths":81,"stalled":19,"setupFailed":0,"winRate":0,"meanFloors":7.06,"meanTurns":440.84,"meanDamageDealt":3609.58,"meanDamageTaken":737.23,"meanKills":118.04,"deathCauses":{"combat":73,"trap":8}}
+[2026-12-05T00:38:15.118Z] DONE. attempts=100 pageExceptions=0
+FULL-RUN-EXIT:0

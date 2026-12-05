@@ -1,0 +1,416 @@
+{
+  "driver": "tests/harness/mc-phase8-ws2.cjs (vm load-game harness, real generation code)",
+  "policy": "seeded runs, floors 1..25 in order, weapon/potion pickup simulated between floors",
+  "design": "docs/release/PHASE8-DESIGN.md (D-8.1..D-8.10 frozen)",
+  "revision": "31286b3 (Phase 8 design freeze) + WS-2 worktree changes (see git log)",
+  "gameVersion": "1.0.0 (package.json)",
+  "matrix": {
+    "difficulties": [
+      "delver",
+      "wanderer",
+      "nightmare"
+    ],
+    "classes": [
+      "knight",
+      "rogue",
+      "acolyte",
+      "ranger"
+    ],
+    "floors": "1..25",
+    "seedsPerCombo": 33,
+    "extraRuns": "wanderer x 4 classes seed 34",
+    "runs": 400,
+    "cases": 10000,
+    "seedFormula": "seed = 1000003 + diffIdx*100000 + classIdx*10000 + seedNum (diff/class zero-based in listed order)"
+  },
+  "totals": {
+    "cases": 10000,
+    "pass": 10000,
+    "fail": 0
+  },
+  "perDifficulty": {
+    "delver": {
+      "pass": 3300,
+      "total": 3300
+    },
+    "wanderer": {
+      "pass": 3400,
+      "total": 3400
+    },
+    "nightmare": {
+      "pass": 3300,
+      "total": 3300
+    }
+  },
+  "perBiome": {
+    "mossy-crypt": {
+      "pass": 2000,
+      "total": 2000
+    },
+    "flooded-halls": {
+      "pass": 2000,
+      "total": 2000
+    },
+    "ember-deep": {
+      "pass": 2000,
+      "total": 2000
+    },
+    "fungal-grotto": {
+      "pass": 2000,
+      "total": 2000
+    },
+    "bone-cathedral": {
+      "pass": 2000,
+      "total": 2000
+    }
+  },
+  "perClass": {
+    "knight": {
+      "pass": 2500,
+      "total": 2500
+    },
+    "rogue": {
+      "pass": 2500,
+      "total": 2500
+    },
+    "acolyte": {
+      "pass": 2500,
+      "total": 2500
+    },
+    "ranger": {
+      "pass": 2500,
+      "total": 2500
+    }
+  },
+  "perFloor": {
+    "1": {
+      "pass": 400,
+      "total": 400
+    },
+    "2": {
+      "pass": 400,
+      "total": 400
+    },
+    "3": {
+      "pass": 400,
+      "total": 400
+    },
+    "4": {
+      "pass": 400,
+      "total": 400
+    },
+    "5": {
+      "pass": 400,
+      "total": 400
+    },
+    "6": {
+      "pass": 400,
+      "total": 400
+    },
+    "7": {
+      "pass": 400,
+      "total": 400
+    },
+    "8": {
+      "pass": 400,
+      "total": 400
+    },
+    "9": {
+      "pass": 400,
+      "total": 400
+    },
+    "10": {
+      "pass": 400,
+      "total": 400
+    },
+    "11": {
+      "pass": 400,
+      "total": 400
+    },
+    "12": {
+      "pass": 400,
+      "total": 400
+    },
+    "13": {
+      "pass": 400,
+      "total": 400
+    },
+    "14": {
+      "pass": 400,
+      "total": 400
+    },
+    "15": {
+      "pass": 400,
+      "total": 400
+    },
+    "16": {
+      "pass": 400,
+      "total": 400
+    },
+    "17": {
+      "pass": 400,
+      "total": 400
+    },
+    "18": {
+      "pass": 400,
+      "total": 400
+    },
+    "19": {
+      "pass": 400,
+      "total": 400
+    },
+    "20": {
+      "pass": 400,
+      "total": 400
+    },
+    "21": {
+      "pass": 400,
+      "total": 400
+    },
+    "22": {
+      "pass": 400,
+      "total": 400
+    },
+    "23": {
+      "pass": 400,
+      "total": 400
+    },
+    "24": {
+      "pass": 400,
+      "total": 400
+    },
+    "25": {
+      "pass": 400,
+      "total": 400
+    }
+  },
+  "genAttemptsDistribution": {
+    "1": 10000
+  },
+  "presence": {
+    "merchantFloors": "2000 / 2000 merchant-floor cases",
+    "merchantFloorHits": {
+      "3": 400,
+      "8": 400,
+      "13": 400,
+      "18": 400,
+      "23": 400
+    },
+    "secretRooms": "4967 / 10000",
+    "vaults": "3329 / 10000",
+    "shrines": "4976 / 10000",
+    "fountains": "1600 / 10000"
+  },
+  "enemyCountRangeByFloor": {
+    "1": {
+      "min": 3,
+      "max": 14
+    },
+    "2": {
+      "min": 5,
+      "max": 18
+    },
+    "3": {
+      "min": 8,
+      "max": 27
+    },
+    "4": {
+      "min": 10,
+      "max": 30
+    },
+    "5": {
+      "min": 4,
+      "max": 5
+    },
+    "6": {
+      "min": 14,
+      "max": 37
+    },
+    "7": {
+      "min": 16,
+      "max": 38
+    },
+    "8": {
+      "min": 18,
+      "max": 40
+    },
+    "9": {
+      "min": 20,
+      "max": 55
+    },
+    "10": {
+      "min": 4,
+      "max": 5
+    },
+    "11": {
+      "min": 24,
+      "max": 43
+    },
+    "12": {
+      "min": 26,
+      "max": 40
+    },
+    "13": {
+      "min": 28,
+      "max": 47
+    },
+    "14": {
+      "min": 30,
+      "max": 47
+    },
+    "15": {
+      "min": 4,
+      "max": 5
+    },
+    "16": {
+      "min": 34,
+      "max": 70
+    },
+    "17": {
+      "min": 36,
+      "max": 78
+    },
+    "18": {
+      "min": 40,
+      "max": 75
+    },
+    "19": {
+      "min": 42,
+      "max": 83
+    },
+    "20": {
+      "min": 4,
+      "max": 5
+    },
+    "21": {
+      "min": 44,
+      "max": 78
+    },
+    "22": {
+      "min": 46,
+      "max": 78
+    },
+    "23": {
+      "min": 48,
+      "max": 78
+    },
+    "24": {
+      "min": 50,
+      "max": 88
+    },
+    "25": {
+      "min": 4,
+      "max": 5
+    }
+  },
+  "floorTileRangeByFloor": {
+    "1": {
+      "min": 95,
+      "max": 207
+    },
+    "2": {
+      "min": 102,
+      "max": 210
+    },
+    "3": {
+      "min": 100,
+      "max": 206
+    },
+    "4": {
+      "min": 100,
+      "max": 208
+    },
+    "5": {
+      "min": 94,
+      "max": 215
+    },
+    "6": {
+      "min": 93,
+      "max": 213
+    },
+    "7": {
+      "min": 87,
+      "max": 213
+    },
+    "8": {
+      "min": 97,
+      "max": 209
+    },
+    "9": {
+      "min": 99,
+      "max": 223
+    },
+    "10": {
+      "min": 101,
+      "max": 205
+    },
+    "11": {
+      "min": 95,
+      "max": 211
+    },
+    "12": {
+      "min": 110,
+      "max": 209
+    },
+    "13": {
+      "min": 99,
+      "max": 205
+    },
+    "14": {
+      "min": 88,
+      "max": 211
+    },
+    "15": {
+      "min": 87,
+      "max": 208
+    },
+    "16": {
+      "min": 93,
+      "max": 215
+    },
+    "17": {
+      "min": 97,
+      "max": 218
+    },
+    "18": {
+      "min": 91,
+      "max": 210
+    },
+    "19": {
+      "min": 96,
+      "max": 207
+    },
+    "20": {
+      "min": 96,
+      "max": 215
+    },
+    "21": {
+      "min": 95,
+      "max": 208
+    },
+    "22": {
+      "min": 99,
+      "max": 208
+    },
+    "23": {
+      "min": 103,
+      "max": 210
+    },
+    "24": {
+      "min": 100,
+      "max": 217
+    },
+    "25": {
+      "min": 108,
+      "max": 214
+    }
+  },
+  "determinism": {
+    "runsRerun": 10,
+    "floorsRerun": 250,
+    "mismatchedFloors": 0
+  },
+  "failuresByCheck": {},
+  "failures": [],
+  "failureCountTruncated": false
+}
