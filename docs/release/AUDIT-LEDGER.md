@@ -61,6 +61,26 @@ N-23 stage-win32.js audited, no findings · N-24 hasLineOfSight terminates.
 | O-04 | Electron changes syntax-checked, not runtime-verified | Phase 9/12 |
 | O-05 | Sound by ear / real-device touch / real browser play — human-only | OWNER-ACTIONS.md |
 
+## Phase 8 — balance + new persistence findings (owner brief 2026-12-05)
+
+Owner decision 2026-12-05 ~16:04 IST: **RETUNE AND CONTINUE** — do not
+accept the failed balance bands, do not skip the problem. Full brief:
+`~/workspace/dungeon-crawler-release-mission/MOSSY_CRYPT_OWNER_DECISION_PHASE8_RECOVERY_CONTINUATION.md`.
+
+| ID | Finding | Evidence | Severity | Status | Regression probe |
+|---|---|---|---|---|---|
+| F-WS6-1 | Revised D-8.2 balance bands NOT met at cap 1200 (Delver, Wanderer) | Cap-1200 skilled sweep, 504 runs, seeds 1–42: Delver 1/168 = 0.60% vs band 10–25%; Wanderer 0/168 = 0.00% vs 3–10%; Nightmare 0/168 inside 0–5%. Single win: seed 35, acolyte, Delver, floor 25, 1165 turns (first skilled-bot win ever). Retune R-1/R-2/R-3 verified live from game state (thief/healer minFloor 4, Nightmare 1.2/1.3/0.85). Counterweight: the skilled bot never shops, has no relic/consumable strategy, fights head-on — a floor metric, not a human proxy. | P1 | **OPEN — RETUNE IN PROGRESS (owner decision 2026-12-05)** | `tests/harness/mc-phase8-ws6-cap1200.cjs` (new in WS-6 payload) |
+| F-WS6-2 | Floor-3 death spike unchanged at cap 1200 | Floor-3 share 159/470 = 0.3383 vs 88/256 = 0.3438 at cap 600; Nightmare floor-3 share 101/163 = 0.6196. R-1 unlock stagger did not move it; enemy-count jump 5 → 8 at floor 3 (+60%) remains prime suspect. | P1 | **OPEN** | Same cap-1200 harness |
+| F-WS6-3 | 1200-turn cap still truncates deep runs (measurement artefact, not a game defect) | 33/504 runs stalled at cap; 18 on floors ≥ 19, incl. 2 on floor 25. Future win-rate measurement needs a higher cap or per-floor turn budget. | P2 | **OPEN (measurement)** | Same cap-1200 harness |
+| MC-047 | Difficulty consistency after resume — Nightmare/Delver run may resume with wrong scaling (`difficultyId` vs saved difficulty) | Owner brief §5, files `src/core/difficulty.js`, `src/core/serialization.js`. NOT yet reproduced. | P0 | **OPEN** | To be written (start Nightmare → suspend → close → reopen → resume → descend, verify enemy HP/damage/drops/gold/display/achievements; repeat per difficulty) |
+| MC-048 | Same as MC-047 (paired finding — difficulty state not fully restored) | Owner brief §5. | P0 | **OPEN** | As MC-047 |
+| MC-049 | Save validation superficial; restore not transactional | Owner brief §5. Validate schema version, ranges, grid, HP, inventory, enemies, relics, RNG state, difficulty/class/stats; restore into validated temp state; failed restore must leave existing state untouched. | P0 | **OPEN** | Malformed-save fuzzing + fault injection (to be written) |
+| MC-050 | Same as MC-049 (paired finding — transactional restore) | Owner brief §5. Includes portrait↔landscape resume behaviour. | P0 | **OPEN** | As MC-049 |
+| MC-051 | False durability — `storageSet()` reports success after falling back to temporary memory | Owner brief §5. Session-only fallback must never be presented as a durable save. | P0 | **OPEN** | Unavailable-storage / quota / partial-write / restart tests (to be written) |
+| MC-052 | Consumed-save deletion failures ignored in `resumeRun()` | Owner brief §5. Reliable consumed-save protocol needed (no duplicate resumes, no lost progress). | P0 | **OPEN** | Deletion-failure / interruption / crash-recovery tests (to be written) |
+| MC-053 | Backup-only recovery inaccessible — Continue check looks only at primary save | Owner brief §5. Test the customer-facing Continue interface, not only `resumeRun()`. | P0 | **OPEN** | Continue-UI test with primary missing/corrupt, backup valid (to be written) |
+| SUITE-01 | Authoritative test suite not green: 44 harnesses, 15 pass / 27 fail / 2 timeouts | Owner brief §6. Failures described as historical/obsolete assertions — NOT sufficient for release; each must be reproduced or re-baselined with documented rationale. | P1 | **OPEN — REBUILD REQUIRED** | `run-suite.sh` (portable runner + tiers + lockfile + CI to be built) |
+
 ## Counting note
 
 The mission brief cites "46 findings". The audit documents contain

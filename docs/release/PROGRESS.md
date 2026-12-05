@@ -1,5 +1,64 @@
 # PROGRESS — checkpoint (update after every milestone)
 
+## Checkpoint — 2026-12-05 ~16:xx IST (Phase 8 recovery, WS-SOT)
+
+- **Queue position:** 5 of 5 (Mossy Crypt; running in parallel with the
+  Tide Table final-closure coordinator by owner-approved parallel choice).
+- **Current phase:** **Phase 8 INTEGRATED, BALANCE TARGETS NOT MET** —
+  owner decision 2026-12-05 ~16:04 IST: **RETUNE AND CONTINUE**. Do NOT
+  accept the failed balance bands; do NOT skip the problem. Investigate
+  the root cause, improve actual gameplay, validate the measurement
+  methodology, continue the complete mission (Phases 9–16). Full brief:
+  `~/workspace/dungeon-crawler-release-mission/MOSSY_CRYPT_OWNER_DECISION_PHASE8_RECOVERY_CONTINUATION.md`
+  (§1–2). Verdict remains **NOT RELEASE-QUALIFIED**.
+- **Branch (local work):** `mc-phase8-ws6` @ `6799f06` ("Phase 8 WS-6
+  verification: PASS WITH FINDINGS"). Remote `mc-phase8` @ `9b9158d`
+  (owner-verified 2026-12-05). **The 25-file WS-6 verification payload
+  (6799f06) is NOT yet on GitHub** — push manifest:
+  `~/workspace/dungeon-crawler-release-mission/MC9_WS6_PUSH_MANIFEST.md`
+  (Batch 1).
+- **Ancestry (verified 2026-12-05, do not assume otherwise):** local and
+  remote `mc-phase8` lines are DIVERGENT parallel histories sharing only
+  `main` `00d94248` as common ancestor. Remote `9b9158d` descends from
+  remote `53fd687` (73 commits past it); local `6799f06` descends from
+  local `release/mossy-crypt-commercial-v1` `c01e2a1` (64 commits past
+  it, 96 since `main`). Their TREES are content-identical except
+  `run-suite.sh` mode bit (local 100755, remote 100644; same blob
+  `710f19f`). Remote `9b9158d` is NOT an ancestor of `6799f06`. See
+  manifest §"Ancestry reconciliation".
+- **Integrated-branch proposal (WS-SOT):** create NEW branch
+  `release/mossy-crypt-commercial-v2` on the website from the post-push
+  remote `mc-phase8` tip (after Batch 1 + Batch 2). Do NOT fast-forward
+  `release/mossy-crypt-commercial-v1` (remote tip `53fd687` is not an
+  ancestor of the integrated line — would need a forbidden force-push)
+  and do NOT touch `main`. `v2` is a dev branch, not a production /
+  public-release branch. Full reasoning + exact steps in the manifest.
+- **Phase 8 evidence (WS-6, `docs/release/PHASE8-WS6-VERIFICATION.md`):**
+  integration harness 20/20; WS-2 generation 10,000/10,000 (re-run
+  clean); WS-5 83/83; Phase 7 integration 96/96; baseline + Phase 1
+  probes green; independent probe 23/23; live Electron (Linux only,
+  NEVER Windows proof) 2 attempts, 0 console errors. Cap-1200 skilled
+  sweep (504 runs, seeds 1–42): Delver **1/168 = 0.60%** vs band 10–25%
+  **NOT MET**; Wanderer **0/168 = 0.00%** vs 3–10% **NOT MET**; Nightmare
+  **0/168 = 0.00%** vs 0–5% MET. First skilled-bot win ever: seed 35,
+  acolyte, Delver, floor 25, 1165 turns. Floor-3 death share **0.3383**
+  (159/470) vs 0.3438 at cap 600 — spike UNCHANGED; Nightmare floor-3
+  share 101/163 = 0.6196. The 1200 cap still binds (33/504 stalled at
+  cap, incl. 2 on floor 25). Retune values verified live (thief/healer
+  minFloor 4, Nightmare 1.2/1.3/0.85, kill potion-drop 0.40).
+- **Open findings (new):** F-WS6-1 (bands not met), F-WS6-2 (floor-3
+  spike), F-WS6-3 (cap truncates deep runs); MC-047–MC-053 persistence
+  defects (difficulty-after-resume, save validation/transactional
+  restore, false durability, consumed-save deletion, backup-only
+  recovery) — see AUDIT-LEDGER.md. Test-suite rebuild required: 44
+  harnesses, 15 pass / 27 fail / 2 timeouts (owner brief §6).
+- **Next concrete action:** parent pushes Batch 1 (WS-6, 25 files) to
+  remote `mc-phase8` via the website route, verifies per the manifest,
+  then creates `release/mossy-crypt-commercial-v2` from the new tip and
+  pushes Batch 2 (these doc updates, 4 files). Then: measurement audit
+  (§4.1), Floor 3 spike (§4.3), controlled retune (§4.5), MC-047–053,
+  test-suite rebuild (§6), Phase 9 security, Phases 10–16.
+
 - **Queue position:** 5 of 5 (started early by explicit owner order
   2026-12-04 21:39 IST — continuous overnight work).
 - **Current phase:** **Phase 1 COMPLETE 2026-12-04 ~23:00 IST** — all 24
