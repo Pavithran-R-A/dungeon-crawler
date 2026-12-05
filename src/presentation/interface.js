@@ -2,7 +2,7 @@
  *
  * Globals defined: focusEl, showEnd, loseGame, winGame, updateHUD, logMsg,
  *   announce, updateDifficultyDisplay, updateClassDisplay, buildAudioSettings,
- *   syncAudioSettingsUI
+ *   syncAudioSettingsUI, bossTelegraphText
  * Globals used: gameState, floorNum, kills, gold, player, WEAPONS, messages, sfx, updateHUD, logMsg, document
  * Source: app/index.html lines 756-801
  * Extracted verbatim from app/index.html lines 756-801 at c01e2a1 (Phase 2). No logic changes.
@@ -147,13 +147,19 @@ function winGame(){
 
 /* ================= HUD & log ================= */
 function updateDifficultyDisplay(announce){
-  var d = getDifficulty(difficultyId);
+  // MC-047/048: show the RUN's difficulty while a run is in progress,
+  // the start-screen selection otherwise (effectiveDifficultyId).
+  var d = getDifficulty((typeof effectiveDifficultyId === "function") ? effectiveDifficultyId() : difficultyId);
   var el = document.getElementById("diffName");
   if(el) el.textContent = d.name;
   if(announce) logMsg("Difficulty: " + d.name + " — " + d.desc);
 }
 
 function updateHUD(){
+  // MC-047/048: the HUD difficulty label follows the run in progress
+  // (updateDifficultyDisplay reads the effective difficulty); without
+  // this a resumed run would keep showing the start-screen selection.
+  try{ if(typeof updateDifficultyDisplay === "function") updateDifficultyDisplay(false); }catch(e){}
   document.getElementById("hpnum").textContent = player.hp + "/" + player.maxhp;
   document.getElementById("hpfill").style.width = Math.max(0, (player.hp/player.maxhp)*100) + "%";
   document.getElementById("floorNum").textContent = floorNum;
@@ -176,6 +182,21 @@ function updateHUD(){
   // app/index.html patch (§5); pre-integration this is a no-op.
   var objEl = document.getElementById("objectiveLine");
   if(objEl && typeof objectiveText === "function") objEl.textContent = objectiveText();
+  // MC9 Step 1 (telegraph fix, option (c)): boss special countdown —
+  // the turn counter the end screens already show (sumTurns /
+  // runSummaryLine) surfaced during play, so every boss's cycle is
+  // visible before the telegraph and the Matriarch KITE rhythm is
+  // discoverable. Guarded: the #bossTelegraphStat / #bossTelegraphLine
+  // markup lands with the app/index.html patch; pre-integration this
+  // is a no-op, and bossTelegraphText() never throws.
+  var btStat = document.getElementById("bossTelegraphStat");
+  var btEl = document.getElementById("bossTelegraphLine");
+  if(btStat && btEl && typeof bossTelegraphText === "function"){
+    var bt = bossTelegraphText();
+    btEl.textContent = bt.text;
+    if(btStat.style) btStat.style.display = bt.text ? "" : "none";
+    if(btEl.style) btEl.style.color = bt.live ? "#e05d44" : "";
+  }
   // Phase 7 WS-4: boss-floor entry is announced (assertive) once per
   // entry, using the objective line's own boss wording.
   if(typeof floorNum === "number" && floorNum !== _a11yLastFloor){
@@ -185,6 +206,38 @@ function updateHUD(){
       announce("Boss floor. " + objectiveText() + ".", "assertive");
     }
   }
+}
+
+/* MC9 Step 1 (telegraph fix, option (c)): boss special countdown text.
+ * Returns { text, live }: "" when no alerted boss is on the floor
+ * (non-boss floors, boss slain, boss not yet alerted); otherwise the
+ * turns until the boss's next special cycle, counted from the same
+ * turnCount the end screens show (sumTurns / runSummaryLine), or the
+ * live warning while a telegraph is set. endTurn() runs turnCount++
+ * then enemyTurn() then updateHUD(), so at HUD time turnCount is the
+ * count after the latest enemy turn and the next cycle turn is
+ * cycle - (turnCount % cycle) hero actions away (cycle, when the
+ * remainder is 0 — the cycle turn just passed without telegraphing,
+ * i.e. the hero was out of range). The Bone King has no specialCycle /
+ * specialName fields (built by makeEnemy("king")), so it defaults to
+ * cycle 4 / "BONE SHATTER". Never throws; the HUD must keep working
+ * when the boss state is absent (headless harnesses, pre-integration). */
+function bossTelegraphText(){
+  try{
+    if(typeof enemies === "undefined" || !enemies) return { text:"", live:false };
+    if(typeof turnCount !== "number") return { text:"", live:false };
+    var boss = null;
+    for(var i=0;i<enemies.length;i++){
+      if(enemies[i] && enemies[i].boss){ boss = enemies[i]; break; }
+    }
+    if(!boss || !boss.alerted) return { text:"", live:false };
+    var cycle = (typeof boss.specialCycle === "number" && boss.specialCycle > 0) ? boss.specialCycle : 4;
+    var sName = boss.specialName || "BONE SHATTER";
+    if(boss.telegraph) return { text:"! " + sName + " is coming — step away!", live:true };
+    var rem = turnCount % cycle;
+    var n = (rem === 0) ? cycle : cycle - rem;
+    return { text:sName + " in " + n + (n === 1 ? " turn" : " turns"), live:false };
+  }catch(e){ return { text:"", live:false }; }
 }
 
 /* Phase 3 WS-2: start-screen class list. Rebuilds the #classSelect rows
@@ -239,7 +292,11 @@ function updateDailyDisplay(){
   var seed = (typeof dailySeedForDate === "function") ? dailySeedForDate(new Date()) : null;
   var best = (typeof getDailyBest === "function") ? getDailyBest() : null;
   var text = "";
-  if(seed !== null) text = "Daily run — seed " + seed + ". The same dungeon for every player today.";
+  // MC-076: the daily is one fixed challenge (Knight / Wanderer /
+  // no starting boon) — stated here so the player knows the terms
+  // before pressing Y. The class/difficulty/boon names are the
+  // fixed-config values, not the player's current selections.
+  if(seed !== null) text = "Daily run — Knight, Wanderer, no starting boon — seed " + seed + ". The same dungeon for every player today.";
   if(best){
     text += " Today's best: Floor " + best.floorsReached + " · " + best.kills + " kills"
       + (best.won ? " · Won!" : "") + ".";

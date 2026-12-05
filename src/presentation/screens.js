@@ -281,10 +281,13 @@ function suspendAndQuit(){
   if(!result || !result.ok){
     var reason = (result && result.reason) ? result.reason : "unknown";
     try{ if(typeof logMsg === "function") logMsg("Could not suspend the run: " + reason); }catch(e){}
-    return { ok:false, reason:reason };
+    // MC-051: pass the durability through so callers (and tests) can
+    // tell a session-only fallback from a storage failure.
+    return { ok:false, reason:reason,
+      durability: (result && result.durability) ? result.durability : "failed" };
   }
   _returnToStartScreen();
-  return { ok:true };
+  return { ok:true, durability: result.durability || "durable", backup: result.backup || "unknown" };
 }
 
 /* ---- Quit to Menu: discards the live run. No auto-suspend, and any
@@ -459,10 +462,15 @@ function refreshContinueButton(){
 }
 /* Continue click: resume the suspended run. On success the start
  * screen hides and the board takes focus (restoreRun already set
- * gameState to "playing" and refreshed the HUD). On failure the
- * reason is logged, the unresumable suspend is dropped so Continue
- * is never offered for a run that can never load, and the button
- * hides. Returns true only on a successful resume. */
+ * gameState to "playing" and refreshed the HUD). When the resume
+ * consumed the save only via the tombstone (or could not record the
+ * consumption at all), the run is live but the old suspend may still
+ * be on disk: say so in the log so the player re-suspends instead of
+ * trusting a stale Continue. On failure the reason is logged; the
+ * stored suspends are dropped ONLY when resumeRun reports them
+ * unresumable (both candidates dead — corrupt or already consumed),
+ * so a transient failure never destroys a recoverable run. Returns
+ * true only on a successful resume. */
 function handleContinueClick(){
   if(typeof resumeRun !== "function") return false;
   var result = null;
@@ -475,15 +483,27 @@ function handleContinueClick(){
     // inside a hidden overlay. startGame() does the same on Enter.
     try{ if(typeof releaseFocus === "function") releaseFocus(); }catch(e){}
     try{ if(typeof updateHUD === "function") updateHUD(); }catch(e){}
+    if(result.consumed && result.consumed !== "deleted"){
+      try{ if(typeof logMsg === "function") logMsg("Note: the old suspend could not be deleted (" + result.consumed + ") — suspend again from the pause menu to be safe."); }catch(e){}
+    }
     refreshContinueButton(); // suspend key is gone: hide Continue again
     _focusCanvas();
     return true;
   }
   var reason = (result && result.reason) ? result.reason : "unknown";
   try{ if(typeof logMsg === "function") logMsg("Could not resume the suspended run: " + reason); }catch(e){}
-  try{
-    if(typeof storageRemove === "function" && typeof SUSPEND_KEY !== "undefined") storageRemove(SUSPEND_KEY);
-  }catch(e){}
+  // MC-052: drop stale suspends only when resumeRun says they are
+  // unresumable. A corrupt primary + valid backup (MC-053) must NOT
+  // lose the backup here — resumeRun already fell back to it, and a
+  // failed resume deletes nothing.
+  if(result && result.unresumable){
+    try{
+      if(typeof storageRemove === "function" && typeof SUSPEND_KEY !== "undefined") storageRemove(SUSPEND_KEY);
+    }catch(e){}
+    try{
+      if(typeof storageRemove === "function" && typeof SUSPEND_BACKUP_KEY !== "undefined") storageRemove(SUSPEND_BACKUP_KEY);
+    }catch(e){}
+  }
   refreshContinueButton();
   return false;
 }

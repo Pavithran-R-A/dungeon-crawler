@@ -6,6 +6,7 @@
  *   onCanvasContextLost, tile, offX, offY, lastDrawNow, resize, draw
  * Globals used: MIN_TILE, COLS, ROWS, TILE_WALL, grid, stairs, player, enemies,
  *   items, floats, gameState, logMsg, pollGamepad, requestAnimationFrame, document, window
+ *   bossDangerTiles (src/combat/bosses.js — the shared special geometry)
  * Source: app/index.html lines 803-1052
  * Extracted verbatim from app/index.html lines 803-1052 at c01e2a1 (Phase 2). No logic changes.
  */
@@ -231,6 +232,11 @@ function _drawA11yMarker(ctx, kind, px, py){
     ctx.moveTo(cx, cy-r); ctx.lineTo(cx+r, cy+r*0.8); ctx.lineTo(cx-r, cy+r*0.8); ctx.closePath();
   } else if(kind === "shrine"){
     ctx.arc(cx, cy, r, 0, Math.PI*2);
+  } else if(kind === "danger"){
+    // MC-066: danger-tile marker — an X across the tile, so a telegraphed
+    // strike zone reads without colour.
+    ctx.moveTo(cx-r, cy-r); ctx.lineTo(cx+r, cy+r);
+    ctx.moveTo(cx+r, cy-r); ctx.lineTo(cx-r, cy+r);
   } else {
     ctx.rect(px+tile*0.18, py+tile*0.18, tile*0.64, tile*0.64);
   }
@@ -238,7 +244,7 @@ function _drawA11yMarker(ctx, kind, px, py){
   ctx.font = "bold " + Math.max(9, Math.floor(tile*0.34)) + "px Georgia,serif";
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "rgba(0,0,0,.85)"; ctx.lineWidth = 3;
-  var glyph = (kind === "trap") ? "T" : (kind === "shrine") ? "S" : "F";
+  var glyph = (kind === "trap") ? "T" : (kind === "shrine") ? "S" : (kind === "danger") ? "!" : "F";
   ctx.strokeText(glyph, px+tile*0.16, py+tile*0.16);
   ctx.fillText(glyph, px+tile*0.16, py+tile*0.16);
   _a11yProbe.markers++;
@@ -399,6 +405,27 @@ function draw(now){
     // value still decays, so re-enabling flashing never replays a stale
     // hit). The draw is the discrete flash the setting controls.
     if(e.flash > 0){ if(a11y.flashing){ ctx.fillStyle = "rgba(255,80,50,.55)"; ctx.fillRect(px- (e.boss?tile*0.35:0), py-(e.boss?tile*0.35:0), e.boss?tile*1.7:tile, e.boss?tile*1.7:tile); _a11yProbe.flashDrawn = true; } e.flash = Math.max(0, e.flash-0.08); }
+    // MC-066 (Addendum Group A): danger tiles. While a boss telegraph
+    // is set, tint exactly the tiles the special would strike, from the
+    // SAME geometry combat.js uses (bossDangerTiles, bosses.js — the one
+    // shared source of truth; never a parallel computation). The old
+    // render drew only the pulsing ring below, so the strike zone itself
+    // was invisible. Drawn under the boss sprite (drawn next) and the
+    // hero, over the floor tiles. Static translucent red, not flashing,
+    // so it reads with reduced-motion / flashing off; colorblind mode
+    // adds a "!" marker per tile (see _drawA11yMarker "danger").
+    if(e.boss && e.telegraph && typeof bossDangerTiles === "function"){
+      var _danger = bossDangerTiles(e);
+      ctx.fillStyle = "rgba(255,60,40,0.32)";
+      for(var _di=0;_di<_danger.length;_di++){
+        ctx.fillRect(offX + _danger[_di].x*tile, offY + _danger[_di].y*tile, tile, tile);
+      }
+      if(a11y.colorblind){
+        for(var _dj=0;_dj<_danger.length;_dj++){
+          _drawA11yMarker(ctx, "danger", offX + _danger[_dj].x*tile, offY + _danger[_dj].y*tile);
+        }
+      }
+    }
     // Phase 5: boss sprites are "boss-<type>" when the engine has one
     // (duchess/matriarch/sporemother/sovereign); the Bone King has no
     // boss sprite, so he uses "enemy-king" at boss size. The sprite is
@@ -412,8 +439,9 @@ function draw(now){
     }
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     if(e.boss && e.telegraph){
-      // Telegraph cue (G09): a pulsing red ring and "!" above the king, so
-      // the incoming BONE SHATTER reads on the board as well as in the log.
+      // Telegraph cue (G09): a pulsing red ring and "!" above the boss, so
+      // the incoming special reads on the board as well as in the log.
+      // (MC-066: the danger tiles themselves are tinted above.)
       var pulse = 0.55 + 0.45*Math.sin(now/120);
       ctx.strokeStyle = "rgba(255,60,40," + pulse + ")";
       ctx.lineWidth = 3;
@@ -428,7 +456,12 @@ function draw(now){
     ctx.fillStyle = e.boss ? "#e9c46a" : "#e4572e"; ctx.fillRect(bx, by, bw*Math.max(0,e.hp/e.maxhp), 5);
     ctx.font = "bold " + Math.max(9, Math.floor(tile*0.34)) + "px Georgia,serif";
     ctx.fillStyle = "#fff"; ctx.strokeStyle = "rgba(0,0,0,.8)"; ctx.lineWidth = 3;
-    var label = e.hp + (e.boss ? " BONE KING" : "");
+    // MC-067 (Addendum Group A): the label carries THIS boss's own name
+    // (e.name — "The Bone King" / "The Drowned Duchess" / "The Ember
+    // Matriarch" / "The Spore Mother" / "The Crypt Sovereign"), upper-
+    // cased like the old hard-coded text. The old code wrote " BONE KING"
+    // for every boss.
+    var label = e.hp + (e.boss ? " " + (e.name || "BONE KING").toUpperCase() : "");
     ctx.strokeText(label, px+tile/2, by-6); ctx.fillText(label, px+tile/2, by-6);
   });
 
