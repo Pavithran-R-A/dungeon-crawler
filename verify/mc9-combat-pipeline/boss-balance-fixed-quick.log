@@ -1,0 +1,608 @@
+
+=== (A) TELEGRAPH AVOIDABILITY (live from BOSS_TABLE + makeBoss) ===
+One hero action sits between telegraph and strike; orthogonal moves change Manhattan d by at most 1.
+Smoke skips one enemyTurn with the telegraph still set: one extra move (max d+2 from the telegraph tile).
+The Bone King          atk  6 + 4 = strike 10 | cycle 4 range 1 | dodge from d=1 (melee): YES | from d=2 (ranged): YES | from d=1 + smoke: YES | from d=2 + smoke: YES
+The Drowned Duchess    atk  8 + 6 = strike 14 | cycle 5 range 1 | dodge from d=1 (melee): YES | from d=2 (ranged): YES | from d=1 + smoke: YES | from d=2 + smoke: YES
+The Ember Matriarch    atk 10 + 6 = strike 16 | cycle 4 range 1 | dodge from d=1 (melee): YES | from d=2 (ranged): YES | from d=1 + smoke: YES | from d=2 + smoke: YES
+The Spore Mother       atk 11 + 5 = strike 16 | cycle 6 range 1 | dodge from d=1 (melee): YES | from d=2 (ranged): YES | from d=1 + smoke: YES | from d=2 + smoke: YES
+The Crypt Sovereign    atk 13 + 6 = strike 19 | cycle 5 range 1 | dodge from d=1 (melee): YES | from d=2 (ranged): YES | from d=1 + smoke: YES | from d=2 + smoke: YES
+PASS | A: avoidability computed for all 5 bosses
+CELL | The Bone King / delver / knight / UNDER / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 2 dodged 0 | WW
+CELL | The Bone King / delver / knight / UNDER / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Bone King / delver / knight / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / delver / knight / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / delver / knight / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / delver / knight / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / delver / knight / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / delver / rogue / UNDER / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 1 dodged 0 | WW
+CELL | The Bone King / delver / rogue / UNDER / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Bone King / delver / rogue / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / delver / rogue / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / delver / rogue / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / delver / rogue / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / delver / rogue / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / delver / acolyte / UNDER / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / delver / acolyte / UNDER / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Bone King / delver / acolyte / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / delver / acolyte / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / delver / acolyte / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / delver / acolyte / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / delver / acolyte / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / delver / ranger / UNDER / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / delver / ranger / UNDER / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 1 | WW
+CELL | The Bone King / delver / ranger / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / delver / ranger / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / delver / ranger / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / delver / ranger / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / delver / ranger / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / wanderer / knight / UNDER / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 2 dodged 0 | WW
+CELL | The Bone King / wanderer / knight / UNDER / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Bone King / wanderer / knight / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / wanderer / knight / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / wanderer / knight / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / wanderer / knight / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / wanderer / knight / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / wanderer / rogue / UNDER / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 2 dodged 0 | WW
+CELL | The Bone King / wanderer / rogue / UNDER / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 3 | WW
+CELL | The Bone King / wanderer / rogue / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / wanderer / rogue / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 1 | WW
+CELL | The Bone King / wanderer / rogue / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / wanderer / rogue / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / wanderer / rogue / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / wanderer / acolyte / UNDER / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 2 dodged 0 | WW
+CELL | The Bone King / wanderer / acolyte / UNDER / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Bone King / wanderer / acolyte / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / wanderer / acolyte / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Bone King / wanderer / acolyte / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / wanderer / acolyte / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / wanderer / acolyte / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / wanderer / ranger / UNDER / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / wanderer / ranger / UNDER / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Bone King / wanderer / ranger / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / wanderer / ranger / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Bone King / wanderer / ranger / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / wanderer / ranger / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / wanderer / ranger / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / nightmare / knight / UNDER / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 4 dodged 0 | WW
+CELL | The Bone King / nightmare / knight / UNDER / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 5 | WW
+CELL | The Bone King / nightmare / knight / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / nightmare / knight / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Bone King / nightmare / knight / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / nightmare / knight / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / nightmare / knight / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / nightmare / rogue / UNDER / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 3 dodged 0 | WW
+CELL | The Bone King / nightmare / rogue / UNDER / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 5 | WW
+CELL | The Bone King / nightmare / rogue / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 1 dodged 0 | WW
+CELL | The Bone King / nightmare / rogue / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Bone King / nightmare / rogue / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / nightmare / rogue / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / nightmare / rogue / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / nightmare / acolyte / UNDER / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 4 dodged 0 | WW
+CELL | The Bone King / nightmare / acolyte / UNDER / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 4 | WW
+CELL | The Bone King / nightmare / acolyte / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 2 dodged 0 | WW
+CELL | The Bone King / nightmare / acolyte / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Bone King / nightmare / acolyte / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / nightmare / acolyte / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / nightmare / acolyte / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / nightmare / ranger / UNDER / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 2 dodged 0 | WW
+CELL | The Bone King / nightmare / ranger / UNDER / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 4 | WW
+CELL | The Bone King / nightmare / ranger / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 2 dodged 0 | WW
+CELL | The Bone King / nightmare / ranger / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Bone King / nightmare / ranger / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / nightmare / ranger / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Bone King / nightmare / ranger / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / delver / knight / UNDER / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 2 dodged 0 | WW
+CELL | The Drowned Duchess / delver / knight / UNDER / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Drowned Duchess / delver / knight / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / delver / knight / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / delver / knight / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / delver / knight / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / delver / knight / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / delver / rogue / UNDER / STAND | W 0/2 sD 0 D 2 S 0 | tele struck 2 dodged 0 | DD
+CELL | The Drowned Duchess / delver / rogue / UNDER / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Drowned Duchess / delver / rogue / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / delver / rogue / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / delver / rogue / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / delver / rogue / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / delver / rogue / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / delver / acolyte / UNDER / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 2 dodged 0 | WW
+CELL | The Drowned Duchess / delver / acolyte / UNDER / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Drowned Duchess / delver / acolyte / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / delver / acolyte / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / delver / acolyte / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / delver / acolyte / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / delver / acolyte / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / delver / ranger / UNDER / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 2 dodged 0 | WW
+CELL | The Drowned Duchess / delver / ranger / UNDER / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Drowned Duchess / delver / ranger / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / delver / ranger / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / delver / ranger / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / delver / ranger / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / delver / ranger / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / wanderer / knight / UNDER / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 2 dodged 0 | WW
+CELL | The Drowned Duchess / wanderer / knight / UNDER / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 4 | WW
+CELL | The Drowned Duchess / wanderer / knight / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / wanderer / knight / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / wanderer / knight / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / wanderer / knight / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / wanderer / knight / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / wanderer / rogue / UNDER / STAND | W 0/2 sD 0 D 2 S 0 | tele struck 2 dodged 0 | DD
+CELL | The Drowned Duchess / wanderer / rogue / UNDER / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 3 | WW
+CELL | The Drowned Duchess / wanderer / rogue / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / wanderer / rogue / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / wanderer / rogue / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / wanderer / rogue / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / wanderer / rogue / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / wanderer / acolyte / UNDER / STAND | W 0/2 sD 0 D 2 S 0 | tele struck 2 dodged 0 | DD
+CELL | The Drowned Duchess / wanderer / acolyte / UNDER / DODGE | W 0/2 sD 0 D 2 S 0 | tele struck 0 dodged 4 | DD
+CELL | The Drowned Duchess / wanderer / acolyte / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / wanderer / acolyte / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / wanderer / acolyte / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / wanderer / acolyte / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / wanderer / acolyte / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / wanderer / ranger / UNDER / STAND | W 0/2 sD 0 D 2 S 0 | tele struck 2 dodged 0 | DD
+CELL | The Drowned Duchess / wanderer / ranger / UNDER / DODGE | W 0/2 sD 0 D 2 S 0 | tele struck 0 dodged 4 | DD
+CELL | The Drowned Duchess / wanderer / ranger / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / wanderer / ranger / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / wanderer / ranger / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / wanderer / ranger / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / wanderer / ranger / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / nightmare / knight / UNDER / STAND | W 0/2 sD 0 D 2 S 0 | tele struck 2 dodged 0 | DD
+CELL | The Drowned Duchess / nightmare / knight / UNDER / DODGE | W 0/2 sD 0 D 2 S 0 | tele struck 0 dodged 4 | DD
+CELL | The Drowned Duchess / nightmare / knight / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / nightmare / knight / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Drowned Duchess / nightmare / knight / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / nightmare / knight / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / nightmare / knight / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / nightmare / rogue / UNDER / STAND | W 0/2 sD 0 D 2 S 0 | tele struck 2 dodged 0 | DD
+CELL | The Drowned Duchess / nightmare / rogue / UNDER / DODGE | W 0/2 sD 0 D 2 S 0 | tele struck 0 dodged 2 | DD
+CELL | The Drowned Duchess / nightmare / rogue / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 1 dodged 0 | WW
+CELL | The Drowned Duchess / nightmare / rogue / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Drowned Duchess / nightmare / rogue / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Drowned Duchess / nightmare / rogue / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / nightmare / rogue / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / nightmare / acolyte / UNDER / STAND | W 0/2 sD 0 D 2 S 0 | tele struck 2 dodged 0 | DD
+CELL | The Drowned Duchess / nightmare / acolyte / UNDER / DODGE | W 0/2 sD 0 D 2 S 0 | tele struck 0 dodged 2 | DD
+CELL | The Drowned Duchess / nightmare / acolyte / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 2 dodged 0 | WW
+CELL | The Drowned Duchess / nightmare / acolyte / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Drowned Duchess / nightmare / acolyte / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Drowned Duchess / nightmare / acolyte / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / nightmare / acolyte / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / nightmare / ranger / UNDER / STAND | W 0/2 sD 0 D 2 S 0 | tele struck 2 dodged 0 | DD
+CELL | The Drowned Duchess / nightmare / ranger / UNDER / DODGE | W 0/2 sD 0 D 2 S 0 | tele struck 0 dodged 2 | DD
+CELL | The Drowned Duchess / nightmare / ranger / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 2 dodged 0 | WW
+CELL | The Drowned Duchess / nightmare / ranger / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Drowned Duchess / nightmare / ranger / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Drowned Duchess / nightmare / ranger / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Drowned Duchess / nightmare / ranger / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Ember Matriarch / delver / knight / UNDER / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 2 dodged 0 | WW
+CELL | The Ember Matriarch / delver / knight / UNDER / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Ember Matriarch / delver / knight / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Ember Matriarch / delver / knight / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Ember Matriarch / delver / knight / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Ember Matriarch / delver / knight / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Ember Matriarch / delver / knight / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Ember Matriarch / delver / rogue / UNDER / STAND | W 0/2 sD 0 D 2 S 0 | tele struck 2 dodged 0 | DD
+CELL | The Ember Matriarch / delver / rogue / UNDER / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Ember Matriarch / delver / rogue / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Ember Matriarch / delver / rogue / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Ember Matriarch / delver / rogue / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Ember Matriarch / delver / rogue / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Ember Matriarch / delver / rogue / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Ember Matriarch / delver / acolyte / UNDER / STAND | W 0/2 sD 0 D 2 S 0 | tele struck 2 dodged 0 | DD
+CELL | The Ember Matriarch / delver / acolyte / UNDER / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 4 | WW
+CELL | The Ember Matriarch / delver / acolyte / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Ember Matriarch / delver / acolyte / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Ember Matriarch / delver / acolyte / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Ember Matriarch / delver / acolyte / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Ember Matriarch / delver / acolyte / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Ember Matriarch / delver / ranger / UNDER / STAND | W 0/2 sD 0 D 2 S 0 | tele struck 2 dodged 0 | DD
+CELL | The Ember Matriarch / delver / ranger / UNDER / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 4 | WW
+CELL | The Ember Matriarch / delver / ranger / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Ember Matriarch / delver / ranger / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Ember Matriarch / delver / ranger / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Ember Matriarch / delver / ranger / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Ember Matriarch / delver / ranger / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Ember Matriarch / wanderer / knight / UNDER / STAND | W 0/2 sD 0 D 2 S 0 | tele struck 4 dodged 0 | DD
+CELL | The Ember Matriarch / wanderer / knight / UNDER / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 4 | WW
+CELL | The Ember Matriarch / wanderer / knight / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Ember Matriarch / wanderer / knight / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Ember Matriarch / wanderer / knight / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Ember Matriarch / wanderer / knight / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Ember Matriarch / wanderer / knight / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Ember Matriarch / wanderer / rogue / UNDER / STAND | W 0/2 sD 0 D 2 S 0 | tele struck 2 dodged 0 | DD
+CELL | The Ember Matriarch / wanderer / rogue / UNDER / DODGE | W 1/2 sD 0 D 1 S 0 | tele struck 0 dodged 4 | WD
+CELL | The Ember Matriarch / wanderer / rogue / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Ember Matriarch / wanderer / rogue / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 1 | WW
+CELL | The Ember Matriarch / wanderer / rogue / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Ember Matriarch / wanderer / rogue / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Ember Matriarch / wanderer / rogue / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Ember Matriarch / wanderer / acolyte / UNDER / STAND | W 0/2 sD 0 D 2 S 0 | tele struck 2 dodged 0 | DD
+CELL | The Ember Matriarch / wanderer / acolyte / UNDER / DODGE | W 0/2 sD 0 D 2 S 0 | tele struck 0 dodged 4 | DD
+CELL | The Ember Matriarch / wanderer / acolyte / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Ember Matriarch / wanderer / acolyte / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Ember Matriarch / wanderer / acolyte / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Ember Matriarch / wanderer / acolyte / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Ember Matriarch / wanderer / acolyte / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Ember Matriarch / wanderer / ranger / UNDER / STAND | W 0/2 sD 0 D 2 S 0 | tele struck 2 dodged 0 | DD
+CELL | The Ember Matriarch / wanderer / ranger / UNDER / DODGE | W 0/2 sD 0 D 2 S 0 | tele struck 0 dodged 4 | DD
+CELL | The Ember Matriarch / wanderer / ranger / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Ember Matriarch / wanderer / ranger / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Ember Matriarch / wanderer / ranger / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Ember Matriarch / wanderer / ranger / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Ember Matriarch / wanderer / ranger / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Ember Matriarch / nightmare / knight / UNDER / STAND | W 0/2 sD 0 D 2 S 0 | tele struck 2 dodged 0 | DD
+CELL | The Ember Matriarch / nightmare / knight / UNDER / DODGE | W 0/2 sD 0 D 2 S 0 | tele struck 0 dodged 4 | DD
+CELL | The Ember Matriarch / nightmare / knight / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 2 dodged 0 | WW
+CELL | The Ember Matriarch / nightmare / knight / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Ember Matriarch / nightmare / knight / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Ember Matriarch / nightmare / knight / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Ember Matriarch / nightmare / knight / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Ember Matriarch / nightmare / rogue / UNDER / STAND | W 0/2 sD 0 D 2 S 0 | tele struck 0 dodged 0 | DD
+CELL | The Ember Matriarch / nightmare / rogue / UNDER / DODGE | W 0/2 sD 0 D 2 S 0 | tele struck 0 dodged 0 | DD
+CELL | The Ember Matriarch / nightmare / rogue / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 1 dodged 0 | WW
+CELL | The Ember Matriarch / nightmare / rogue / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 3 | WW
+CELL | The Ember Matriarch / nightmare / rogue / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Ember Matriarch / nightmare / rogue / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Ember Matriarch / nightmare / rogue / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 1 | WW
+CELL | The Ember Matriarch / nightmare / acolyte / UNDER / STAND | W 0/2 sD 0 D 2 S 0 | tele struck 2 dodged 0 | DD
+CELL | The Ember Matriarch / nightmare / acolyte / UNDER / DODGE | W 0/2 sD 0 D 2 S 0 | tele struck 0 dodged 4 | DD
+CELL | The Ember Matriarch / nightmare / acolyte / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 4 dodged 0 | WW
+CELL | The Ember Matriarch / nightmare / acolyte / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 4 | WW
+CELL | The Ember Matriarch / nightmare / acolyte / EXPECTED / KITE | W 1/2 sD 0 D 1 S 0 | tele struck 0 dodged 0 | WD
+CELL | The Ember Matriarch / nightmare / acolyte / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Ember Matriarch / nightmare / acolyte / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Ember Matriarch / nightmare / ranger / UNDER / STAND | W 0/2 sD 0 D 2 S 0 | tele struck 2 dodged 0 | DD
+CELL | The Ember Matriarch / nightmare / ranger / UNDER / DODGE | W 0/2 sD 0 D 2 S 0 | tele struck 0 dodged 4 | DD
+CELL | The Ember Matriarch / nightmare / ranger / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 4 dodged 0 | WW
+CELL | The Ember Matriarch / nightmare / ranger / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 4 | WW
+CELL | The Ember Matriarch / nightmare / ranger / EXPECTED / KITE | W 1/2 sD 0 D 1 S 0 | tele struck 0 dodged 0 | WD
+CELL | The Ember Matriarch / nightmare / ranger / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Ember Matriarch / nightmare / ranger / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Spore Mother / delver / knight / UNDER / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / delver / knight / UNDER / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Spore Mother / delver / knight / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / delver / knight / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / delver / knight / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / delver / knight / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / delver / knight / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / delver / rogue / UNDER / STAND | W 0/2 sD 0 D 2 S 0 | tele struck 2 dodged 0 | DD
+CELL | The Spore Mother / delver / rogue / UNDER / DODGE | W 0/2 sD 0 D 2 S 0 | tele struck 0 dodged 2 | DD
+CELL | The Spore Mother / delver / rogue / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / delver / rogue / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / delver / rogue / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / delver / rogue / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / delver / rogue / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / delver / acolyte / UNDER / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 2 dodged 0 | WW
+CELL | The Spore Mother / delver / acolyte / UNDER / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Spore Mother / delver / acolyte / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / delver / acolyte / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / delver / acolyte / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / delver / acolyte / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / delver / acolyte / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / delver / ranger / UNDER / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 2 dodged 0 | WW
+CELL | The Spore Mother / delver / ranger / UNDER / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Spore Mother / delver / ranger / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / delver / ranger / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / delver / ranger / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / delver / ranger / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / delver / ranger / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / wanderer / knight / UNDER / STAND | W 0/2 sD 0 D 2 S 0 | tele struck 2 dodged 0 | DD
+CELL | The Spore Mother / wanderer / knight / UNDER / DODGE | W 0/2 sD 0 D 2 S 0 | tele struck 0 dodged 2 | DD
+CELL | The Spore Mother / wanderer / knight / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / wanderer / knight / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / wanderer / knight / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / wanderer / knight / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / wanderer / knight / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / wanderer / rogue / UNDER / STAND | W 0/2 sD 0 D 2 S 0 | tele struck 2 dodged 0 | DD
+CELL | The Spore Mother / wanderer / rogue / UNDER / DODGE | W 0/2 sD 0 D 2 S 0 | tele struck 0 dodged 2 | DD
+CELL | The Spore Mother / wanderer / rogue / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / wanderer / rogue / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / wanderer / rogue / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / wanderer / rogue / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / wanderer / rogue / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / wanderer / acolyte / UNDER / STAND | W 0/2 sD 0 D 2 S 0 | tele struck 2 dodged 0 | DD
+CELL | The Spore Mother / wanderer / acolyte / UNDER / DODGE | W 0/2 sD 0 D 2 S 0 | tele struck 0 dodged 2 | DD
+CELL | The Spore Mother / wanderer / acolyte / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / wanderer / acolyte / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / wanderer / acolyte / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / wanderer / acolyte / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / wanderer / acolyte / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / wanderer / ranger / UNDER / STAND | W 0/2 sD 0 D 2 S 0 | tele struck 2 dodged 0 | DD
+CELL | The Spore Mother / wanderer / ranger / UNDER / DODGE | W 0/2 sD 0 D 2 S 0 | tele struck 0 dodged 2 | DD
+CELL | The Spore Mother / wanderer / ranger / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / wanderer / ranger / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / wanderer / ranger / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / wanderer / ranger / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / wanderer / ranger / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / nightmare / knight / UNDER / STAND | W 0/2 sD 0 D 2 S 0 | tele struck 2 dodged 0 | DD
+CELL | The Spore Mother / nightmare / knight / UNDER / DODGE | W 0/2 sD 0 D 2 S 0 | tele struck 0 dodged 2 | DD
+CELL | The Spore Mother / nightmare / knight / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / nightmare / knight / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Spore Mother / nightmare / knight / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Spore Mother / nightmare / knight / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / nightmare / knight / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / nightmare / rogue / UNDER / STAND | W 0/2 sD 0 D 2 S 0 | tele struck 0 dodged 0 | DD
+CELL | The Spore Mother / nightmare / rogue / UNDER / DODGE | W 0/2 sD 0 D 2 S 0 | tele struck 0 dodged 0 | DD
+CELL | The Spore Mother / nightmare / rogue / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / nightmare / rogue / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 1 | WW
+CELL | The Spore Mother / nightmare / rogue / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / nightmare / rogue / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / nightmare / rogue / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / nightmare / acolyte / UNDER / STAND | W 0/2 sD 0 D 2 S 0 | tele struck 0 dodged 0 | DD
+CELL | The Spore Mother / nightmare / acolyte / UNDER / DODGE | W 0/2 sD 0 D 2 S 0 | tele struck 0 dodged 0 | DD
+CELL | The Spore Mother / nightmare / acolyte / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / nightmare / acolyte / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Spore Mother / nightmare / acolyte / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / nightmare / acolyte / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / nightmare / acolyte / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / nightmare / ranger / UNDER / STAND | W 0/2 sD 0 D 2 S 0 | tele struck 0 dodged 0 | DD
+CELL | The Spore Mother / nightmare / ranger / UNDER / DODGE | W 0/2 sD 0 D 2 S 0 | tele struck 0 dodged 0 | DD
+CELL | The Spore Mother / nightmare / ranger / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / nightmare / ranger / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Spore Mother / nightmare / ranger / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / nightmare / ranger / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Spore Mother / nightmare / ranger / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / delver / knight / UNDER / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / delver / knight / UNDER / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Crypt Sovereign / delver / knight / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / delver / knight / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / delver / knight / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / delver / knight / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / delver / knight / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / delver / rogue / UNDER / STAND | W 1/2 sD 0 D 1 S 0 | tele struck 1 dodged 0 | WD
+CELL | The Crypt Sovereign / delver / rogue / UNDER / DODGE | W 1/2 sD 0 D 1 S 0 | tele struck 0 dodged 2 | WD
+CELL | The Crypt Sovereign / delver / rogue / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / delver / rogue / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / delver / rogue / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / delver / rogue / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / delver / rogue / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / delver / acolyte / UNDER / STAND | W 0/2 sD 0 D 2 S 0 | tele struck 2 dodged 0 | DD
+CELL | The Crypt Sovereign / delver / acolyte / UNDER / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Crypt Sovereign / delver / acolyte / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / delver / acolyte / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / delver / acolyte / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / delver / acolyte / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / delver / acolyte / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / delver / ranger / UNDER / STAND | W 0/2 sD 0 D 2 S 0 | tele struck 2 dodged 0 | DD
+CELL | The Crypt Sovereign / delver / ranger / UNDER / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Crypt Sovereign / delver / ranger / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / delver / ranger / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / delver / ranger / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / delver / ranger / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / delver / ranger / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / wanderer / knight / UNDER / STAND | W 0/2 sD 0 D 2 S 0 | tele struck 2 dodged 0 | DD
+CELL | The Crypt Sovereign / wanderer / knight / UNDER / DODGE | W 0/2 sD 0 D 2 S 0 | tele struck 0 dodged 2 | DD
+CELL | The Crypt Sovereign / wanderer / knight / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / wanderer / knight / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / wanderer / knight / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / wanderer / knight / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / wanderer / knight / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / wanderer / rogue / UNDER / STAND | W 0/2 sD 0 D 2 S 0 | tele struck 0 dodged 0 | DD
+CELL | The Crypt Sovereign / wanderer / rogue / UNDER / DODGE | W 0/2 sD 0 D 2 S 0 | tele struck 0 dodged 0 | DD
+CELL | The Crypt Sovereign / wanderer / rogue / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / wanderer / rogue / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / wanderer / rogue / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / wanderer / rogue / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / wanderer / rogue / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / wanderer / acolyte / UNDER / STAND | W 0/2 sD 0 D 2 S 0 | tele struck 0 dodged 0 | DD
+CELL | The Crypt Sovereign / wanderer / acolyte / UNDER / DODGE | W 0/2 sD 0 D 2 S 0 | tele struck 0 dodged 0 | DD
+CELL | The Crypt Sovereign / wanderer / acolyte / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / wanderer / acolyte / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / wanderer / acolyte / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / wanderer / acolyte / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / wanderer / acolyte / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / wanderer / ranger / UNDER / STAND | W 0/2 sD 0 D 2 S 0 | tele struck 0 dodged 0 | DD
+CELL | The Crypt Sovereign / wanderer / ranger / UNDER / DODGE | W 0/2 sD 0 D 2 S 0 | tele struck 0 dodged 0 | DD
+CELL | The Crypt Sovereign / wanderer / ranger / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / wanderer / ranger / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / wanderer / ranger / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / wanderer / ranger / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / wanderer / ranger / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / nightmare / knight / UNDER / STAND | W 0/2 sD 0 D 2 S 0 | tele struck 0 dodged 0 | DD
+CELL | The Crypt Sovereign / nightmare / knight / UNDER / DODGE | W 0/2 sD 0 D 2 S 0 | tele struck 0 dodged 0 | DD
+CELL | The Crypt Sovereign / nightmare / knight / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 1 dodged 0 | WW
+CELL | The Crypt Sovereign / nightmare / knight / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Crypt Sovereign / nightmare / knight / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 1 | WW
+CELL | The Crypt Sovereign / nightmare / knight / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / nightmare / knight / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / nightmare / rogue / UNDER / STAND | W 0/2 sD 0 D 2 S 0 | tele struck 0 dodged 0 | DD
+CELL | The Crypt Sovereign / nightmare / rogue / UNDER / DODGE | W 0/2 sD 0 D 2 S 0 | tele struck 0 dodged 0 | DD
+CELL | The Crypt Sovereign / nightmare / rogue / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / nightmare / rogue / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Crypt Sovereign / nightmare / rogue / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Crypt Sovereign / nightmare / rogue / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / nightmare / rogue / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / nightmare / acolyte / UNDER / STAND | W 0/2 sD 0 D 2 S 0 | tele struck 0 dodged 0 | DD
+CELL | The Crypt Sovereign / nightmare / acolyte / UNDER / DODGE | W 0/2 sD 0 D 2 S 0 | tele struck 0 dodged 0 | DD
+CELL | The Crypt Sovereign / nightmare / acolyte / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 1 dodged 0 | WW
+CELL | The Crypt Sovereign / nightmare / acolyte / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Crypt Sovereign / nightmare / acolyte / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 1 | WW
+CELL | The Crypt Sovereign / nightmare / acolyte / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / nightmare / acolyte / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / nightmare / ranger / UNDER / STAND | W 0/2 sD 0 D 2 S 0 | tele struck 0 dodged 0 | DD
+CELL | The Crypt Sovereign / nightmare / ranger / UNDER / DODGE | W 0/2 sD 0 D 2 S 0 | tele struck 0 dodged 0 | DD
+CELL | The Crypt Sovereign / nightmare / ranger / EXPECTED / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 1 dodged 0 | WW
+CELL | The Crypt Sovereign / nightmare / ranger / EXPECTED / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 2 | WW
+CELL | The Crypt Sovereign / nightmare / ranger / EXPECTED / KITE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 1 | WW
+CELL | The Crypt Sovereign / nightmare / ranger / STRONG / STAND | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+CELL | The Crypt Sovereign / nightmare / ranger / STRONG / DODGE | W 2/2 sD 0 D 0 S 0 | tele struck 0 dodged 0 | WW
+PASS | B: all duel cells executed | cells=420 attempts=840
+PASS | B: no duel attempt threw an exception | errors=0
+PASS | B: every duel ended in a valid state | invalid=0
+LAYOUT | The Bone King (n=10) | room 5.60x3.50 tiles 19.7 | maxD in-room mean 3.80 | floors where in-room escape past range 1 exists: 100% | adds mean 3.30 min-dist 6.6 | traps<=3 mean 0.40
+LAYOUT | The Drowned Duchess (n=10) | room 5.60x3.50 tiles 19.7 | maxD in-room mean 3.80 | floors where in-room escape past range 1 exists: 100% | adds mean 3.60 min-dist 5.1 | traps<=3 mean 0.80
+LAYOUT | The Ember Matriarch (n=10) | room 5.60x3.50 tiles 19.7 | maxD in-room mean 3.80 | floors where in-room escape past range 1 exists: 100% | adds mean 3.60 min-dist 5.1 | traps<=3 mean 0.80
+LAYOUT | The Spore Mother (n=10) | room 5.60x3.50 tiles 19.7 | maxD in-room mean 3.80 | floors where in-room escape past range 1 exists: 100% | adds mean 3.60 min-dist 5.1 | traps<=3 mean 0.80
+LAYOUT | The Crypt Sovereign (n=10) | room 5.60x3.50 tiles 19.7 | maxD in-room mean 3.80 | floors where in-room escape past range 1 exists: 100% | adds mean 3.60 min-dist 5.1 | traps<=3 mean 0.80
+PASS | C: layout probe executed for all 5 boss floors | ok=50 errors=0
+PASS | C: recovered boss-room sizes fall in the code range w 4-7 x h 3-5 (generation.js) | w range 4-7, h range 3-5
+ROOM-DUMP | The Bone King seed 1 blob 6x3 tiles 18 maxD 4 boss @6,3 player @23,14
+  ##########################
+  ##########################
+  ###.....e#################
+  ###...B..#################
+  ###......#################
+  ######.###################
+  ######.########.....######
+  ####.....######...e.######
+  ####................######
+  ####.....######.....######
+  ######.#########..########
+  ######.#########..########
+  #.......########..###....#
+  #.......######.....##....#
+  #.............e........@.#
+  ##############.....##....#
+  ##########################
+ROOM-DUMP | The Ember Matriarch seed 7 blob 7x3 tiles 21 maxD 4 boss @6,4 player @17,8
+  ##########################
+  ################....e#####
+  ################....e#####
+  ###.......######.....#####
+  ###...B............e.#####
+  ###.....e.#########.######
+  ######.########.....######
+  #####.....#####.....######
+  #####............@..######
+  #####.....#####.....######
+  #####.....#####.....######
+  ###################.######
+  #################.....####
+  #################.....####
+  #################.....####
+  ##########################
+  ##########################
+ROOM-DUMP | The Crypt Sovereign seed 42 blob 6x5 tiles 30 maxD 5 boss @5,13 player @16,4
+  ##########################
+  ########....##############
+  ########....##.....#######
+  ########....##.....#######
+  #....###....##..@..#######
+  #....###....##.....#######
+  #.....####.###.....#######
+  #.....####.####.##########
+  ###.#.####.####.##.......#
+  ###.#.####...............#
+  ###.#.#########.##....e..#
+  ##......#######.#####.####
+  ##......####......###.####
+  ##...B.......e.e......####
+  ##......####......########
+  ##......##################
+  ##########################
+REAL | The Bone King / wanderer / knight / EXPECTED / DODGE | W 2/2 D 0 S 0 | WW | death causes {}
+REAL | The Drowned Duchess / wanderer / knight / EXPECTED / DODGE | W 1/2 D 1 S 0 | WD | death causes {"boss melee":1}
+REAL | The Ember Matriarch / wanderer / knight / EXPECTED / DODGE | W 2/2 D 0 S 0 | WW | death causes {}
+REAL | The Spore Mother / wanderer / knight / EXPECTED / DODGE | W 2/2 D 0 S 0 | WW | death causes {}
+REAL | The Crypt Sovereign / wanderer / knight / EXPECTED / DODGE | W 0/2 D 2 S 0 | DD | death causes {"boss melee":2}
+PASS | D: real-floor spot check executed | n=10
+PASS | D: no real-floor attempt threw | errors=0
+
+=== (B) SUMMARY — EXPECTED loadout, DODGE policy (headline: taught counterplay, progressed gear) ===
+boss                  diff       knight  rogue   acolyte ranger  | pooled
+The Bone King         delver          2/2     2/2     2/2     2/2 | 8/8 = 100%
+The Bone King         wanderer        2/2     2/2     2/2     2/2 | 8/8 = 100%
+The Bone King         nightmare       2/2     2/2     2/2     2/2 | 8/8 = 100%
+The Drowned Duchess   delver          2/2     2/2     2/2     2/2 | 8/8 = 100%
+The Drowned Duchess   wanderer        2/2     2/2     2/2     2/2 | 8/8 = 100%
+The Drowned Duchess   nightmare       2/2     2/2     2/2     2/2 | 8/8 = 100%
+The Ember Matriarch   delver          2/2     2/2     2/2     2/2 | 8/8 = 100%
+The Ember Matriarch   wanderer        2/2     2/2     2/2     2/2 | 8/8 = 100%
+The Ember Matriarch   nightmare       2/2     2/2     2/2     2/2 | 8/8 = 100%
+The Spore Mother      delver          2/2     2/2     2/2     2/2 | 8/8 = 100%
+The Spore Mother      wanderer        2/2     2/2     2/2     2/2 | 8/8 = 100%
+The Spore Mother      nightmare       2/2     2/2     2/2     2/2 | 8/8 = 100%
+The Crypt Sovereign   delver          2/2     2/2     2/2     2/2 | 8/8 = 100%
+The Crypt Sovereign   wanderer        2/2     2/2     2/2     2/2 | 8/8 = 100%
+The Crypt Sovereign   nightmare       2/2     2/2     2/2     2/2 | 8/8 = 100%
+
+=== (B) SUMMARY — EXPECTED loadout, STAND policy (no avoidance; WS-5-comparable baseline) ===
+The Bone King         delver          2/2     2/2     2/2     2/2 | 8/8 = 100%
+The Bone King         wanderer        2/2     2/2     2/2     2/2 | 8/8 = 100%
+The Bone King         nightmare       2/2     2/2     2/2     2/2 | 8/8 = 100%
+The Drowned Duchess   delver          2/2     2/2     2/2     2/2 | 8/8 = 100%
+The Drowned Duchess   wanderer        2/2     2/2     2/2     2/2 | 8/8 = 100%
+The Drowned Duchess   nightmare       2/2     2/2     2/2     2/2 | 8/8 = 100%
+The Ember Matriarch   delver          2/2     2/2     2/2     2/2 | 8/8 = 100%
+The Ember Matriarch   wanderer        2/2     2/2     2/2     2/2 | 8/8 = 100%
+The Ember Matriarch   nightmare       2/2     2/2     2/2     2/2 | 8/8 = 100%
+The Spore Mother      delver          2/2     2/2     2/2     2/2 | 8/8 = 100%
+The Spore Mother      wanderer        2/2     2/2     2/2     2/2 | 8/8 = 100%
+The Spore Mother      nightmare       2/2     2/2     2/2     2/2 | 8/8 = 100%
+The Crypt Sovereign   delver          2/2     2/2     2/2     2/2 | 8/8 = 100%
+The Crypt Sovereign   wanderer        2/2     2/2     2/2     2/2 | 8/8 = 100%
+The Crypt Sovereign   nightmare       2/2     2/2     2/2     2/2 | 8/8 = 100%
+
+=== (B) SUMMARY — EXPECTED loadout, KITE policy (rhythm-knowledgeable counterplay) ===
+The Bone King         delver          2/2     2/2     2/2     2/2 | 8/8 = 100%
+The Bone King         wanderer        2/2     2/2     2/2     2/2 | 8/8 = 100%
+The Bone King         nightmare       2/2     2/2     2/2     2/2 | 8/8 = 100%
+The Drowned Duchess   delver          2/2     2/2     2/2     2/2 | 8/8 = 100%
+The Drowned Duchess   wanderer        2/2     2/2     2/2     2/2 | 8/8 = 100%
+The Drowned Duchess   nightmare       2/2     2/2     2/2     2/2 | 8/8 = 100%
+The Ember Matriarch   delver          2/2     2/2     2/2     2/2 | 8/8 = 100%
+The Ember Matriarch   wanderer        2/2     2/2     2/2     2/2 | 8/8 = 100%
+The Ember Matriarch   nightmare       2/2     2/2     1/2     1/2 | 6/8 = 75%
+The Spore Mother      delver          2/2     2/2     2/2     2/2 | 8/8 = 100%
+The Spore Mother      wanderer        2/2     2/2     2/2     2/2 | 8/8 = 100%
+The Spore Mother      nightmare       2/2     2/2     2/2     2/2 | 8/8 = 100%
+The Crypt Sovereign   delver          2/2     2/2     2/2     2/2 | 8/8 = 100%
+The Crypt Sovereign   wanderer        2/2     2/2     2/2     2/2 | 8/8 = 100%
+The Crypt Sovereign   nightmare       2/2     2/2     2/2     2/2 | 8/8 = 100%
+
+=== (B) SUMMARY — UNDER vs STRONG (DODGE policy, pooled classes) ===
+The Bone King         delver            UNDER 8/8    EXPECTED 8/8      STRONG 8/8
+The Bone King         wanderer          UNDER 8/8    EXPECTED 8/8      STRONG 8/8
+The Bone King         nightmare         UNDER 8/8    EXPECTED 8/8      STRONG 8/8
+The Drowned Duchess   delver            UNDER 8/8    EXPECTED 8/8      STRONG 8/8
+The Drowned Duchess   wanderer          UNDER 4/8    EXPECTED 8/8      STRONG 8/8
+The Drowned Duchess   nightmare         UNDER 0/8    EXPECTED 8/8      STRONG 8/8
+The Ember Matriarch   delver            UNDER 8/8    EXPECTED 8/8      STRONG 8/8
+The Ember Matriarch   wanderer          UNDER 3/8    EXPECTED 8/8      STRONG 8/8
+The Ember Matriarch   nightmare         UNDER 0/8    EXPECTED 8/8      STRONG 8/8
+The Spore Mother      delver            UNDER 6/8    EXPECTED 8/8      STRONG 8/8
+The Spore Mother      wanderer          UNDER 0/8    EXPECTED 8/8      STRONG 8/8
+The Spore Mother      nightmare         UNDER 0/8    EXPECTED 8/8      STRONG 8/8
+The Crypt Sovereign   delver            UNDER 7/8    EXPECTED 8/8      STRONG 8/8
+The Crypt Sovereign   wanderer          UNDER 0/8    EXPECTED 8/8      STRONG 8/8
+The Crypt Sovereign   nightmare         UNDER 0/8    EXPECTED 8/8      STRONG 8/8
+
+=== (B) TELEGRAPH RESOLUTION — EXPECTED / DODGE (struck vs dodged, pooled classes) ===
+The Bone King         delver     telegraphs struck 0 | fizzled (dodged) 0
+The Bone King         wanderer   telegraphs struck 0 | fizzled (dodged) 5 | dodge rate 100%
+The Bone King         nightmare  telegraphs struck 0 | fizzled (dodged) 8 | dodge rate 100%
+The Drowned Duchess   delver     telegraphs struck 0 | fizzled (dodged) 0
+The Drowned Duchess   wanderer   telegraphs struck 0 | fizzled (dodged) 0
+The Drowned Duchess   nightmare  telegraphs struck 0 | fizzled (dodged) 8 | dodge rate 100%
+The Ember Matriarch   delver     telegraphs struck 0 | fizzled (dodged) 0
+The Ember Matriarch   wanderer   telegraphs struck 0 | fizzled (dodged) 7 | dodge rate 100%
+The Ember Matriarch   nightmare  telegraphs struck 0 | fizzled (dodged) 13 | dodge rate 100%
+The Spore Mother      delver     telegraphs struck 0 | fizzled (dodged) 0
+The Spore Mother      wanderer   telegraphs struck 0 | fizzled (dodged) 0
+The Spore Mother      nightmare  telegraphs struck 0 | fizzled (dodged) 7 | dodge rate 100%
+The Crypt Sovereign   delver     telegraphs struck 0 | fizzled (dodged) 0
+The Crypt Sovereign   wanderer   telegraphs struck 0 | fizzled (dodged) 0
+The Crypt Sovereign   nightmare  telegraphs struck 0 | fizzled (dodged) 8 | dodge rate 100%
+
+=== (B) DEATH CAUSES — EXPECTED / DODGE (pooled classes) ===
+The Bone King         delver     {}
+The Bone King         wanderer   {}
+The Bone King         nightmare  {}
+The Drowned Duchess   delver     {}
+The Drowned Duchess   wanderer   {}
+The Drowned Duchess   nightmare  {}
+The Ember Matriarch   delver     {}
+The Ember Matriarch   wanderer   {}
+The Ember Matriarch   nightmare  {}
+The Spore Mother      delver     {}
+The Spore Mother      wanderer   {}
+The Spore Mother      nightmare  {}
+The Crypt Sovereign   delver     {}
+The Crypt Sovereign   wanderer   {}
+The Crypt Sovereign   nightmare  {}
+
+Results written: /home/hatch/workspace/dungeon-crawler-worktrees/ws-mc9-sot/tests/harness/mc9-boss-balance-results.json
+
+mc9-boss-balance: 8 PASS, 0 FAIL

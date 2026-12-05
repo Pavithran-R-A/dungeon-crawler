@@ -1,0 +1,7 @@
+STEP0B duelCells TOTAL {"n":6000,"slain":5321,"slainThenDied":1,"dead":678,"stalled":0}
+The Bone King f5 {"n":1200,"slain":1199,"dead":1,"stalled":0}
+The Crypt Sovereign f25 {"n":1200,"slain":1016,"dead":184,"stalled":0}
+The Drowned Duchess f10 {"n":1200,"slain":1061,"dead":139,"stalled":0}
+The Ember Matriarch f15 {"n":1200,"slain":1020,"dead":180,"stalled":0}
+The Spore Mother f20 {"n":1200,"slain":1026,"dead":174,"stalled":0}
+realFloor n= 50 outcomes: {"bossSlain":32,"dead":18}

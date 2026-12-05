@@ -1,0 +1,10 @@
+BASE --quick : {"n":840,"slain":701,"dead":139,"stalled":0}
+FIXED --quick: {"n":840,"slain":701,"dead":139,"stalled":0}
+The Bone King f5 base {"n":168,"slain":168,"dead":0,"stalled":0} fixed {"n":168,"slain":168,"dead":0,"stalled":0}
+The Crypt Sovereign f25 base {"n":168,"slain":130,"dead":38,"stalled":0} fixed {"n":168,"slain":130,"dead":38,"stalled":0}
+The Drowned Duchess f10 base {"n":168,"slain":140,"dead":28,"stalled":0} fixed {"n":168,"slain":140,"dead":28,"stalled":0}
+The Ember Matriarch f15 base {"n":168,"slain":131,"dead":37,"stalled":0} fixed {"n":168,"slain":131,"dead":37,"stalled":0}
+The Spore Mother f20 base {"n":168,"slain":132,"dead":36,"stalled":0} fixed {"n":168,"slain":132,"dead":36,"stalled":0}
+realFloor base : {"bossSlain":7,"dead":3} n= 10
+realFloor fixed: {"bossSlain":7,"dead":3} n= 10
+cells identical: 420 cells differing: 0 of 420
