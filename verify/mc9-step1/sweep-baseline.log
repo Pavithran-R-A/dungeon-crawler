@@ -1,0 +1,302 @@
+  ... 42 runs, 376s elapsed
+  ... 84 runs, 445s elapsed
+  ... 126 runs, 479s elapsed
+  ... 168 runs, 790s elapsed
+  ... 210 runs, 860s elapsed
+  ... 252 runs, 887s elapsed
+  ... 294 runs, 1262s elapsed
+  ... 336 runs, 1456s elapsed
+  ... 378 runs, 1515s elapsed
+  ... 420 runs, 1938s elapsed
+  ... 462 runs, 2073s elapsed
+  ... 504 runs, 2110s elapsed
+{
+ "mode": "baseline",
+ "seeds": "1-42",
+ "runs": 504,
+ "wins": 22,
+ "deaths": 478,
+ "stalled": 4,
+ "allAttemptWinRate": 0.0437,
+ "completedRunWinRate": 0.044,
+ "winTurns": [
+  1544,
+  1391,
+  1510,
+  1475,
+  1335,
+  1490,
+  1308,
+  1369,
+  1565,
+  1445,
+  1519,
+  1389,
+  1504,
+  1245,
+  1491,
+  1209,
+  1330,
+  1444,
+  1555,
+  1508,
+  1563,
+  1482
+ ],
+ "stalledProgressing": 4,
+ "stalledLooping": 0,
+ "stallEvents": 0,
+ "stalledCeilingHit": 0,
+ "stalledNoProgressCut": 4,
+ "meanFloors": 6.47,
+ "meanTurns": 258.2,
+ "f3deaths": 152,
+ "f3share": 0.318,
+ "f4deaths": 80,
+ "f4share": 0.1674,
+ "deathFloorDist": {
+  "1": 1,
+  "2": 27,
+  "3": 152,
+  "4": 80,
+  "5": 22,
+  "6": 84,
+  "7": 33,
+  "8": 15,
+  "9": 16,
+  "10": 4,
+  "11": 14,
+  "12": 9,
+  "13": 1,
+  "14": 3,
+  "18": 4,
+  "19": 1,
+  "20": 1,
+  "21": 2,
+  "22": 6,
+  "23": 2,
+  "24": 1
+ },
+ "causeDist": {
+  "melee enemy": 393,
+  "ranged enemy": 56,
+  "trap": 22,
+  "boss melee": 3,
+  "boss special": 4
+ },
+ "byDiff": {
+  "delver": {
+   "runs": 168,
+   "wins": 21,
+   "deaths": 145,
+   "stalled": 2,
+   "allAttemptWinRate": 0.125,
+   "completedRunWinRate": 0.1265,
+   "meanFloors": 10.13,
+   "f3deaths": 10,
+   "f3share": 0.069,
+   "f4deaths": 22,
+   "f4share": 0.1517,
+   "stalledProgressing": 2,
+   "stalledLooping": 0,
+   "stallEvents": 0,
+   "meanGoldEarned": 2683,
+   "meanGoldSpent": 183.7,
+   "zeroSpendRuns": 14,
+   "meanMerchantBuys": 2.36,
+   "meanPotionsUsed": 11.24,
+   "meanKills": 170.1,
+   "meanRelics": 5.46
+  },
+  "wanderer": {
+   "runs": 168,
+   "wins": 1,
+   "deaths": 165,
+   "stalled": 2,
+   "allAttemptWinRate": 0.006,
+   "completedRunWinRate": 0.006,
+   "meanFloors": 5.79,
+   "f3deaths": 46,
+   "f3share": 0.2788,
+   "f4deaths": 27,
+   "f4share": 0.1636,
+   "stalledProgressing": 2,
+   "stalledLooping": 0,
+   "stallEvents": 0,
+   "meanGoldEarned": 820.1,
+   "meanGoldSpent": 88.9,
+   "zeroSpendRuns": 56,
+   "meanMerchantBuys": 1.39,
+   "meanPotionsUsed": 8.26,
+   "meanKills": 60.3,
+   "meanRelics": 3.65
+  },
+  "nightmare": {
+   "runs": 168,
+   "wins": 0,
+   "deaths": 168,
+   "stalled": 0,
+   "allAttemptWinRate": 0,
+   "completedRunWinRate": 0,
+   "meanFloors": 3.48,
+   "f3deaths": 96,
+   "f3share": 0.5714,
+   "f4deaths": 31,
+   "f4share": 0.1845,
+   "stalledProgressing": 0,
+   "stalledLooping": 0,
+   "stallEvents": 0,
+   "meanGoldEarned": 216.8,
+   "meanGoldSpent": 36.2,
+   "zeroSpendRuns": 111,
+   "meanMerchantBuys": 0.65,
+   "meanPotionsUsed": 4.65,
+   "meanKills": 18.9,
+   "meanRelics": 1.4
+  }
+ },
+ "byClass": {
+  "knight": {
+   "runs": 126,
+   "wins": 4,
+   "deaths": 122,
+   "stalled": 0,
+   "meanFloors": 5.52,
+   "f3deaths": 53,
+   "f3share": 0.4344
+  },
+  "rogue": {
+   "runs": 126,
+   "wins": 4,
+   "deaths": 122,
+   "stalled": 0,
+   "meanFloors": 5.34,
+   "f3deaths": 37,
+   "f3share": 0.3033
+  },
+  "acolyte": {
+   "runs": 126,
+   "wins": 8,
+   "deaths": 117,
+   "stalled": 1,
+   "meanFloors": 7.65,
+   "f3deaths": 24,
+   "f3share": 0.2051
+  },
+  "ranger": {
+   "runs": 126,
+   "wins": 6,
+   "deaths": 117,
+   "stalled": 3,
+   "meanFloors": 7.36,
+   "f3deaths": 38,
+   "f3share": 0.3248
+  }
+ },
+ "floorAgg": {
+  "1": {
+   "runsReaching": 504,
+   "meanTurns": 25.6,
+   "meanCombatTurns": 4.3,
+   "meanAdjInCombat": 1.07,
+   "shareCombatTurnsAdj2plus": 0.07,
+   "meanDamagePerCombatTurn": 1.83,
+   "meanDamagePerTurn": 0.31,
+   "shareTurnsWithDamage": 0.099,
+   "maxAdjSeen": 3
+  },
+  "2": {
+   "runsReaching": 503,
+   "meanTurns": 30.6,
+   "meanCombatTurns": 9.5,
+   "meanAdjInCombat": 1.14,
+   "shareCombatTurnsAdj2plus": 0.13,
+   "meanDamagePerCombatTurn": 2.87,
+   "meanDamagePerTurn": 0.89,
+   "shareTurnsWithDamage": 0.239,
+   "maxAdjSeen": 4
+  },
+  "3": {
+   "runsReaching": 476,
+   "meanTurns": 39,
+   "meanCombatTurns": 15.7,
+   "meanAdjInCombat": 1.22,
+   "shareCombatTurnsAdj2plus": 0.196,
+   "meanDamagePerCombatTurn": 3.93,
+   "meanDamagePerTurn": 1.58,
+   "shareTurnsWithDamage": 0.325,
+   "maxAdjSeen": 4
+  },
+  "4": {
+   "runsReaching": 324,
+   "meanTurns": 37.2,
+   "meanCombatTurns": 18,
+   "meanAdjInCombat": 1.28,
+   "shareCombatTurnsAdj2plus": 0.242,
+   "meanDamagePerCombatTurn": 3.64,
+   "meanDamagePerTurn": 1.77,
+   "shareTurnsWithDamage": 0.353,
+   "maxAdjSeen": 4
+  }
+ },
+ "entryAgg": {
+  "2": {
+   "n": 503,
+   "meanHp": 27.11,
+   "meanPotions": 2.69,
+   "meanGold": 32.29,
+   "meanEnemies": 8.33,
+   "meanElites": 0.35,
+   "shareHpBelowHalf": 0.052,
+   "shareZeroPotions": 0.01,
+   "shareTier2plus": 0.34,
+   "merchantPresent": 0
+  },
+  "3": {
+   "n": 476,
+   "meanHp": 20.13,
+   "meanPotions": 3.4,
+   "meanGold": 81.8,
+   "meanEnemies": 12.82,
+   "meanElites": 1.79,
+   "shareHpBelowHalf": 0.303,
+   "shareZeroPotions": 0.063,
+   "shareTier2plus": 0.41,
+   "merchantPresent": 476
+  },
+  "4": {
+   "n": 324,
+   "meanHp": 22.02,
+   "meanPotions": 4.44,
+   "meanGold": 112.47,
+   "meanEnemies": 15.44,
+   "meanElites": 1.84,
+   "shareHpBelowHalf": 0.265,
+   "shareZeroPotions": 0.043,
+   "shareTier2plus": 0.494,
+   "merchantPresent": 0
+  }
+ },
+ "merchantAdjacencyF3": {
+  "runsReachingF3": 476,
+  "adjacent": 330,
+  "rate": 0.693
+ },
+ "merchantNearStairsF3": {
+  "n": 476,
+  "within2": 4,
+  "rate": 0.008
+ },
+ "f3EntryTier2Share": 0.41,
+ "wallSec": 2109.9,
+ "exceptions": 0,
+ "invalidRuns": 0,
+ "botVersion": "MC9-1.1",
+ "gameCommit": "82c38984a669281b1a740e99cd32fe7da8bef0b2",
+ "baseCap": 1200,
+ "hardCeiling": 3000,
+ "noProgressCutTurns": 300,
+ "stallWindow": 100,
+ "iterCap": 10000
+}
+wall 2109.9s | runs 504 exceptions 0 invalidRuns 0 -> verify/mc9-step1/sweep-baseline.json
