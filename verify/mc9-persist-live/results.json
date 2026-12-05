@@ -1,0 +1,23 @@
+{
+  "phases": {
+    "A": {
+      "ok": true,
+      "detail": "resumed Nightmare under Delver selection; descended to floor 2; floor-2 spawn skeleton maxhp=16 (base 12, expected 16)"
+    },
+    "B": {
+      "ok": true,
+      "detail": "Continue offered with corrupt primary; backup resume reached floor 2 as nightmare"
+    },
+    "C": {
+      "ok": true,
+      "detail": "suspend survived SIGKILL; resumed floor 2 as nightmare"
+    },
+    "D": {
+      "ok": true,
+      "detail": "saved landscape 26x17 restored inside a portrait window (boot was 15x24)"
+    }
+  },
+  "pageExceptions": [],
+  "consoleErrors": [],
+  "note": "Linux Electron only — NEVER Windows proof. Real input events; real SIGKILL; same profile across launches."
+}

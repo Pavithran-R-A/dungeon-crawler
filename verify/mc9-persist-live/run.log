@@ -1,0 +1,1023 @@
+[2026-12-05T16:14:41.877Z] [electron stdout] [20452:1205/161441.855394:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[20452:1205/161441.866574:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examp
+[2026-12-05T16:14:45.886Z] [electron stdout] [20452:1205/161445.886227:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[20452:1205/161445.886323:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No
+[2026-12-05T16:14:45.960Z] [electron stdout] DevTools listening on ws://127.0.0.1:9353/devtools/browser/27bb42e8-bad3-4691-9756-eb5f17445ae1
+[2026-12-05T16:14:46.655Z] [electron stdout] [20452:1205/161446.652832:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:14:47.197Z] [electron stdout] [20452:1205/161447.193164:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:14:47.352Z] [electron stdout] [20452:1205/161447.351003:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[20452:1205/161447.351881:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address 
+[2026-12-05T16:14:47.656Z] [electron stdout] [20452:1205/161447.650223:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T16:14:52.556Z] electron launched, target 0CB6475AF54F8BA57DB93F3D786704A8
+[2026-12-05T16:23:58.696Z] [electron stdout] [27698:1205/162358.684367:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[27698:1205/162358.688765:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examp
+[2026-12-05T16:24:01.777Z] [electron stdout] [27698:1205/162401.770733:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[27698:1205/162401.770811:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No
+[2026-12-05T16:24:01.873Z] [electron stdout] DevTools listening on ws://127.0.0.1:9353/devtools/browser/9eb3d300-e4f1-48b8-ad1e-9f96d28ab418
+[2026-12-05T16:24:02.463Z] [electron stdout] [27698:1205/162402.462147:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:24:02.764Z] [electron stdout] [27698:1205/162402.651869:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:24:02.786Z] [electron stdout] [27698:1205/162402.777674:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[27698:1205/162402.778014:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address 
+[2026-12-05T16:24:03.206Z] [electron stdout] [27698:1205/162403.068346:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T16:24:07.352Z] [electron stdout] [27767:1205/162407.350724:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[27767:1205/162407.351004:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[27767:1205/162407.351246:ERROR:cc/raste
+[2026-12-05T16:24:07.364Z] [electron stdout] [27767:1205/162407.354236:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[27767:1205/162407.352712:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[27767:1205/162407.357350:ERROR:cc/raste
+[2026-12-05T16:24:07.366Z] electron launched, target 50076DFDC354B6C7BCBCBB6AB27292EA
+[2026-12-05T16:24:07.373Z] [electron stdout] [27767:1205/162407.363606:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[27767:1205/162407.366741:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[27767:1205/162407.367059:ERROR:cc/raste
+[2026-12-05T16:24:07.377Z] [electron stdout] [27767:1205/162407.375021:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[27767:1205/162407.375266:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[27767:1205/162407.375388:ERROR:cc/raste
+[2026-12-05T16:24:07.958Z] A0 start screen: sel=wanderer label=Wanderer cols=26x17
+[2026-12-05T16:24:10.675Z] [electron stdout] [27698:1205/162410.671676:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:24:10.677Z] [electron stdout] [27698:1205/162410.676699:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[27698:1205/162410.676926:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address 
+[2026-12-05T16:24:12.578Z] A1 run started: runDiff=nightmare hpMult=1.3 label=Nightmare diffName=Nightmare
+[2026-12-05T16:24:18.192Z] A2 after moves: turns=8 pos=14,10 hp=30
+[2026-12-05T16:24:18.258Z] [electron stdout] [27698:1205/162418.255147:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[27698:1205/162418.255250:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwne
+[2026-12-05T16:24:18.258Z] [electron stdout] [27698:1205/162418.258774:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T16:24:22.173Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/ws-mc9-f3/verify/mc9-persist-live/A2-nightmare-playing.png
+[2026-12-05T16:24:25.356Z] A3 suspended: state=start hasSuspend=true continueVisible=true
+[2026-12-05T16:24:25.357Z] [electron stdout] [27698:1205/162425.357435:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:24:25.369Z] [electron stdout] [27698:1205/162425.361062:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[27698:1205/162425.361237:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address 
+[2026-12-05T16:24:27.068Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/ws-mc9-f3/verify/mc9-persist-live/A3-suspended-start.png
+[2026-12-05T16:24:27.082Z] electron killed (SIGKILL)
+[2026-12-05T16:24:29.857Z] electron launched, target 50076DFDC354B6C7BCBCBB6AB27292EA
+[2026-12-05T16:24:30.349Z] [electron stdout] [27988:1205/162430.284041:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[27988:1205/162430.284179:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examp
+[2026-12-05T16:24:32.385Z] PHASE A: FAIL — D x2 did not select Delver (sel=wanderer)
+[2026-12-05T16:24:32.389Z] PHASE B: FAIL — skipped: phase A did not pass
+[2026-12-05T16:24:32.390Z] PHASE C: FAIL — skipped: phase B did not pass
+[2026-12-05T16:24:32.390Z] PHASE D: FAIL — skipped: phase C did not pass (best-effort phase; in-process orientation evidence is in mc9-persist §I)
+[2026-12-05T16:24:32.463Z] electron killed (SIGKILL)
+[2026-12-05T16:24:33.466Z] results: {"A":{"ok":false,"detail":"D x2 did not select Delver (sel=wanderer)"},"B":{"ok":false,"detail":"skipped: phase A did not pass"},"C":{"ok":false,"detail":"skipped: phase B did not pass"},"D":{"ok":false,"detail":"skipped: phase C did not pass (best-effort phase; in-process orientation evidence is in mc9-persist §I)"}}
+[2026-12-05T16:24:33.466Z] LIVE: a mandatory phase FAILED
+[2026-12-05T16:25:32.761Z] electron launched, target 50076DFDC354B6C7BCBCBB6AB27292EA
+[2026-12-05T16:25:33.949Z] A0 start screen: sel=wanderer label=Wanderer cols=26x17
+[2026-12-05T16:25:35.981Z] [electron stdout] [28359:1205/162535.980876:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[28359:1205/162535.980956:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examp
+[2026-12-05T16:25:36.077Z] [electron stdout] [28359:1205/162536.067137:ERROR:net/socket/socket_posix.cc:175] bind() failed: Address already in use (98)
+[28359:1205/162536.067212:ERROR:content/browser/devtools/devtools_http_handler.cc:322] Cannot start http server for devtools.
+[2026-12-05T16:25:36.751Z] [electron stdout] [28359:1205/162536.691935:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:25:37.255Z] [electron stdout] [28359:1205/162537.225887:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:25:37.297Z] A1 run started: runDiff=nightmare hpMult=1.3 label=Nightmare diffName=Nightmare
+[2026-12-05T16:25:37.364Z] [electron stdout] [28359:1205/162537.300813:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[28359:1205/162537.353586:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address 
+[2026-12-05T16:25:37.549Z] [electron stdout] [28359:1205/162537.504152:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T16:25:40.979Z] [electron stdout] [28440:1205/162540.964569:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[28440:1205/162540.964576:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[28440:1205/162540.966719:ERROR:cc/raste
+[2026-12-05T16:25:44.570Z] A2 after moves: turns=7 pos=8,14 hp=40
+[2026-12-05T16:25:48.189Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/ws-mc9-f3/verify/mc9-persist-live/A2-nightmare-playing.png
+[2026-12-05T16:25:52.753Z] A3 suspended: state=start hasSuspend=true continueVisible=true
+[2026-12-05T16:25:55.862Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/ws-mc9-f3/verify/mc9-persist-live/A3-suspended-start.png
+[2026-12-05T16:25:55.953Z] electron killed (SIGKILL)
+[2026-12-05T16:25:59.769Z] electron launched, target 50076DFDC354B6C7BCBCBB6AB27292EA
+[2026-12-05T16:26:01.988Z] pressKeyUntil: d try 1 did not take (D step 1); retrying
+[2026-12-05T16:26:03.061Z] [electron stdout] [28586:1205/162603.055491:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[28586:1205/162603.061237:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examp
+[2026-12-05T16:26:03.181Z] [electron stdout] [28586:1205/162603.179498:ERROR:net/socket/socket_posix.cc:175] bind() failed: Address already in use (98)
+[28586:1205/162603.179615:ERROR:content/browser/devtools/devtools_http_handler.cc:322] Cannot start http server for devtools.
+[2026-12-05T16:26:04.386Z] pressKeyUntil: d try 2 did not take (D step 1); retrying
+[2026-12-05T16:26:04.399Z] [electron stdout] [28586:1205/162604.387106:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:26:04.989Z] [electron stdout] [28586:1205/162604.985578:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:26:05.269Z] [electron stdout] [28586:1205/162605.267842:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[28586:1205/162605.269091:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address 
+[2026-12-05T16:26:05.472Z] [electron stdout] [28586:1205/162605.472486:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T16:26:06.391Z] [electron stdout] [28638:1205/162606.349083:ERROR:gpu/command_buffer/service/gpu_persistent_cache.cc:137] Persistent cache error: 1
+[2026-12-05T16:26:09.264Z] A4 relaunched with Delver selected; clicking Continue...
+[2026-12-05T16:26:11.466Z] clickElUntil: #continueBtn try 1 did not take (Continue after relaunch); retrying
+[2026-12-05T16:26:14.166Z] clickElUntil: #continueBtn try 2 did not take (Continue after relaunch); retrying
+[2026-12-05T16:26:17.055Z] clickElUntil: #continueBtn try 3 did not take (Continue after relaunch); retrying
+[2026-12-05T16:26:20.285Z] clickElUntil: #continueBtn try 4 did not take (Continue after relaunch); retrying
+[2026-12-05T16:26:23.066Z] clickElUntil: #continueBtn try 5 did not take (Continue after relaunch); retrying
+[2026-12-05T16:26:24.067Z] PHASE A: FAIL — continueBtn did not resume the run after relaunch
+[2026-12-05T16:26:24.069Z] PHASE B: FAIL — skipped: phase A did not pass
+[2026-12-05T16:26:24.080Z] PHASE C: FAIL — skipped: phase B did not pass
+[2026-12-05T16:26:24.093Z] PHASE D: FAIL — skipped: phase C did not pass (best-effort phase; in-process orientation evidence is in mc9-persist §I)
+[2026-12-05T16:26:24.155Z] electron killed (SIGKILL)
+[2026-12-05T16:26:25.163Z] results: {"A":{"ok":false,"detail":"continueBtn did not resume the run after relaunch"},"B":{"ok":false,"detail":"skipped: phase A did not pass"},"C":{"ok":false,"detail":"skipped: phase B did not pass"},"D":{"ok":false,"detail":"skipped: phase C did not pass (best-effort phase; in-process orientation evidence is in mc9-persist §I)"}}
+[2026-12-05T16:26:25.163Z] LIVE: a mandatory phase FAILED
+[2026-12-05T16:27:39.463Z] [electron stdout] [29210:1205/162739.461875:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[29210:1205/162739.461997:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examp
+[2026-12-05T16:27:39.476Z] [electron stdout] DevTools listening on ws://127.0.0.1:9353/devtools/browser/4eb2d45b-6ff7-448f-a11a-80b33a47a5eb
+[2026-12-05T16:27:39.871Z] [electron stdout] [29210:1205/162739.868962:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:27:39.991Z] [electron stdout] [29210:1205/162739.978581:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:27:40.072Z] [electron stdout] [29210:1205/162739.996785:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[29210:1205/162740.054186:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address 
+[2026-12-05T16:27:40.076Z] [electron stdout] [29210:1205/162740.073843:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T16:27:40.389Z] electron main pid: 29210 (port 9353)
+[2026-12-05T16:27:42.895Z] electron launched, target 7B40BD40FD72893F6849904D0013368B
+[2026-12-05T16:27:44.065Z] A0 start screen: sel=wanderer label=Wanderer cols=26x17
+[2026-12-05T16:27:46.053Z] [electron stdout] [29210:1205/162746.050653:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[29210:1205/162746.050814:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwne
+[2026-12-05T16:27:47.655Z] A1 run started: runDiff=nightmare hpMult=1.3 label=Nightmare diffName=Nightmare
+[2026-12-05T16:27:50.390Z] A2 after moves: turns=7 pos=9,8 hp=40
+[2026-12-05T16:27:50.449Z] [electron stdout] [29210:1205/162750.396787:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[29210:1205/162750.396908:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwne
+[2026-12-05T16:27:50.459Z] [electron stdout] [29210:1205/162750.458709:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[29210:1205/162750.458847:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwne
+[2026-12-05T16:27:51.986Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/ws-mc9-f3/verify/mc9-persist-live/A2-nightmare-playing.png
+[2026-12-05T16:27:53.986Z] A3 suspended: state=start hasSuspend=true continueVisible=true
+[2026-12-05T16:27:53.999Z] [electron stdout] [29210:1205/162753.994686:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[29210:1205/162753.997041:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwne
+[2026-12-05T16:27:54.000Z] [electron stdout] [29210:1205/162754.000619:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T16:27:56.286Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/ws-mc9-f3/verify/mc9-persist-live/A3-suspended-start.png
+[2026-12-05T16:27:56.682Z] electron killed (SIGKILL)
+[2026-12-05T16:28:01.469Z] [electron stdout] [29575:1205/162801.468910:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[29575:1205/162801.469068:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examp
+[2026-12-05T16:28:01.561Z] [electron stdout] DevTools listening on ws://127.0.0.1:9354/devtools/browser/858caa70-0994-4b79-8f27-fdb813b27f64
+[2026-12-05T16:28:01.985Z] [electron stdout] [29575:1205/162801.980118:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:28:02.282Z] [electron stdout] [29575:1205/162802.282053:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:28:02.377Z] [electron stdout] [29575:1205/162802.374854:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T16:28:02.378Z] [electron stdout] [29575:1205/162802.378585:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:28:03.151Z] electron main pid: 29575 (port 9354)
+[2026-12-05T16:28:03.200Z] [electron stdout] [29575:1205/162802.490760:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T16:28:05.076Z] electron launched, target 1542728BF34B6DDEF874D3EA0B6622C3
+[2026-12-05T16:28:05.149Z] [electron stdout] [29645:1205/162805.085870:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[29645:1205/162805.086186:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[29645:1205/162805.086336:ERROR:cc/raste
+[2026-12-05T16:28:05.159Z] [electron stdout] [29645:1205/162805.149827:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[29645:1205/162805.151757:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[29645:1205/162805.155853:ERROR:cc/raste
+[2026-12-05T16:28:05.164Z] [electron stdout] [29645:1205/162805.160066:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[29645:1205/162805.161607:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[29645:1205/162805.163885:ERROR:cc/raste
+[2026-12-05T16:28:05.165Z] [electron stdout] [29645:1205/162805.164109:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[29645:1205/162805.164882:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[29645:1205/162805.165058:ERROR:cc/raste
+[2026-12-05T16:28:05.168Z] [electron stdout] [29645:1205/162805.165497:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T16:28:05.182Z] [electron stdout] [29645:1205/162805.165703:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[29645:1205/162805.169861:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[29645:1205/162805.169798:ERROR:cc/raste
+[2026-12-05T16:28:05.188Z] [electron stdout] [29645:1205/162805.184607:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T16:28:05.249Z] [electron stdout] [29645:1205/162805.190473:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T16:28:05.263Z] [electron stdout] [29645:1205/162805.191899:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T16:28:05.269Z] [electron stdout] [29645:1205/162805.262716:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T16:28:05.569Z] [electron stdout] [29645:1205/162805.567493:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[29645:1205/162805.567768:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[29645:1205/162805.568209:ERROR:cc/raste
+[2026-12-05T16:28:05.572Z] [electron stdout] [29645:1205/162805.570070:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[29645:1205/162805.570765:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[29645:1205/162805.570962:ERROR:cc/raste
+[2026-12-05T16:28:05.577Z] [electron stdout] [29645:1205/162805.573073:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[29645:1205/162805.572952:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T16:28:05.580Z] [electron stdout] [29645:1205/162805.573307:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T16:28:08.655Z] [electron stdout] [29575:1205/162808.655322:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[29575:1205/162808.655440:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwne
+[2026-12-05T16:28:08.658Z] [electron stdout] [29575:1205/162808.657919:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T16:28:08.964Z] A4 relaunched with Delver selected; clicking Continue...
+[2026-12-05T16:28:09.375Z] clickEl: #continueBtn hidden
+[2026-12-05T16:28:09.685Z] clickElUntil: #continueBtn try 1 did not take (Continue after relaunch); retrying
+[2026-12-05T16:28:10.975Z] clickEl: #continueBtn hidden
+[2026-12-05T16:28:11.280Z] clickElUntil: #continueBtn try 2 did not take (Continue after relaunch); retrying
+[2026-12-05T16:28:12.451Z] clickEl: #continueBtn hidden
+[2026-12-05T16:28:12.568Z] [electron stdout] [29575:1205/162812.567595:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[29575:1205/162812.567691:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwne
+[2026-12-05T16:28:12.753Z] clickElUntil: #continueBtn try 3 did not take (Continue after relaunch); retrying
+[2026-12-05T16:28:13.780Z] clickEl: #continueBtn hidden
+[2026-12-05T16:28:14.081Z] clickElUntil: #continueBtn try 4 did not take (Continue after relaunch); retrying
+[2026-12-05T16:28:15.159Z] clickEl: #continueBtn hidden
+[2026-12-05T16:28:15.460Z] clickElUntil: #continueBtn try 5 did not take (Continue after relaunch); retrying
+[2026-12-05T16:28:16.461Z] PHASE A: FAIL — continueBtn did not resume the run after relaunch
+[2026-12-05T16:28:16.461Z] PHASE B: FAIL — skipped: phase A did not pass
+[2026-12-05T16:28:16.466Z] PHASE C: FAIL — skipped: phase B did not pass
+[2026-12-05T16:28:16.467Z] PHASE D: FAIL — skipped: phase C did not pass (best-effort phase; in-process orientation evidence is in mc9-persist §I)
+[2026-12-05T16:28:16.755Z] electron killed (SIGKILL)
+[2026-12-05T16:28:17.759Z] results: {"A":{"ok":false,"detail":"continueBtn did not resume the run after relaunch"},"B":{"ok":false,"detail":"skipped: phase A did not pass"},"C":{"ok":false,"detail":"skipped: phase B did not pass"},"D":{"ok":false,"detail":"skipped: phase C did not pass (best-effort phase; in-process orientation evidence is in mc9-persist §I)"}}
+[2026-12-05T16:28:17.759Z] LIVE: a mandatory phase FAILED
+[2026-12-05T16:36:15.349Z] [electron stdout] [34971:1205/163615.257722:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[34971:1205/163615.299006:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examp
+[2026-12-05T16:36:19.769Z] [electron stdout] [34971:1205/163619.766129:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[34971:1205/163619.766231:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No
+[2026-12-05T16:36:20.072Z] [electron stdout] DevTools listening on ws://127.0.0.1:9353/devtools/browser/3e844f16-6dcb-45ee-8ebd-afcc8c85722a
+[2026-12-05T16:36:20.866Z] [electron stdout] [34971:1205/163620.866184:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:36:21.280Z] [electron stdout] [34971:1205/163621.156056:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[34971:1205/163621.266321:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwne
+[2026-12-05T16:36:21.381Z] [electron stdout] [34971:1205/163621.367162:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T16:36:22.493Z] electron main pid: 34971 (port 9353)
+[2026-12-05T16:36:26.857Z] [electron stdout] [35098:1205/163626.851291:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[35098:1205/163626.851900:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[35098:1205/163626.852306:ERROR:cc/raste
+[2026-12-05T16:36:26.874Z] [electron stdout] [35098:1205/163626.856868:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T16:36:26.887Z] [electron stdout] [35098:1205/163626.882890:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[35098:1205/163626.883280:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[35098:1205/163626.884727:ERROR:cc/raste
+[2026-12-05T16:36:26.952Z] [electron stdout] [35098:1205/163626.889214:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T16:36:26.953Z] electron launched, target 69FD58F4B1945917D08B1F08986F9339
+[2026-12-05T16:36:26.963Z] [electron stdout] [35098:1205/163626.954561:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[35098:1205/163626.954774:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[35098:1205/163626.954900:ERROR:cc/raste
+[2026-12-05T16:36:26.971Z] [electron stdout] [35098:1205/163626.955976:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[35098:1205/163626.957605:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T16:36:26.974Z] [electron stdout] [35098:1205/163626.970589:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[35098:1205/163626.974095:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[35098:1205/163626.974305:ERROR:cc/raste
+[2026-12-05T16:36:26.980Z] [electron stdout] [35098:1205/163626.974474:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[35098:1205/163626.974209:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[35098:1205/163626.978779:ERROR:cc/raste
+[2026-12-05T16:36:27.478Z] [electron stdout] [35098:1205/163627.478269:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T16:36:27.481Z] [electron stdout] [35098:1205/163627.478479:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[35098:1205/163627.479267:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[35098:1205/163627.480685:ERROR:cc/raste
+[2026-12-05T16:36:27.490Z] [electron stdout] [35098:1205/163627.486284:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[35098:1205/163627.486697:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[35098:1205/163627.488419:ERROR:cc/raste
+[2026-12-05T16:36:27.490Z] [electron stdout] [35098:1205/163627.489935:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T16:36:27.553Z] [electron stdout] [35098:1205/163627.490811:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T16:36:27.563Z] [electron stdout] [35098:1205/163627.554868:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[35098:1205/163627.558257:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[35098:1205/163627.554808:ERROR:cc/raste
+[2026-12-05T16:36:28.167Z] A0 start screen: sel=wanderer label=Wanderer cols=26x17
+[2026-12-05T16:36:31.869Z] [electron stdout] [34971:1205/163631.866644:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[34971:1205/163631.866799:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwne
+[2026-12-05T16:36:33.884Z] A1 run started: runDiff=nightmare hpMult=1.3 label=Nightmare diffName=Nightmare
+[2026-12-05T16:36:40.086Z] A2 after moves: turns=8 pos=20,4 hp=40
+[2026-12-05T16:36:40.162Z] [electron stdout] [34971:1205/163640.162648:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:36:40.163Z] [electron stdout] [34971:1205/163640.163239:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T16:36:40.164Z] [electron stdout] [34971:1205/163640.163775:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[34971:1205/163640.164491:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwne
+[2026-12-05T16:36:43.173Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/ws-mc9-f3/verify/mc9-persist-live/A2-nightmare-playing.png
+[2026-12-05T16:36:45.178Z] A3 suspended: state=start hasSuspend=true continueVisible=true
+[2026-12-05T16:36:45.179Z] A3b waiting 65s for the localStorage flush window before SIGKILL (measured: lost <=45s, survives >=60s)
+[2026-12-05T16:37:50.275Z] [electron stdout] [34971:1205/163750.275326:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[34971:1205/163750.275453:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwne
+[2026-12-05T16:37:50.352Z] [electron stdout] [34971:1205/163750.276100:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[34971:1205/163750.276164:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwne
+[2026-12-05T16:37:53.152Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/ws-mc9-f3/verify/mc9-persist-live/A3-suspended-start.png
+[2026-12-05T16:37:54.266Z] electron killed (SIGKILL)
+[2026-12-05T16:37:57.556Z] [electron stdout] [36789:1205/163757.555756:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[36789:1205/163757.555933:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examp
+[2026-12-05T16:38:02.064Z] [electron stdout] [36789:1205/163802.064246:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[36789:1205/163802.064348:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No
+[2026-12-05T16:38:02.090Z] [electron stdout] DevTools listening on ws://127.0.0.1:9354/devtools/browser/33ebe9c2-e636-4410-b529-c6f88d421815
+[2026-12-05T16:38:02.977Z] [electron stdout] [36789:1205/163802.977004:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:38:03.471Z] [electron stdout] [36789:1205/163803.471352:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:38:03.559Z] [electron stdout] [36789:1205/163803.557969:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T16:38:03.564Z] [electron stdout] [36789:1205/163803.564338:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:38:04.067Z] electron main pid: 36789 (port 9354)
+[2026-12-05T16:38:04.090Z] [electron stdout] [36789:1205/163803.756906:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T16:38:06.889Z] electron launched, target B39EEAF21EC34870355AC7A916799C89
+[2026-12-05T16:38:10.178Z] [electron stdout] [36789:1205/163810.174972:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[36789:1205/163810.175878:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwne
+[2026-12-05T16:38:11.565Z] A4 relaunched with Delver selected; clicking Continue...
+[2026-12-05T16:38:13.255Z] A5 resumed: runDiff=nightmare hpMult=1.3 label=Nightmare diffName=Nightmare floor=1 turns=8
+[2026-12-05T16:38:13.281Z] [electron stdout] [36789:1205/163813.270731:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[36789:1205/163813.280116:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwne
+[2026-12-05T16:38:16.566Z] [electron stdout] [36789:1205/163816.566074:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[36789:1205/163816.566170:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwne
+[2026-12-05T16:38:16.572Z] [electron stdout] [36789:1205/163816.571895:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:38:16.581Z] [electron stdout] [36789:1205/163816.572525:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T16:38:16.862Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/ws-mc9-f3/verify/mc9-persist-live/A5-resumed-nightmare.png
+[2026-12-05T16:38:19.099Z] PHASE A: FAIL — no path to stairs and no adjacent enemy to clear
+[2026-12-05T16:38:19.099Z] PHASE B: FAIL — skipped: phase A did not pass
+[2026-12-05T16:38:19.163Z] PHASE C: FAIL — skipped: phase B did not pass
+[2026-12-05T16:38:19.163Z] PHASE D: FAIL — skipped: phase C did not pass (best-effort phase; in-process orientation evidence is in mc9-persist §I)
+[2026-12-05T16:38:19.481Z] electron killed (SIGKILL)
+[2026-12-05T16:38:20.483Z] results: {"A":{"ok":false,"detail":"no path to stairs and no adjacent enemy to clear"},"B":{"ok":false,"detail":"skipped: phase A did not pass"},"C":{"ok":false,"detail":"skipped: phase B did not pass"},"D":{"ok":false,"detail":"skipped: phase C did not pass (best-effort phase; in-process orientation evidence is in mc9-persist §I)"}}
+[2026-12-05T16:38:20.483Z] LIVE: a mandatory phase FAILED
+[2026-12-05T16:38:56.950Z] [electron stdout] [37750:1205/163856.887735:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[37750:1205/163856.887847:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examp
+[2026-12-05T16:38:57.064Z] [electron stdout] DevTools listening on ws://127.0.0.1:9353/devtools/browser/c2921ffd-846b-4daf-8611-313bb9b99d1c
+[2026-12-05T16:38:57.524Z] [electron stdout] [37750:1205/163857.524603:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:38:57.887Z] [electron stdout] [37750:1205/163857.775913:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[37750:1205/163857.854020:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwne
+[2026-12-05T16:38:58.881Z] electron main pid: 37750 (port 9353)
+[2026-12-05T16:38:59.452Z] [electron stdout] [37871:1205/163859.451510:ERROR:gpu/ipc/client/command_buffer_proxy_impl.cc:277] ContextResult::kTransientFailure: Failed to send GpuControl.CreateCommandBuffer.
+[2026-12-05T16:39:01.965Z] electron launched, target 0B06262B32DB8C72CEBCE482CEBDA783
+[2026-12-05T16:39:03.713Z] A0 start screen: sel=wanderer label=Wanderer cols=26x17
+[2026-12-05T16:39:05.564Z] [electron stdout] [37750:1205/163905.563775:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[37750:1205/163905.564026:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwne
+[2026-12-05T16:39:05.569Z] [electron stdout] [37750:1205/163905.564971:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[37750:1205/163905.565058:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwne
+[2026-12-05T16:39:07.968Z] A1 run started: runDiff=nightmare hpMult=1.3 label=Nightmare diffName=Nightmare
+[2026-12-05T16:39:12.896Z] A2 after moves: turns=8 pos=23,15 hp=32
+[2026-12-05T16:39:12.982Z] [electron stdout] [37750:1205/163912.980614:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:39:12.992Z] [electron stdout] [37750:1205/163912.988799:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[37750:1205/163912.989592:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address 
+[2026-12-05T16:39:18.359Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/ws-mc9-f3/verify/mc9-persist-live/A2-nightmare-playing.png
+[2026-12-05T16:39:21.278Z] A3 suspended: state=start hasSuspend=true continueVisible=true
+[2026-12-05T16:39:21.278Z] A3b waiting 65s for the localStorage flush window before SIGKILL (measured: lost <=45s, survives >=60s)
+[2026-12-05T16:40:26.353Z] [electron stdout] [37750:1205/164026.351094:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:40:26.357Z] [electron stdout] [37750:1205/164026.355244:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[37750:1205/164026.355471:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address 
+[2026-12-05T16:40:26.363Z] [electron stdout] [37750:1205/164026.362423:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T16:40:28.415Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/ws-mc9-f3/verify/mc9-persist-live/A3-suspended-start.png
+[2026-12-05T16:40:28.895Z] electron killed (SIGKILL)
+[2026-12-05T16:40:31.866Z] [electron stdout] [39947:1205/164031.852223:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[39947:1205/164031.852381:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examp
+[2026-12-05T16:40:34.390Z] [electron stdout] [39947:1205/164034.389614:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[39947:1205/164034.389682:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No
+[2026-12-05T16:40:34.452Z] [electron stdout] DevTools listening on ws://127.0.0.1:9354/devtools/browser/b776562d-28b8-4703-8894-b0792066a855
+[2026-12-05T16:40:34.662Z] [electron stdout] [39947:1205/164034.661706:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:40:34.755Z] [electron stdout] [39947:1205/164034.755041:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:40:34.760Z] [electron stdout] [39947:1205/164034.760768:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T16:40:34.761Z] [electron stdout] [39947:1205/164034.761853:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:40:34.776Z] [electron stdout] [39947:1205/164034.776027:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T16:40:35.398Z] electron main pid: 39947 (port 9354)
+[2026-12-05T16:40:37.375Z] [electron stdout] [40037:1205/164037.374656:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T16:40:37.376Z] [electron stdout] [40037:1205/164037.375054:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[40037:1205/164037.375698:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[40037:1205/164037.375852:ERROR:cc/raste
+[2026-12-05T16:40:37.376Z] [electron stdout] [40037:1205/164037.376624:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[40037:1205/164037.376807:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T16:40:37.380Z] [electron stdout] [40037:1205/164037.378403:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T16:40:37.461Z] electron launched, target E98AD21326CF072F6F7EDE6572FE96F3
+[2026-12-05T16:40:37.593Z] [electron stdout] [40037:1205/164037.586159:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[40037:1205/164037.586569:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[40037:1205/164037.586747:ERROR:cc/raste
+[2026-12-05T16:40:37.657Z] [electron stdout] [40037:1205/164037.649873:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[40037:1205/164037.652038:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[40037:1205/164037.652305:ERROR:cc/raste
+[2026-12-05T16:40:40.450Z] [electron stdout] [39947:1205/164040.450423:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:40:40.451Z] [electron stdout] [39947:1205/164040.451170:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T16:40:40.458Z] [electron stdout] [39947:1205/164040.454586:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[39947:1205/164040.458086:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwne
+[2026-12-05T16:40:41.968Z] A4 relaunched with Delver selected; clicking Continue...
+[2026-12-05T16:40:44.472Z] A5 resumed: runDiff=nightmare hpMult=1.3 label=Nightmare diffName=Nightmare floor=1 turns=8
+[2026-12-05T16:40:44.484Z] [electron stdout] [39947:1205/164044.482823:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[39947:1205/164044.484065:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwne
+[2026-12-05T16:40:46.551Z] [electron stdout] [39947:1205/164046.550914:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:40:46.551Z] [electron stdout] [39947:1205/164046.551672:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T16:40:46.552Z] [electron stdout] [39947:1205/164046.552073:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:40:46.552Z] [electron stdout] [39947:1205/164046.552332:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T16:40:46.774Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/ws-mc9-f3/verify/mc9-persist-live/A5-resumed-nightmare.png
+[2026-12-05T16:41:24.958Z] A6 descended: floor=2 hpMult=1.3 runDiff=nightmare
+[2026-12-05T16:41:25.105Z] A6 floor-2 spawn: {"type":"bat","maxhp":10,"base":{},"expected":null}
+[2026-12-05T16:41:25.105Z] PHASE A: FAIL — resumed Nightmare under Delver selection; descended to floor 2; floor-2 spawn bat maxhp=10 (base [object Object], expected null)
+[2026-12-05T16:41:25.152Z] [electron stdout] [39947:1205/164125.152769:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:41:25.154Z] [electron stdout] [39947:1205/164125.153353:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[39947:1205/164125.153557:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address 
+[2026-12-05T16:41:27.682Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/ws-mc9-f3/verify/mc9-persist-live/A6-floor2.png
+[2026-12-05T16:41:27.682Z] PHASE B: FAIL — skipped: phase A did not pass
+[2026-12-05T16:41:27.682Z] PHASE C: FAIL — skipped: phase B did not pass
+[2026-12-05T16:41:27.682Z] PHASE D: FAIL — skipped: phase C did not pass (best-effort phase; in-process orientation evidence is in mc9-persist §I)
+[2026-12-05T16:41:28.198Z] electron killed (SIGKILL)
+[2026-12-05T16:41:29.253Z] results: {"A":{"ok":false,"detail":"resumed Nightmare under Delver selection; descended to floor 2; floor-2 spawn bat maxhp=10 (base [object Object], expected null)"},"B":{"ok":false,"detail":"skipped: phase A did not pass"},"C":{"ok":false,"detail":"skipped: phase B did not pass"},"D":{"ok":false,"detail":"skipped: phase C did not pass (best-effort phase; in-process orientation evidence is in mc9-persist §I)"}}
+[2026-12-05T16:41:29.253Z] LIVE: a mandatory phase FAILED
+[2026-12-05T16:42:01.760Z] [electron stdout] [41360:1205/164201.755127:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[41360:1205/164201.759160:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examp
+[2026-12-05T16:42:03.715Z] [electron stdout] [41360:1205/164203.703737:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[41360:1205/164203.703832:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No
+[2026-12-05T16:42:03.821Z] [electron stdout] DevTools listening on ws://127.0.0.1:9353/devtools/browser/cefa238c-5c47-4d52-98b1-d5931b39cabc
+[2026-12-05T16:42:04.480Z] [electron stdout] [41360:1205/164204.480394:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:42:04.583Z] [electron stdout] [41360:1205/164204.582565:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:42:04.588Z] [electron stdout] [41360:1205/164204.587654:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[41360:1205/164204.587801:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address 
+[2026-12-05T16:42:04.657Z] [electron stdout] [41360:1205/164204.650999:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T16:42:05.275Z] electron main pid: 41360 (port 9353)
+[2026-12-05T16:42:07.279Z] [electron stdout] [41439:1205/164207.278622:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T16:42:07.289Z] [electron stdout] [41439:1205/164207.285610:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[41439:1205/164207.285820:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[41439:1205/164207.286120:ERROR:cc/raste
+[2026-12-05T16:42:07.290Z] [electron stdout] [41439:1205/164207.289646:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[41439:1205/164207.289949:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[41439:1205/164207.290061:ERROR:cc/raste
+[2026-12-05T16:42:07.349Z] [electron stdout] [41439:1205/164207.290177:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[41439:1205/164207.290300:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[41439:1205/164207.290419:ERROR:cc/raste
+[2026-12-05T16:42:07.356Z] electron launched, target 480ACC1083198AAB9C8C03D6D21673F8
+[2026-12-05T16:42:07.363Z] [electron stdout] [41439:1205/164207.292668:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[41439:1205/164207.292623:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[41439:1205/164207.356812:ERROR:cc/raste
+[2026-12-05T16:42:08.088Z] A0 start screen: sel=wanderer label=Wanderer cols=26x17
+[2026-12-05T16:42:09.858Z] [electron stdout] [41360:1205/164209.854145:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:42:09.873Z] [electron stdout] [41360:1205/164209.865672:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[41360:1205/164209.868272:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address 
+[2026-12-05T16:42:12.365Z] A1 run started: runDiff=nightmare hpMult=1.3 label=Nightmare diffName=Nightmare
+[2026-12-05T16:42:16.690Z] A2 after moves: turns=8 pos=20,14 hp=40
+[2026-12-05T16:42:16.755Z] [electron stdout] [41360:1205/164216.750039:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[41360:1205/164216.751003:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwne
+[2026-12-05T16:42:18.606Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/ws-mc9-f3/verify/mc9-persist-live/A2-nightmare-playing.png
+[2026-12-05T16:42:21.086Z] A3 suspended: state=start hasSuspend=true continueVisible=true
+[2026-12-05T16:42:21.086Z] A3b waiting 65s for the localStorage flush window before SIGKILL (measured: lost <=45s, survives >=60s)
+[2026-12-05T16:43:26.149Z] [electron stdout] [41360:1205/164326.149015:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:43:26.159Z] [electron stdout] [41360:1205/164326.149863:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[41360:1205/164326.150564:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address 
+[2026-12-05T16:43:27.858Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/ws-mc9-f3/verify/mc9-persist-live/A3-suspended-start.png
+[2026-12-05T16:43:28.418Z] electron killed (SIGKILL)
+[2026-12-05T16:43:34.490Z] [electron stdout] [42632:1205/164334.490284:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[42632:1205/164334.490367:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examp
+[2026-12-05T16:43:34.581Z] [electron stdout] DevTools listening on ws://127.0.0.1:9354/devtools/browser/88cc8a3e-0a50-4b08-b266-16bccb0b204b
+[2026-12-05T16:43:35.184Z] [electron stdout] [42632:1205/164335.183830:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:43:35.287Z] [electron stdout] [42632:1205/164335.283251:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:43:35.304Z] [electron stdout] [42632:1205/164335.290467:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T16:43:35.412Z] [electron stdout] [42632:1205/164335.407433:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:43:35.465Z] [electron stdout] [42632:1205/164335.460727:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T16:43:36.250Z] electron main pid: 42632 (port 9354)
+[2026-12-05T16:43:38.213Z] electron launched, target 694B41CE6658E7006E15C82EA168E256
+[2026-12-05T16:43:40.252Z] [electron stdout] [42632:1205/164340.251942:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:43:40.252Z] [electron stdout] [42632:1205/164340.252097:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T16:43:40.253Z] [electron stdout] [42632:1205/164340.252759:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:43:40.258Z] [electron stdout] [42632:1205/164340.256903:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T16:43:41.568Z] A4 relaunched with Delver selected; clicking Continue...
+[2026-12-05T16:43:43.265Z] A5 resumed: runDiff=nightmare hpMult=1.3 label=Nightmare diffName=Nightmare floor=1 turns=8
+[2026-12-05T16:43:43.268Z] [electron stdout] [42632:1205/164343.268552:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[42632:1205/164343.268609:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwne
+[2026-12-05T16:43:43.269Z] [electron stdout] [42632:1205/164343.269024:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:43:43.270Z] [electron stdout] [42632:1205/164343.269250:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T16:43:44.566Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/ws-mc9-f3/verify/mc9-persist-live/A5-resumed-nightmare.png
+[2026-12-05T16:43:45.054Z] [electron stdout] [42632:1205/164345.054483:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:43:45.061Z] [electron stdout] [42632:1205/164345.055103:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[42632:1205/164345.055224:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address 
+[2026-12-05T16:45:24.561Z] [electron stdout] [42632:1205/164524.559016:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:45:24.649Z] [electron stdout] [42632:1205/164524.564754:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[42632:1205/164524.567031:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address 
+[2026-12-05T16:49:20.253Z] [electron stdout] [42632:1205/164920.184665:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[42632:1205/164920.184782:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwne
+[2026-12-05T16:49:54.383Z] PHASE A: FAIL — could not walk to the stairs in 300 turns
+[2026-12-05T16:49:54.386Z] PHASE B: FAIL — skipped: phase A did not pass
+[2026-12-05T16:49:54.386Z] PHASE C: FAIL — skipped: phase B did not pass
+[2026-12-05T16:49:54.390Z] PHASE D: FAIL — skipped: phase C did not pass (best-effort phase; in-process orientation evidence is in mc9-persist §I)
+[2026-12-05T16:49:55.766Z] electron killed (SIGKILL)
+[2026-12-05T16:49:56.771Z] results: {"A":{"ok":false,"detail":"could not walk to the stairs in 300 turns"},"B":{"ok":false,"detail":"skipped: phase A did not pass"},"C":{"ok":false,"detail":"skipped: phase B did not pass"},"D":{"ok":false,"detail":"skipped: phase C did not pass (best-effort phase; in-process orientation evidence is in mc9-persist §I)"}}
+[2026-12-05T16:49:56.771Z] LIVE: a mandatory phase FAILED
+[2026-12-05T16:51:03.297Z] [electron stdout] [50615:1205/165103.275959:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[50615:1205/165103.280939:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examp
+[2026-12-05T16:51:10.265Z] [electron stdout] [50615:1205/165110.264926:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[50615:1205/165110.265026:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No
+[2026-12-05T16:51:10.394Z] [electron stdout] DevTools listening on ws://127.0.0.1:9353/devtools/browser/fe70551f-aed9-4217-a412-e8b095c6ef94
+[2026-12-05T16:51:11.362Z] [electron stdout] [50615:1205/165111.159960:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:51:11.577Z] [electron stdout] [50615:1205/165111.572648:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:51:11.751Z] [electron stdout] [50615:1205/165111.749377:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[50615:1205/165111.749607:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address 
+[2026-12-05T16:51:12.874Z] electron main pid: 50615 (port 9353)
+[2026-12-05T16:51:12.998Z] [electron stdout] [50615:1205/165111.887898:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T16:51:16.569Z] [electron stdout] [50883:1205/165116.568418:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[50883:1205/165116.569094:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[50883:1205/165116.569243:ERROR:cc/raste
+[2026-12-05T16:51:16.571Z] electron launched, target 7015BBF4C91878C8C851A77F2249E54E
+[2026-12-05T16:51:16.572Z] [electron stdout] [50883:1205/165116.569618:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T16:51:16.655Z] [electron stdout] [50883:1205/165116.569552:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[50883:1205/165116.572849:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[50883:1205/165116.573049:ERROR:cc/raste
+[2026-12-05T16:51:16.659Z] [electron stdout] [50883:1205/165116.656098:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[50883:1205/165116.656289:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[50883:1205/165116.656421:ERROR:cc/raste
+[2026-12-05T16:51:16.669Z] [electron stdout] [50883:1205/165116.657094:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[50883:1205/165116.663793:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T16:51:16.680Z] [electron stdout] [50883:1205/165116.666226:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T16:51:18.787Z] A0 start screen: sel=wanderer label=Wanderer cols=26x17
+[2026-12-05T16:51:23.272Z] [electron stdout] [50615:1205/165123.272359:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:51:23.276Z] [electron stdout] [50615:1205/165123.273143:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T16:51:23.277Z] [electron stdout] [50615:1205/165123.276857:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:51:23.278Z] [electron stdout] [50615:1205/165123.278072:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T16:51:24.981Z] A1 run started: runDiff=nightmare hpMult=1.3 label=Nightmare diffName=Nightmare
+[2026-12-05T16:51:32.257Z] A2 after moves: turns=7 pos=10,11 hp=40
+[2026-12-05T16:51:32.270Z] [electron stdout] [50615:1205/165132.268443:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:51:32.270Z] [electron stdout] [50615:1205/165132.270221:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[50615:1205/165132.270365:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address 
+[2026-12-05T16:51:32.277Z] [electron stdout] [50615:1205/165132.270972:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T16:51:36.264Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/ws-mc9-f3/verify/mc9-persist-live/A2-nightmare-playing.png
+[2026-12-05T16:51:43.487Z] A3 suspended: state=start hasSuspend=true continueVisible=true
+[2026-12-05T16:51:43.488Z] A3b waiting 65s for the localStorage flush window before SIGKILL (measured: lost <=45s, survives >=60s)
+[2026-12-05T16:52:48.585Z] [electron stdout] [50615:1205/165248.576369:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[50615:1205/165248.581673:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwne
+[2026-12-05T16:52:53.032Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/ws-mc9-f3/verify/mc9-persist-live/A3-suspended-start.png
+[2026-12-05T16:52:53.765Z] electron killed (SIGKILL)
+[2026-12-05T16:52:58.672Z] [electron stdout] [53220:1205/165258.672124:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[2026-12-05T16:52:58.673Z] [electron stdout] [53220:1205/165258.673637:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:53:03.632Z] [electron stdout] [53220:1205/165303.631863:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[53220:1205/165303.631946:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No
+[2026-12-05T16:53:03.905Z] [electron stdout] DevTools listening on ws://127.0.0.1:9354/devtools/browser/1b1d3005-573b-40ff-b372-09f3273eb35a
+[2026-12-05T16:53:04.688Z] [electron stdout] [53220:1205/165304.688396:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:53:05.090Z] [electron stdout] [53220:1205/165305.089090:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:53:05.177Z] [electron stdout] [53220:1205/165305.170943:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T16:53:05.262Z] [electron stdout] [53220:1205/165305.254644:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:53:06.286Z] electron main pid: 53220 (port 9354)
+[2026-12-05T16:53:06.361Z] [electron stdout] [53220:1205/165305.460622:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T16:53:10.856Z] electron launched, target 98752A432AAAC7BD2516A895B3C5F023
+[2026-12-05T16:53:10.881Z] [electron stdout] [53416:1205/165310.873071:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[53416:1205/165310.873800:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[53416:1205/165310.873930:ERROR:cc/raste
+[2026-12-05T16:53:10.888Z] [electron stdout] [53416:1205/165310.884700:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[53416:1205/165310.887573:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[53416:1205/165310.887717:ERROR:cc/raste
+[2026-12-05T16:53:10.954Z] [electron stdout] [53416:1205/165310.887837:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[53416:1205/165310.892212:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T16:53:10.957Z] [electron stdout] [53416:1205/165310.949153:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T16:53:10.970Z] [electron stdout] [53416:1205/165310.956913:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[53416:1205/165310.965744:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T16:53:10.974Z] [electron stdout] [53416:1205/165310.970601:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[53416:1205/165310.967832:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[53416:1205/165310.974130:ERROR:cc/raste
+[2026-12-05T16:53:10.983Z] [electron stdout] [53416:1205/165310.974057:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[53416:1205/165310.974545:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T16:53:10.988Z] [electron stdout] [53416:1205/165310.980770:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[53416:1205/165310.983984:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[53416:1205/165310.987470:ERROR:cc/raste
+[2026-12-05T16:53:11.049Z] [electron stdout] [53416:1205/165310.985888:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T16:53:11.075Z] [electron stdout] [53416:1205/165311.056763:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[53416:1205/165311.062403:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T16:53:15.466Z] [electron stdout] [53220:1205/165315.464521:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:53:15.467Z] [electron stdout] [53220:1205/165315.466973:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[53220:1205/165315.467129:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address 
+[2026-12-05T16:53:17.276Z] A4 relaunched with Delver selected; clicking Continue...
+[2026-12-05T16:53:19.679Z] A5 resumed: runDiff=nightmare hpMult=1.3 label=Nightmare diffName=Nightmare floor=1 turns=7
+[2026-12-05T16:53:19.685Z] [electron stdout] [53220:1205/165319.681500:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:53:19.686Z] [electron stdout] [53220:1205/165319.686068:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[53220:1205/165319.686232:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address 
+[2026-12-05T16:53:21.267Z] [electron stdout] [53220:1205/165321.267117:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:53:21.272Z] [electron stdout] [53220:1205/165321.269282:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[53220:1205/165321.269432:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address 
+[2026-12-05T16:53:25.185Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/ws-mc9-f3/verify/mc9-persist-live/A5-resumed-nightmare.png
+[2026-12-05T16:53:25.856Z] descend turn 0: pos=10,11 hp=40 floor=1
+[2026-12-05T16:53:59.256Z] A6 descended: floor=2 hpMult=1.3 runDiff=nightmare
+[2026-12-05T16:54:00.051Z] A6 floor-2 spawn: {"type":"skeleton","floor":2,"maxhp":16,"base":12,"expected":16}
+[2026-12-05T16:54:00.052Z] PHASE A: PASS — resumed Nightmare under Delver selection; descended to floor 2; floor-2 spawn skeleton maxhp=16 (base 12, expected 16)
+[2026-12-05T16:54:00.077Z] [electron stdout] [53220:1205/165400.076688:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:54:00.089Z] [electron stdout] [53220:1205/165400.080451:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[53220:1205/165400.081617:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address 
+[2026-12-05T16:54:04.604Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/ws-mc9-f3/verify/mc9-persist-live/A6-floor2.png
+[2026-12-05T16:54:08.984Z] B0 waiting 65s for the localStorage flush window before reload
+[2026-12-05T16:55:14.965Z] B1 primary key corrupted in storage
+[2026-12-05T16:55:23.175Z] B2 after reload: hasSuspend=true continueVisible=true
+[2026-12-05T16:55:24.377Z] B3 resumed from backup: floor=2 runDiff=nightmare turns=27
+[2026-12-05T16:55:24.377Z] PHASE B: PASS — Continue offered with corrupt primary; backup resume reached floor 2 as nightmare
+[2026-12-05T16:55:24.449Z] [electron stdout] [53220:1205/165524.399216:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:55:24.449Z] [electron stdout] [53220:1205/165524.449107:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[53220:1205/165524.449317:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address 
+[2026-12-05T16:55:30.382Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/ws-mc9-f3/verify/mc9-persist-live/B3-backup-resumed.png
+[2026-12-05T16:55:33.980Z] C0 waiting 65s for the localStorage flush window before SIGKILL
+[2026-12-05T16:56:39.754Z] C1 suspended; killing Electron immediately (SIGKILL)...
+[2026-12-05T16:56:41.782Z] electron killed (SIGKILL)
+[2026-12-05T16:56:48.681Z] [electron stdout] [56321:1205/165648.672125:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[56321:1205/165648.672343:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examp
+[2026-12-05T16:56:53.855Z] [electron stdout] [56321:1205/165653.855479:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[56321:1205/165653.855584:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No
+[2026-12-05T16:56:53.998Z] [electron stdout] DevTools listening on ws://127.0.0.1:9355/devtools/browser/100e7711-05bf-4aee-a49b-81dd2711c236
+[2026-12-05T16:56:54.779Z] [electron stdout] [56321:1205/165654.773059:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:56:55.565Z] [electron stdout] [56321:1205/165655.564629:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:56:55.686Z] [electron stdout] [56321:1205/165655.685612:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T16:56:55.749Z] [electron stdout] [56321:1205/165655.749074:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:56:56.980Z] electron main pid: 56321 (port 9355)
+[2026-12-05T16:56:57.073Z] [electron stdout] [56321:1205/165655.960014:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T16:57:01.671Z] [electron stdout] [56411:1205/165701.669348:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[56411:1205/165701.669843:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[56411:1205/165701.670010:ERROR:cc/raste
+[2026-12-05T16:57:01.680Z] [electron stdout] [56411:1205/165701.671304:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[56411:1205/165701.672651:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[56411:1205/165701.672847:ERROR:cc/raste
+[2026-12-05T16:57:01.753Z] [electron stdout] [56411:1205/165701.748961:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[56411:1205/165701.750898:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[56411:1205/165701.751064:ERROR:cc/raste
+[2026-12-05T16:57:01.755Z] [electron stdout] [56411:1205/165701.753677:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T16:57:01.763Z] [electron stdout] [56411:1205/165701.755505:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[56411:1205/165701.762520:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[56411:1205/165701.762779:ERROR:cc/raste
+[2026-12-05T16:57:01.769Z] [electron stdout] [56411:1205/165701.762982:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T16:57:01.770Z] [electron stdout] [56411:1205/165701.765195:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[56411:1205/165701.766127:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[56411:1205/165701.766294:ERROR:cc/raste
+[2026-12-05T16:57:01.781Z] [electron stdout] [56411:1205/165701.766441:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T16:57:01.784Z] [electron stdout] [56411:1205/165701.778613:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[56411:1205/165701.782563:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T16:57:01.857Z] [electron stdout] [56411:1205/165701.801682:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T16:57:01.858Z] [electron stdout] [56411:1205/165701.857903:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[56411:1205/165701.858225:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T16:57:02.362Z] [electron stdout] [56411:1205/165702.290583:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[56411:1205/165702.298207:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[56411:1205/165702.349027:ERROR:cc/raste
+[2026-12-05T16:57:02.378Z] [electron stdout] [56411:1205/165702.372262:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T16:57:02.397Z] [electron stdout] [56411:1205/165702.393495:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[56411:1205/165702.393814:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T16:57:02.458Z] [electron stdout] [56411:1205/165702.398124:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[56411:1205/165702.453743:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[56411:1205/165702.455607:ERROR:cc/raste
+[2026-12-05T16:57:02.460Z] [electron stdout] [56411:1205/165702.455749:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[56411:1205/165702.459599:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[56411:1205/165702.459934:ERROR:cc/raste
+[2026-12-05T16:57:02.465Z] [electron stdout] [56411:1205/165702.461240:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[56411:1205/165702.461129:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T16:57:02.480Z] electron launched, target D237838631B9874A2A142869E9B8A93D
+[2026-12-05T16:57:03.751Z] C2 after kill-relaunch: hasSuspend=true continueVisible=true
+[2026-12-05T16:57:07.575Z] PHASE C: PASS — suspend survived SIGKILL; resumed floor 2 as nightmare
+[2026-12-05T16:57:07.660Z] [electron stdout] [56321:1205/165707.660629:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:57:07.665Z] [electron stdout] [56321:1205/165707.661401:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[56321:1205/165707.661672:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address 
+[2026-12-05T16:57:13.060Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/ws-mc9-f3/verify/mc9-persist-live/C3-kill-survived.png
+[2026-12-05T16:57:18.483Z] D0 waiting 65s for the localStorage flush window before portrait reload
+[2026-12-05T16:58:23.565Z] PHASE D: FAIL — CDP undefined: {"code":-32601,"message":"'Browser.getWindowForTarget' wasn't found"} (best-effort phase; in-process orientation evidence is in mc9-persist §I)
+[2026-12-05T16:58:25.000Z] electron killed (SIGKILL)
+[2026-12-05T16:58:26.004Z] results: {"A":{"ok":true,"detail":"resumed Nightmare under Delver selection; descended to floor 2; floor-2 spawn skeleton maxhp=16 (base 12, expected 16)"},"B":{"ok":true,"detail":"Continue offered with corrupt primary; backup resume reached floor 2 as nightmare"},"C":{"ok":true,"detail":"suspend survived SIGKILL; resumed floor 2 as nightmare"},"D":{"ok":false,"detail":"CDP undefined: {\"code\":-32601,\"message\":\"'Browser.getWindowForTarget' wasn't found\"} (best-effort phase; in-process orientation evidence is in mc9-persist §I)"}}
+[2026-12-05T16:58:26.005Z] LIVE: A+B+C PASS
+[2026-12-05T16:59:12.050Z] [electron stdout] [57980:1205/165911.982825:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[57980:1205/165911.982985:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examp
+[2026-12-05T16:59:19.080Z] [electron stdout] [57980:1205/165919.074221:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[57980:1205/165919.074300:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No
+[2026-12-05T16:59:19.382Z] [electron stdout] DevTools listening on ws://127.0.0.1:9353/devtools/browser/721a82d2-d456-4216-9ef3-37add2f084f7
+[2026-12-05T16:59:20.681Z] [electron stdout] [57980:1205/165920.681225:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:59:21.002Z] [electron stdout] [57980:1205/165921.000121:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:59:21.166Z] [electron stdout] [57980:1205/165921.158124:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[57980:1205/165921.163624:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address 
+[2026-12-05T16:59:21.680Z] [electron stdout] [57980:1205/165921.559115:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T16:59:23.092Z] electron main pid: 57980 (port 9353)
+[2026-12-05T16:59:27.076Z] [electron stdout] [58132:1205/165927.070444:ERROR:gpu/command_buffer/service/shared_image/shared_image_manager.cc:275] SharedImageManager::ProduceSkia: Trying to produce a Skia representation from an incompatible backing: CompoundImageBacking
+[2026-12-05T16:59:27.149Z] [electron stdout] [58132:1205/165927.076456:ERROR:gpu/command_buffer/service/raster_decoder.cc:1884] [.RendererRasterWorker-0x29640004b700]GL ERROR :GL_INVALID_VALUE : CopySharedImage: unknown mailbox
+[2026-12-05T16:59:27.251Z] [electron stdout] [58132:1205/165927.182325:ERROR:gpu/command_buffer/service/shared_image/shared_image_manager.cc:275] SharedImageManager::ProduceSkia: Trying to produce a Skia representation from an incompatible backing: CompoundImageBacking
+[58132:1205/165927.185714:ERROR:gpu/command_buffer/service/raster_decoder.c
+[2026-12-05T16:59:27.298Z] [electron stdout] [58132:1205/165927.272668:ERROR:gpu/command_buffer/service/shared_image/shared_image_manager.cc:275] SharedImageManager::ProduceSkia: Trying to produce a Skia representation from an incompatible backing: CompoundImageBacking
+[58132:1205/165927.289067:ERROR:gpu/command_buffer/service/raster_decoder.c
+[2026-12-05T16:59:27.355Z] [electron stdout] [58132:1205/165927.291434:ERROR:gpu/command_buffer/service/shared_image/shared_image_manager.cc:275] SharedImageManager::ProduceSkia: Trying to produce a Skia representation from an incompatible backing: CompoundImageBacking
+[58132:1205/165927.352023:ERROR:gpu/command_buffer/service/raster_decoder.c
+[2026-12-05T16:59:27.449Z] [electron stdout] [58132:1205/165927.354080:ERROR:gpu/command_buffer/service/shared_image/shared_image_manager.cc:275] SharedImageManager::ProduceSkia: Trying to produce a Skia representation from an incompatible backing: CompoundImageBacking
+[2026-12-05T16:59:27.453Z] [electron stdout] [58132:1205/165927.367382:ERROR:gpu/command_buffer/service/raster_decoder.cc:1884] [.RendererRasterWorker-0x29640004b700]GL ERROR :GL_INVALID_VALUE : CopySharedImage: unknown mailbox
+[2026-12-05T16:59:27.476Z] [electron stdout] [58132:1205/165927.451783:ERROR:gpu/command_buffer/service/shared_image/shared_image_manager.cc:275] SharedImageManager::ProduceSkia: Trying to produce a Skia representation from an incompatible backing: CompoundImageBacking
+[58132:1205/165927.459023:ERROR:gpu/command_buffer/service/raster_decoder.c
+[2026-12-05T16:59:27.487Z] [electron stdout] [58132:1205/165927.470488:ERROR:gpu/command_buffer/service/raster_decoder.cc:1884] [.RendererRasterWorker-0x29640004b700]GL ERROR :GL_INVALID_VALUE : CopySharedImage: unknown mailbox
+[2026-12-05T16:59:27.549Z] [electron stdout] [58132:1205/165927.486302:ERROR:gpu/command_buffer/service/shared_image/shared_image_manager.cc:275] SharedImageManager::ProduceSkia: Trying to produce a Skia representation from an incompatible backing: CompoundImageBacking
+[2026-12-05T16:59:27.561Z] [electron stdout] [58132:1205/165927.489624:ERROR:gpu/command_buffer/service/raster_decoder.cc:1884] [.RendererRasterWorker-0x29640004b700]GL ERROR :GL_INVALID_VALUE : CopySharedImage: unknown mailbox
+[2026-12-05T16:59:27.571Z] [electron stdout] [58132:1205/165927.553300:ERROR:gpu/command_buffer/service/shared_image/shared_image_manager.cc:275] SharedImageManager::ProduceSkia: Trying to produce a Skia representation from an incompatible backing: CompoundImageBacking
+[58132:1205/165927.568663:ERROR:gpu/command_buffer/service/raster_decoder.c
+[2026-12-05T16:59:27.589Z] [electron stdout] [58132:1205/165927.571296:ERROR:gpu/command_buffer/service/shared_image/shared_image_manager.cc:275] SharedImageManager::ProduceSkia: Trying to produce a Skia representation from an incompatible backing: CompoundImageBacking
+[58132:1205/165927.585756:ERROR:gpu/command_buffer/service/raster_decoder.c
+[2026-12-05T16:59:27.671Z] [electron stdout] [58132:1205/165927.590584:ERROR:gpu/command_buffer/service/shared_image/shared_image_manager.cc:275] SharedImageManager::ProduceSkia: Trying to produce a Skia representation from an incompatible backing: CompoundImageBacking
+[58132:1205/165927.657856:ERROR:gpu/command_buffer/service/raster_decoder.c
+[2026-12-05T16:59:27.756Z] [electron stdout] [58132:1205/165927.670328:ERROR:gpu/command_buffer/service/raster_decoder.cc:1884] [.RendererRasterWorker-0x29640004b700]GL ERROR :GL_INVALID_VALUE : CopySharedImage: unknown mailbox
+[2026-12-05T16:59:27.793Z] [electron stdout] [58132:1205/165927.751828:ERROR:gpu/command_buffer/service/shared_image/shared_image_manager.cc:275] SharedImageManager::ProduceSkia: Trying to produce a Skia representation from an incompatible backing: CompoundImageBacking
+[58132:1205/165927.761602:ERROR:gpu/command_buffer/service/raster_decoder.c
+[2026-12-05T16:59:27.895Z] [electron stdout] [58132:1205/165927.824230:ERROR:gpu/command_buffer/service/shared_image/shared_image_manager.cc:275] SharedImageManager::ProduceSkia: Trying to produce a Skia representation from an incompatible backing: CompoundImageBacking
+[58132:1205/165927.834672:ERROR:gpu/command_buffer/service/raster_decoder.c
+[2026-12-05T16:59:28.003Z] [electron stdout] [58132:1205/165927.867255:ERROR:gpu/command_buffer/service/shared_image/shared_image_manager.cc:275] SharedImageManager::ProduceSkia: Trying to produce a Skia representation from an incompatible backing: CompoundImageBacking
+[58132:1205/165927.931026:ERROR:gpu/command_buffer/service/raster_decoder.c
+[2026-12-05T16:59:28.024Z] [electron stdout] [58132:1205/165927.967581:ERROR:gpu/command_buffer/service/shared_image/shared_image_manager.cc:275] SharedImageManager::ProduceSkia: Trying to produce a Skia representation from an incompatible backing: CompoundImageBacking
+[58132:1205/165928.020574:ERROR:gpu/command_buffer/service/raster_decoder.c
+[2026-12-05T16:59:28.065Z] [electron stdout] [58132:1205/165928.023642:ERROR:gpu/command_buffer/service/shared_image/shared_image_manager.cc:275] SharedImageManager::ProduceSkia: Trying to produce a Skia representation from an incompatible backing: CompoundImageBacking
+[2026-12-05T16:59:28.098Z] [electron stdout] [58132:1205/165928.059297:ERROR:gpu/command_buffer/service/raster_decoder.cc:1884] [.RendererRasterWorker-0x29640004b700]GL ERROR :GL_INVALID_VALUE : CopySharedImage: unknown mailbox
+[2026-12-05T16:59:28.105Z] [electron stdout] [58132:1205/165928.096438:ERROR:gpu/command_buffer/service/shared_image/shared_image_manager.cc:275] SharedImageManager::ProduceSkia: Trying to produce a Skia representation from an incompatible backing: CompoundImageBacking
+[58132:1205/165928.099221:ERROR:gpu/command_buffer/service/raster_decoder.c
+[2026-12-05T16:59:28.120Z] [electron stdout] [58132:1205/165928.102458:ERROR:gpu/command_buffer/service/shared_image/shared_image_manager.cc:275] SharedImageManager::ProduceSkia: Trying to produce a Skia representation from an incompatible backing: CompoundImageBacking
+[58132:1205/165928.115286:ERROR:gpu/command_buffer/service/raster_decoder.c
+[2026-12-05T16:59:28.150Z] [electron stdout] [58132:1205/165928.120295:ERROR:gpu/command_buffer/service/raster_decoder.cc:1884] [.RendererRasterWorker-0x29640004b700]GL ERROR :GL_INVALID_VALUE : CopySharedImage: unknown mailbox
+[2026-12-05T16:59:28.181Z] [electron stdout] [58132:1205/165928.159730:ERROR:gpu/command_buffer/service/shared_image/shared_image_manager.cc:275] SharedImageManager::ProduceSkia: Trying to produce a Skia representation from an incompatible backing: CompoundImageBacking
+[58132:1205/165928.177086:ERROR:gpu/command_buffer/service/raster_decoder.c
+[2026-12-05T16:59:28.217Z] [electron stdout] [58132:1205/165928.186400:ERROR:gpu/command_buffer/service/shared_image/shared_image_manager.cc:275] SharedImageManager::ProduceSkia: Trying to produce a Skia representation from an incompatible backing: CompoundImageBacking
+[58132:1205/165928.204850:ERROR:gpu/command_buffer/service/raster_decoder.c
+[2026-12-05T16:59:28.478Z] [electron stdout] [58132:1205/165928.337814:ERROR:gpu/command_buffer/service/shared_image/shared_image_manager.cc:275] SharedImageManager::ProduceSkia: Trying to produce a Skia representation from an incompatible backing: CompoundImageBacking
+[58132:1205/165928.340755:ERROR:gpu/command_buffer/service/raster_decoder.c
+[2026-12-05T16:59:28.497Z] [electron stdout] [58132:1205/165928.478223:ERROR:gpu/command_buffer/service/raster_decoder.cc:1884] [.RendererRasterWorker-0x29640004b700]GL ERROR :GL_INVALID_VALUE : CopySharedImage: unknown mailbox
+[2026-12-05T16:59:28.508Z] [electron stdout] [58132:1205/165928.497199:ERROR:gpu/command_buffer/service/shared_image/shared_image_manager.cc:275] SharedImageManager::ProduceSkia: Trying to produce a Skia representation from an incompatible backing: CompoundImageBacking
+[2026-12-05T16:59:28.523Z] [electron stdout] [58132:1205/165928.504450:ERROR:gpu/command_buffer/service/raster_decoder.cc:1884] [.RendererRasterWorker-0x29640004b700]GL ERROR :GL_INVALID_VALUE : CopySharedImage: unknown mailbox
+[58132:1205/165928.510330:ERROR:gpu/command_buffer/service/shared_image/shared_image_manager.cc:275] SharedImageManag
+[2026-12-05T16:59:28.551Z] [electron stdout] [58132:1205/165928.517726:ERROR:gpu/command_buffer/service/raster_decoder.cc:1884] [.RendererRasterWorker-0x29640004b700]GL ERROR :GL_INVALID_VALUE : CopySharedImage: unknown mailbox
+[2026-12-05T16:59:28.655Z] [electron stdout] [58132:1205/165928.524907:ERROR:gpu/command_buffer/service/shared_image/shared_image_manager.cc:275] SharedImageManager::ProduceSkia: Trying to produce a Skia representation from an incompatible backing: CompoundImageBacking
+[58132:1205/165928.590007:ERROR:gpu/command_buffer/service/raster_decoder.c
+[2026-12-05T16:59:28.658Z] [electron stdout] [58132:1205/165928.601079:ERROR:gpu/command_buffer/service/raster_decoder.cc:1884] [.RendererRasterWorker-0x29640004b700]GL ERROR :GL_INVALID_VALUE : CopySharedImage: unknown mailbox
+[2026-12-05T16:59:28.669Z] [electron stdout] [58132:1205/165928.657476:ERROR:gpu/command_buffer/service/shared_image/shared_image_manager.cc:275] SharedImageManager::ProduceSkia: Trying to produce a Skia representation from an incompatible backing: CompoundImageBacking
+[2026-12-05T16:59:28.680Z] [electron stdout] [58132:1205/165928.662809:ERROR:gpu/command_buffer/service/raster_decoder.cc:1884] [.RendererRasterWorker-0x29640004b700]GL ERROR :GL_INVALID_VALUE : CopySharedImage: unknown mailbox
+[2026-12-05T16:59:28.688Z] [electron stdout] [58132:1205/165928.675259:ERROR:gpu/command_buffer/service/shared_image/shared_image_factory.cc:1101] Could not find SharedImageBackingFactory with params: usage: DisplayRead, format: BGRA_8888, share_between_threads: 0, gmb_type: empty, size: 15x37, debug_label: LayerTreeHostUIResourceBitmap_Pid:58
+[2026-12-05T16:59:28.770Z] [electron stdout] [58132:1205/165928.685329:ERROR:gpu/ipc/service/shared_image_stub.cc:285] SharedImageStub: Unable to create shared image
+[2026-12-05T16:59:28.860Z] [electron stdout] [58153:1205/165928.855521:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[58153:1205/165928.854725:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[58153:1205/165928.858275:ERROR:cc/raste
+[2026-12-05T16:59:28.861Z] [electron stdout] [58153:1205/165928.860092:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[58153:1205/165928.860004:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[58153:1205/165928.861230:ERROR:cc/raste
+[2026-12-05T16:59:29.975Z] electron launched, target CC00AAF55B255F38577CD823EFF0DC2E
+[2026-12-05T16:59:31.679Z] A0 start screen: sel=wanderer label=Wanderer cols=26x17
+[2026-12-05T16:59:37.565Z] [electron stdout] [57980:1205/165937.564470:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T16:59:37.568Z] [electron stdout] [57980:1205/165937.565887:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[57980:1205/165937.566066:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address 
+[2026-12-05T16:59:39.976Z] A1 run started: runDiff=nightmare hpMult=1.3 label=Nightmare diffName=Nightmare
+[2026-12-05T16:59:46.183Z] A2 after moves: turns=8 pos=11,15 hp=35
+[2026-12-05T16:59:46.262Z] [electron stdout] [57980:1205/165946.185427:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[57980:1205/165946.249015:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwne
+[2026-12-05T16:59:50.775Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/ws-mc9-f3/verify/mc9-persist-live/A2-nightmare-playing.png
+[2026-12-05T16:59:54.581Z] A3 suspended: state=start hasSuspend=true continueVisible=true
+[2026-12-05T16:59:54.663Z] A3b waiting 65s for the localStorage flush window before SIGKILL (measured: lost <=45s, survives >=60s)
+[2026-12-05T17:00:59.673Z] [electron stdout] [57980:1205/170059.673398:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T17:00:59.678Z] [electron stdout] [57980:1205/170059.676632:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[57980:1205/170059.677887:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address 
+[2026-12-05T17:00:59.749Z] [electron stdout] [57980:1205/170059.684654:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T17:01:03.261Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/ws-mc9-f3/verify/mc9-persist-live/A3-suspended-start.png
+[2026-12-05T17:01:04.265Z] electron killed (SIGKILL)
+[2026-12-05T17:01:09.049Z] [electron stdout] [58826:1205/170108.984171:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[58826:1205/170108.984332:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examp
+[2026-12-05T17:01:15.973Z] [electron stdout] [58826:1205/170115.973095:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[58826:1205/170115.973178:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No
+[2026-12-05T17:01:16.063Z] [electron stdout] DevTools listening on ws://127.0.0.1:9354/devtools/browser/447b8ba6-6e60-4332-b00c-5530122ec696
+[2026-12-05T17:01:16.776Z] [electron stdout] [58826:1205/170116.767203:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T17:01:17.051Z] [electron stdout] [58826:1205/170117.049607:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T17:01:17.084Z] [electron stdout] [58826:1205/170117.083351:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T17:01:17.084Z] [electron stdout] [58826:1205/170117.084414:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T17:01:17.273Z] [electron stdout] [58826:1205/170117.269801:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T17:01:17.966Z] electron main pid: 58826 (port 9354)
+[2026-12-05T17:01:22.655Z] electron launched, target E2554352B248B4EF01AA705A8C4FAE7E
+[2026-12-05T17:01:22.662Z] [electron stdout] [58937:1205/170122.657510:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[58937:1205/170122.658108:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[58937:1205/170122.661501:ERROR:cc/raste
+[2026-12-05T17:01:22.669Z] [electron stdout] [58937:1205/170122.664233:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[58937:1205/170122.665259:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[58937:1205/170122.665417:ERROR:cc/raste
+[2026-12-05T17:01:22.671Z] [electron stdout] [58937:1205/170122.670020:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[58937:1205/170122.670114:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[58937:1205/170122.670305:ERROR:cc/raste
+[2026-12-05T17:01:22.681Z] [electron stdout] [58937:1205/170122.671638:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[58937:1205/170122.672277:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[58937:1205/170122.673217:ERROR:cc/raste
+[2026-12-05T17:01:27.760Z] [electron stdout] [58826:1205/170127.759780:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[58826:1205/170127.759886:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwne
+[2026-12-05T17:01:30.160Z] A4 relaunched with Delver selected; clicking Continue...
+[2026-12-05T17:01:32.075Z] A5 resumed: runDiff=nightmare hpMult=1.3 label=Nightmare diffName=Nightmare floor=1 turns=8
+[2026-12-05T17:01:32.082Z] [electron stdout] [58826:1205/170132.081646:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T17:01:32.082Z] [electron stdout] [58826:1205/170132.082405:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[58826:1205/170132.082610:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address 
+[2026-12-05T17:01:35.387Z] [electron stdout] [58826:1205/170135.387429:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T17:01:35.456Z] [electron stdout] [58826:1205/170135.391661:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[58826:1205/170135.456231:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address 
+[2026-12-05T17:01:35.467Z] [electron stdout] [58826:1205/170135.460464:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T17:01:35.969Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/ws-mc9-f3/verify/mc9-persist-live/A5-resumed-nightmare.png
+[2026-12-05T17:01:36.595Z] descend turn 0: pos=11,15 hp=35 floor=1
+[2026-12-05T17:02:07.468Z] descend turn 25: pos=14,9 hp=31 floor=1
+[2026-12-05T17:02:34.578Z] descend turn 50: pos=18,9 hp=23 floor=1
+[2026-12-05T17:02:58.690Z] descend turn 75: pos=17,9 hp=23 floor=1
+[2026-12-05T17:03:16.681Z] descend turn 100: pos=18,9 hp=23 floor=1
+[2026-12-05T17:03:40.153Z] descend turn 125: pos=17,9 hp=23 floor=1
+[2026-12-05T17:04:00.571Z] descend turn 150: pos=18,9 hp=23 floor=1
+[2026-12-05T17:04:18.374Z] descend turn 175: pos=17,9 hp=23 floor=1
+[2026-12-05T17:04:39.458Z] descend turn 200: pos=18,9 hp=23 floor=1
+[2026-12-05T17:04:58.957Z] descend turn 225: pos=17,9 hp=23 floor=1
+[2026-12-05T17:05:17.273Z] descend turn 250: pos=18,9 hp=23 floor=1
+[2026-12-05T17:05:36.367Z] descend turn 275: pos=17,9 hp=23 floor=1
+[2026-12-05T17:05:53.865Z] descend gave up after 300 turns: pos=18,9 hp=23 floor=1 stairs={"x":18,"y":2}
+[2026-12-05T17:05:53.866Z] PHASE A: FAIL — could not walk to the stairs in 300 turns
+[2026-12-05T17:05:53.882Z] PHASE B: FAIL — skipped: phase A did not pass
+[2026-12-05T17:05:53.882Z] PHASE C: FAIL — skipped: phase B did not pass
+[2026-12-05T17:05:53.962Z] PHASE D: FAIL — skipped: phase C did not pass (best-effort phase; in-process orientation evidence is in mc9-persist §I)
+[2026-12-05T17:05:54.450Z] electron killed (SIGKILL)
+[2026-12-05T17:05:55.452Z] results: {"A":{"ok":false,"detail":"could not walk to the stairs in 300 turns"},"B":{"ok":false,"detail":"skipped: phase A did not pass"},"C":{"ok":false,"detail":"skipped: phase B did not pass"},"D":{"ok":false,"detail":"skipped: phase C did not pass (best-effort phase; in-process orientation evidence is in mc9-persist §I)"}}
+[2026-12-05T17:05:55.452Z] LIVE: a mandatory phase FAILED
+[2026-12-05T17:06:49.861Z] [electron stdout] [61466:1205/170649.859111:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[61466:1205/170649.859271:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examp
+[2026-12-05T17:06:52.288Z] [electron stdout] [61466:1205/170652.288414:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[2026-12-05T17:06:52.351Z] [electron stdout] [61466:1205/170652.349423:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[2026-12-05T17:06:52.360Z] [electron stdout] DevTools listening on ws://127.0.0.1:9353/devtools/browser/44f211c3-c4f2-49a0-843c-6316ff152fdf
+[2026-12-05T17:06:52.949Z] [electron stdout] [61466:1205/170652.895906:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T17:06:53.084Z] [electron stdout] [61466:1205/170653.083988:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T17:06:53.161Z] [electron stdout] [61466:1205/170653.157956:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T17:06:53.168Z] [electron stdout] [61466:1205/170653.166012:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T17:06:53.289Z] [electron stdout] [61466:1205/170653.288212:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T17:06:54.573Z] electron main pid: 61466 (port 9353)
+[2026-12-05T17:06:55.782Z] [electron stdout] [61522:1205/170655.774701:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T17:06:55.787Z] [electron stdout] [61522:1205/170655.784453:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[61522:1205/170655.785237:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[61522:1205/170655.785391:ERROR:cc/raste
+[2026-12-05T17:06:55.890Z] [electron stdout] [61522:1205/170655.786928:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[61522:1205/170655.790760:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[61522:1205/170655.852814:ERROR:cc/raste
+[2026-12-05T17:06:55.964Z] [electron stdout] [61522:1205/170655.891977:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[61522:1205/170655.950921:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[61522:1205/170655.950848:ERROR:cc/raste
+[2026-12-05T17:06:56.378Z] [electron stdout] [61522:1205/170656.377654:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T17:06:56.383Z] [electron stdout] [61522:1205/170656.377782:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[61522:1205/170656.380953:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[61522:1205/170656.381171:ERROR:cc/raste
+[2026-12-05T17:06:56.385Z] [electron stdout] [61522:1205/170656.383219:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[61522:1205/170656.384321:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[61522:1205/170656.384242:ERROR:cc/raste
+[2026-12-05T17:06:56.456Z] [electron stdout] [61522:1205/170656.454805:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[61522:1205/170656.455117:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[61522:1205/170656.455082:ERROR:cc/raste
+[2026-12-05T17:06:56.459Z] [electron stdout] [61522:1205/170656.456406:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T17:06:56.465Z] [electron stdout] [61522:1205/170656.459763:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[61522:1205/170656.457273:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T17:06:56.949Z] electron launched, target 5B0303817B582C1D4F71B8AD1561A3C7
+[2026-12-05T17:06:57.686Z] A0 start screen: sel=wanderer label=Wanderer cols=26x17
+[2026-12-05T17:06:58.620Z] [electron stdout] [61466:1205/170658.620261:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T17:06:58.622Z] [electron stdout] [61466:1205/170658.621809:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[61466:1205/170658.622395:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address 
+[2026-12-05T17:06:58.625Z] [electron stdout] [61466:1205/170658.624079:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T17:06:59.950Z] A1 run started: runDiff=nightmare hpMult=1.3 label=Nightmare diffName=Nightmare
+[2026-12-05T17:07:03.264Z] A2 after moves: turns=8 pos=12,11 hp=40
+[2026-12-05T17:07:03.268Z] [electron stdout] [61466:1205/170703.268402:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[61466:1205/170703.268506:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwne
+[2026-12-05T17:07:06.689Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/ws-mc9-f3/verify/mc9-persist-live/A2-nightmare-playing.png
+[2026-12-05T17:07:08.965Z] A3 suspended: state=start hasSuspend=true continueVisible=true
+[2026-12-05T17:07:08.965Z] A3b waiting 65s for the localStorage flush window before SIGKILL (measured: lost <=45s, survives >=60s)
+[2026-12-05T17:08:13.984Z] [electron stdout] [61466:1205/170813.984063:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T17:08:14.054Z] [electron stdout] [61466:1205/170813.985112:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[61466:1205/170814.049067:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address 
+[2026-12-05T17:08:15.476Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/ws-mc9-f3/verify/mc9-persist-live/A3-suspended-start.png
+[2026-12-05T17:08:15.586Z] [electron stdout] Killed
+[2026-12-05T17:08:16.293Z] electron killed (SIGKILL)
+[2026-12-05T17:08:22.884Z] [electron stdout] [62085:1205/170822.883019:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[62085:1205/170822.883112:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examp
+[2026-12-05T17:08:22.901Z] [electron stdout] DevTools listening on ws://127.0.0.1:9354/devtools/browser/c8349613-12c7-415c-a44d-06fd52f5117d
+[2026-12-05T17:08:23.358Z] [electron stdout] [62085:1205/170823.357899:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T17:08:23.667Z] [electron stdout] [62085:1205/170823.594898:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T17:08:23.780Z] [electron stdout] [62085:1205/170823.776397:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[62085:1205/170823.776887:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address 
+[2026-12-05T17:08:24.001Z] [electron stdout] [62085:1205/170823.978504:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T17:08:25.179Z] electron main pid: 62085 (port 9354)
+[2026-12-05T17:08:27.165Z] electron launched, target F4192BFC86B8336D77EA8A63771D0E71
+[2026-12-05T17:08:30.760Z] [electron stdout] [62085:1205/170830.758394:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[62085:1205/170830.758642:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwne
+[2026-12-05T17:08:32.367Z] A4 relaunched with Delver selected; clicking Continue...
+[2026-12-05T17:08:34.473Z] A5 resumed: runDiff=nightmare hpMult=1.3 label=Nightmare diffName=Nightmare floor=1 turns=8
+[2026-12-05T17:08:34.481Z] [electron stdout] [62085:1205/170834.481266:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T17:08:34.484Z] [electron stdout] [62085:1205/170834.482204:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[62085:1205/170834.484686:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address 
+[2026-12-05T17:08:34.549Z] [electron stdout] [62085:1205/170834.490624:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T17:08:37.280Z] [electron stdout] [62085:1205/170837.278891:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[62085:1205/170837.278962:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwne
+[2026-12-05T17:08:37.487Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/ws-mc9-f3/verify/mc9-persist-live/A5-resumed-nightmare.png
+[2026-12-05T17:08:38.052Z] descend turn 0: pos=12,11 hp=40 floor=1
+[2026-12-05T17:08:50.375Z] A6 descended: floor=2 hpMult=1.3 runDiff=nightmare
+[2026-12-05T17:08:50.583Z] A6 floor-2 spawn: {"type":"rat","floor":2,"maxhp":7,"base":5,"expected":7}
+[2026-12-05T17:08:50.583Z] PHASE A: PASS — resumed Nightmare under Delver selection; descended to floor 2; floor-2 spawn rat maxhp=7 (base 5, expected 7)
+[2026-12-05T17:08:50.670Z] [electron stdout] [62085:1205/170850.670250:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T17:08:50.673Z] [electron stdout] [62085:1205/170850.672634:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[62085:1205/170850.672833:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address 
+[2026-12-05T17:08:53.101Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/ws-mc9-f3/verify/mc9-persist-live/A6-floor2.png
+[2026-12-05T17:08:54.858Z] B0 waiting 65s for the localStorage flush window before reload
+[2026-12-05T17:10:00.466Z] B1 primary key corrupted in storage
+[2026-12-05T17:10:03.498Z] B2 after reload: hasSuspend=true continueVisible=true
+[2026-12-05T17:10:05.154Z] B3 resumed from backup: floor=2 runDiff=nightmare turns=24
+[2026-12-05T17:10:05.162Z] PHASE B: PASS — Continue offered with corrupt primary; backup resume reached floor 2 as nightmare
+[2026-12-05T17:10:05.201Z] [electron stdout] [62085:1205/171005.197658:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[62085:1205/171005.198099:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwne
+[2026-12-05T17:10:05.203Z] [electron stdout] [62085:1205/171005.202169:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T17:10:09.054Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/ws-mc9-f3/verify/mc9-persist-live/B3-backup-resumed.png
+[2026-12-05T17:10:10.873Z] C0 waiting 65s for the localStorage flush window before SIGKILL
+[2026-12-05T17:11:15.989Z] C1 suspended; killing Electron immediately (SIGKILL)...
+[2026-12-05T17:11:17.289Z] electron killed (SIGKILL)
+[2026-12-05T17:11:22.875Z] [electron stdout] [65307:1205/171122.874681:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[65307:1205/171122.874766:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examp
+[2026-12-05T17:11:22.890Z] [electron stdout] DevTools listening on ws://127.0.0.1:9355/devtools/browser/8a9f8d0f-80ab-4072-bcee-9f00e265207d
+[2026-12-05T17:11:23.467Z] [electron stdout] [65307:1205/171123.466118:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T17:11:23.659Z] [electron stdout] [65307:1205/171123.659222:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T17:11:23.773Z] [electron stdout] [65307:1205/171123.773271:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T17:11:23.776Z] [electron stdout] [65307:1205/171123.775516:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T17:11:23.968Z] [electron stdout] [65307:1205/171123.956987:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T17:11:24.581Z] electron main pid: 65307 (port 9355)
+[2026-12-05T17:11:26.682Z] [electron stdout] [65554:1205/171126.681613:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[65554:1205/171126.681704:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[65554:1205/171126.681893:ERROR:cc/raste
+[2026-12-05T17:11:26.685Z] [electron stdout] [65554:1205/171126.681972:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[65554:1205/171126.682112:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[65554:1205/171126.682187:ERROR:cc/raste
+[2026-12-05T17:11:26.686Z] [electron stdout] [65554:1205/171126.685813:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[65554:1205/171126.685886:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[65554:1205/171126.686059:ERROR:cc/raste
+[2026-12-05T17:11:26.686Z] [electron stdout] [65554:1205/171126.686121:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T17:11:26.750Z] [electron stdout] [65554:1205/171126.686456:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T17:11:26.766Z] [electron stdout] [65554:1205/171126.764001:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[65554:1205/171126.765024:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T17:11:27.160Z] [electron stdout] [65554:1205/171127.160149:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T17:11:27.162Z] [electron stdout] [65554:1205/171127.161469:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[65554:1205/171127.162006:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[65554:1205/171127.162191:ERROR:cc/raste
+[2026-12-05T17:11:27.167Z] [electron stdout] [65554:1205/171127.165022:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[65554:1205/171127.166062:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T17:11:27.173Z] [electron stdout] [65554:1205/171127.169328:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[65554:1205/171127.169919:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[65554:1205/171127.170094:ERROR:cc/raste
+[2026-12-05T17:11:27.173Z] [electron stdout] [65554:1205/171127.170322:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T17:11:27.178Z] [electron stdout] [65554:1205/171127.174439:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[65554:1205/171127.176135:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[65554:1205/171127.176327:ERROR:cc/raste
+[2026-12-05T17:11:27.183Z] [electron stdout] [65554:1205/171127.177424:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[65554:1205/171127.182565:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T17:11:27.256Z] electron launched, target 711720A9EFCBB454E7B1067D1917112A
+[2026-12-05T17:11:27.791Z] C2 after kill-relaunch: hasSuspend=true continueVisible=true
+[2026-12-05T17:11:30.081Z] PHASE C: PASS — suspend survived SIGKILL; resumed floor 2 as nightmare
+[2026-12-05T17:11:30.083Z] [electron stdout] [65307:1205/171130.083660:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T17:11:30.086Z] [electron stdout] [65307:1205/171130.085959:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[65307:1205/171130.086097:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address 
+[2026-12-05T17:11:32.353Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/ws-mc9-f3/verify/mc9-persist-live/C3-kill-survived.png
+[2026-12-05T17:11:34.677Z] D0 waiting 65s for the localStorage flush window before portrait reload
+[2026-12-05T17:12:39.691Z] PHASE D: FAIL — CDP undefined: {"code":-32601,"message":"'Browser.getWindowForTarget' wasn't found"} (best-effort phase; in-process orientation evidence is in mc9-persist §I)
+[2026-12-05T17:12:40.257Z] electron killed (SIGKILL)
+[2026-12-05T17:12:41.259Z] results: {"A":{"ok":true,"detail":"resumed Nightmare under Delver selection; descended to floor 2; floor-2 spawn rat maxhp=7 (base 5, expected 7)"},"B":{"ok":true,"detail":"Continue offered with corrupt primary; backup resume reached floor 2 as nightmare"},"C":{"ok":true,"detail":"suspend survived SIGKILL; resumed floor 2 as nightmare"},"D":{"ok":false,"detail":"CDP undefined: {\"code\":-32601,\"message\":\"'Browser.getWindowForTarget' wasn't found\"} (best-effort phase; in-process orientation evidence is in mc9-persist §I)"}}
+[2026-12-05T17:12:41.259Z] LIVE: A+B+C PASS
+[2026-12-05T17:13:13.598Z] [electron stdout] [68428:1205/171313.565052:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[2026-12-05T17:13:15.654Z] [electron stdout] [68428:1205/171315.653891:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[68428:1205/171315.654010:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/d
+[2026-12-05T17:13:15.781Z] [electron stdout] DevTools listening on ws://127.0.0.1:9353/devtools/browser/f1cac536-a119-4bbd-99c1-f8a6aadebf4d
+[2026-12-05T17:13:16.472Z] [electron stdout] [68428:1205/171316.463339:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T17:13:16.657Z] [electron stdout] [68428:1205/171316.651978:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T17:13:16.751Z] [electron stdout] [68428:1205/171316.697659:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T17:13:16.752Z] [electron stdout] [68428:1205/171316.751826:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T17:13:16.862Z] [electron stdout] [68428:1205/171316.772149:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T17:13:17.569Z] electron main pid: 68428 (port 9353)
+[2026-12-05T17:13:19.472Z] electron launched, target 5A6A3254176FD7DEEB26BEAE7990E88E
+[2026-12-05T17:13:20.093Z] A0 start screen: sel=wanderer label=Wanderer cols=26x17
+[2026-12-05T17:13:21.847Z] [electron stdout] [68428:1205/171321.839423:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[68428:1205/171321.840797:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwne
+[2026-12-05T17:13:23.963Z] A1 run started: runDiff=nightmare hpMult=1.3 label=Nightmare diffName=Nightmare
+[2026-12-05T17:13:27.305Z] A2 after moves: turns=8 pos=8,5 hp=40
+[2026-12-05T17:13:27.357Z] [electron stdout] [68428:1205/171327.354263:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[68428:1205/171327.354387:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwne
+[2026-12-05T17:13:29.761Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/ws-mc9-f3/verify/mc9-persist-live/A2-nightmare-playing.png
+[2026-12-05T17:13:31.461Z] A3 suspended: state=start hasSuspend=true continueVisible=true
+[2026-12-05T17:13:31.462Z] A3b waiting 65s for the localStorage flush window before SIGKILL (measured: lost <=45s, survives >=60s)
+[2026-12-05T17:14:36.667Z] [electron stdout] [68428:1205/171436.665856:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[68428:1205/171436.665937:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwne
+[2026-12-05T17:14:39.656Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/ws-mc9-f3/verify/mc9-persist-live/A3-suspended-start.png
+[2026-12-05T17:14:40.587Z] electron killed (SIGKILL)
+[2026-12-05T17:14:44.287Z] [electron stdout] [69796:1205/171444.287630:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[69796:1205/171444.287792:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examp
+[2026-12-05T17:14:48.869Z] [electron stdout] [69796:1205/171448.865577:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[69796:1205/171448.865652:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No
+[2026-12-05T17:14:48.980Z] [electron stdout] DevTools listening on ws://127.0.0.1:9354/devtools/browser/2ca27ee5-0908-47e1-a775-d95f8a9a7bfc
+[2026-12-05T17:14:49.574Z] [electron stdout] [69796:1205/171449.573481:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T17:14:49.773Z] [electron stdout] [69796:1205/171449.767281:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T17:14:49.850Z] [electron stdout] [69796:1205/171449.785877:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[69796:1205/171449.786065:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address 
+[2026-12-05T17:14:49.873Z] [electron stdout] [69796:1205/171449.860004:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T17:14:50.670Z] electron main pid: 69796 (port 9354)
+[2026-12-05T17:14:53.688Z] [electron stdout] [69909:1205/171453.686922:ERROR:gpu/command_buffer/service/shared_image/shared_image_manager.cc:275] SharedImageManager::ProduceSkia: Trying to produce a Skia representation from an incompatible backing: CompoundImageBacking
+[69909:1205/171453.687623:ERROR:gpu/command_buffer/service/raster_decoder.c
+[2026-12-05T17:14:53.700Z] [electron stdout] [69933:1205/171453.698607:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[69933:1205/171453.699208:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[69933:1205/171453.699386:ERROR:cc/raste
+[2026-12-05T17:14:53.701Z] [electron stdout] [69933:1205/171453.700713:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T17:14:53.701Z] [electron stdout] [69933:1205/171453.700916:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[69933:1205/171453.701345:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[69933:1205/171453.701481:ERROR:cc/raste
+[2026-12-05T17:14:53.706Z] [electron stdout] [69933:1205/171453.701739:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[69933:1205/171453.702144:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[69933:1205/171453.702269:ERROR:cc/raste
+[2026-12-05T17:14:53.712Z] [electron stdout] [69933:1205/171453.705560:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T17:14:53.752Z] [electron stdout] [69933:1205/171453.707691:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[69933:1205/171453.706931:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[69933:1205/171453.715961:ERROR:cc/raste
+[2026-12-05T17:14:53.754Z] [electron stdout] [69933:1205/171453.753065:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[69933:1205/171453.752919:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[69933:1205/171453.753456:ERROR:cc/raste
+[2026-12-05T17:14:53.756Z] [electron stdout] [69933:1205/171453.754067:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T17:14:53.760Z] [electron stdout] [69933:1205/171453.754478:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T17:14:53.798Z] electron launched, target 053DD9BA7D2F7E3F3CC0AAFC5D6A7A3C
+[2026-12-05T17:14:54.588Z] [electron stdout] [69933:1205/171454.585581:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T17:14:54.649Z] [electron stdout] [69933:1205/171454.588411:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T17:14:54.650Z] [electron stdout] [69933:1205/171454.599856:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T17:14:54.656Z] [electron stdout] [69933:1205/171454.650319:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[2026-12-05T17:14:54.693Z] [electron stdout] [69933:1205/171454.656041:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[69933:1205/171454.659968:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.
+[69933:1205/171454.655934:ERROR:cc/raste
+[2026-12-05T17:14:57.860Z] [electron stdout] [69796:1205/171457.856656:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T17:14:57.860Z] [electron stdout] [69796:1205/171457.860402:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T17:14:57.860Z] [electron stdout] [69796:1205/171457.860724:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T17:14:57.861Z] [electron stdout] [69796:1205/171457.861083:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T17:14:58.862Z] A4 relaunched with Delver selected; clicking Continue...
+[2026-12-05T17:15:02.064Z] A5 resumed: runDiff=nightmare hpMult=1.3 label=Nightmare diffName=Nightmare floor=1 turns=8
+[2026-12-05T17:15:02.066Z] [electron stdout] [69796:1205/171502.065903:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[69796:1205/171502.065970:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwne
+[2026-12-05T17:15:02.755Z] [electron stdout] [69796:1205/171502.755597:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[69796:1205/171502.755668:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwne
+[2026-12-05T17:15:02.759Z] [electron stdout] [69796:1205/171502.756927:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[69796:1205/171502.757008:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwne
+[2026-12-05T17:15:06.184Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/ws-mc9-f3/verify/mc9-persist-live/A5-resumed-nightmare.png
+[2026-12-05T17:15:06.579Z] descend turn 0: pos=8,5 hp=40 floor=1
+[2026-12-05T17:15:25.778Z] A6 descended: floor=2 hpMult=1.3 runDiff=nightmare
+[2026-12-05T17:15:26.079Z] A6 floor-2 spawn: {"type":"skeleton","floor":2,"maxhp":16,"base":12,"expected":16}
+[2026-12-05T17:15:26.079Z] PHASE A: PASS — resumed Nightmare under Delver selection; descended to floor 2; floor-2 spawn skeleton maxhp=16 (base 12, expected 16)
+[2026-12-05T17:15:26.157Z] [electron stdout] [69796:1205/171526.153754:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[69796:1205/171526.153880:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwne
+[2026-12-05T17:15:26.167Z] [electron stdout] [69796:1205/171526.158675:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T17:15:30.771Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/ws-mc9-f3/verify/mc9-persist-live/A6-floor2.png
+[2026-12-05T17:15:33.160Z] B0 waiting 65s for the localStorage flush window before reload
+[2026-12-05T17:16:38.498Z] B1 primary key corrupted in storage
+[2026-12-05T17:16:43.550Z] B2 after reload: hasSuspend=true continueVisible=true
+[2026-12-05T17:16:45.655Z] B3 resumed from backup: floor=2 runDiff=nightmare turns=26
+[2026-12-05T17:16:45.655Z] PHASE B: PASS — Continue offered with corrupt primary; backup resume reached floor 2 as nightmare
+[2026-12-05T17:16:45.669Z] [electron stdout] [69796:1205/171645.668213:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[69796:1205/171645.668856:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwne
+[2026-12-05T17:16:49.976Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/ws-mc9-f3/verify/mc9-persist-live/B3-backup-resumed.png
+[2026-12-05T17:16:53.360Z] C0 waiting 65s for the localStorage flush window before SIGKILL
+[2026-12-05T17:17:58.486Z] C1 suspended; killing Electron immediately (SIGKILL)...
+[2026-12-05T17:17:59.074Z] electron killed (SIGKILL)
+[2026-12-05T17:18:06.585Z] [electron stdout] [71608:1205/171806.577351:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[71608:1205/171806.577469:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examp
+[2026-12-05T17:18:06.755Z] [electron stdout] DevTools listening on ws://127.0.0.1:9355/devtools/browser/84b08def-1e91-48cd-8a1b-a30888eb374c
+[2026-12-05T17:18:07.653Z] [electron stdout] [71608:1205/171807.651351:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T17:18:08.010Z] [electron stdout] [71608:1205/171808.005965:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T17:18:08.118Z] [electron stdout] [71608:1205/171808.116699:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T17:18:08.149Z] [electron stdout] [71608:1205/171808.126687:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T17:18:08.402Z] [electron stdout] [71608:1205/171808.365006:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T17:18:09.307Z] electron main pid: 71608 (port 9355)
+[2026-12-05T17:18:12.597Z] electron launched, target 22164711BE23E30245B32F31E208FFB2
+[2026-12-05T17:18:13.880Z] C2 after kill-relaunch: hasSuspend=true continueVisible=true
+[2026-12-05T17:18:15.286Z] PHASE C: PASS — suspend survived SIGKILL; resumed floor 2 as nightmare
+[2026-12-05T17:18:15.355Z] [electron stdout] [71608:1205/171815.354130:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[71608:1205/171815.355598:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwne
+[2026-12-05T17:18:15.357Z] [electron stdout] [71608:1205/171815.357636:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T17:18:15.358Z] [electron stdout] [71608:1205/171815.358525:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type:
+[2026-12-05T17:18:16.953Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/ws-mc9-f3/verify/mc9-persist-live/C3-kill-survived.png
+[2026-12-05T17:18:19.668Z] D0 waiting 65s for the localStorage flush window before portrait reload
+[2026-12-05T17:19:27.282Z] D1 portrait boot: inner=520x900 boot dims=15x24 hasSuspend=true
+[2026-12-05T17:19:28.264Z] D2 resumed in portrait window: dims=26x17 grid=26x17 floor=2 pos=17,6
+[2026-12-05T17:19:28.265Z] PHASE D: PASS — saved landscape 26x17 restored inside a portrait window (boot was 15x24)
+[2026-12-05T17:19:28.272Z] [electron stdout] [71608:1205/171928.272325:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2026-12-05T17:19:28.273Z] [electron stdout] [71608:1205/171928.272800:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[71608:1205/171928.272914:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address 
+[2026-12-05T17:19:29.371Z] screenshot: /home/hatch/workspace/dungeon-crawler-worktrees/ws-mc9-f3/verify/mc9-persist-live/D2-portrait-resume-landscape-grid.png
+[2026-12-05T17:19:29.879Z] electron killed (SIGKILL)
+[2026-12-05T17:19:30.880Z] results: {"A":{"ok":true,"detail":"resumed Nightmare under Delver selection; descended to floor 2; floor-2 spawn skeleton maxhp=16 (base 12, expected 16)"},"B":{"ok":true,"detail":"Continue offered with corrupt primary; backup resume reached floor 2 as nightmare"},"C":{"ok":true,"detail":"suspend survived SIGKILL; resumed floor 2 as nightmare"},"D":{"ok":true,"detail":"saved landscape 26x17 restored inside a portrait window (boot was 15x24)"}}
+[2026-12-05T17:19:30.880Z] LIVE: A+B+C PASS
