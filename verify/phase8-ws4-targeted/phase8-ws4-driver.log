@@ -1,0 +1,18 @@
+[2026-12-05T00:38:38.441Z] launching Electron: /home/hatch/workspace/penguin-peaks-audit/repo/node_modules/electron/dist/electron | app: /home/hatch/workspace/dungeon-crawler-worktrees/mc-phase8-ws4 | port: 9342
+[2026-12-05T00:38:40.901Z] page target: file:///home/hatch/workspace/dungeon-crawler-worktrees/mc-phase8-ws4/app/index.html
+[2026-12-05T00:38:43.289Z] --- attempt 1/6 label=victory-1 seed=80013 delver/knight ---
+[2026-12-05T00:42:19.812Z] result 1: outcome=won floors=25 turns=2138 kills=848 dmg=53712/6074 cause=- killer=- 216s
+[2026-12-05T00:42:19.812Z] --- attempt 2/6 label=victory-2 seed=80051 delver/acolyte ---
+[2026-12-05T00:46:03.528Z] result 2: outcome=won floors=25 turns=2260 kills=871 dmg=53292/6509 cause=- killer=- 224s
+[2026-12-05T00:46:03.540Z] --- attempt 3/6 label=victory-3 seed=80063 delver/acolyte ---
+[2026-12-05T00:49:40.802Z] result 3: outcome=won floors=25 turns=2216 kills=869 dmg=54512/6399 cause=- killer=- 217s
+[2026-12-05T00:49:40.823Z] --- attempt 4/6 label=death-1 seed=80057 nightmare/knight ---
+[2026-12-05T00:49:50.732Z] result 4: outcome=dead floors=2 turns=59 kills=4 dmg=69/93 cause=combat killer=Dusk Charger 10s
+[2026-12-05T00:49:51.507Z] restart probe: {"restartOk":true,"newSeed":1526762121,"prevSeed":80057,"state":"playing","turns":0,"floor":1}
+[2026-12-05T00:49:51.508Z] --- attempt 5/6 label=death-2 seed=80046 nightmare/rogue ---
+[2026-12-05T00:50:00.294Z] result 5: outcome=dead floors=2 turns=47 kills=12 dmg=121/62 cause=combat killer=Dusk Charger 9s
+[2026-12-05T00:50:01.011Z] restart probe: {"restartOk":true,"newSeed":859527280,"prevSeed":80046,"state":"playing","turns":0,"floor":1}
+[2026-12-05T00:50:01.011Z] --- attempt 6/6 label=death-3 seed=80033 nightmare/knight ---
+[2026-12-05T00:50:09.232Z] result 6: outcome=dead floors=2 turns=38 kills=7 dmg=90/89 cause=combat killer=Dusk Charger 8s
+[2026-12-05T00:50:10.100Z] restart probe: {"restartOk":true,"newSeed":2571905540,"prevSeed":80033,"state":"playing","turns":0,"floor":1}
+[2026-12-05T00:50:10.109Z] aggregate overall: {"attempts":6,"wins":3,"deaths":3,"stalled":0,"setupFailed":0,"winRate":0.5,"meanFloors":13.5,"meanTurns":1126.3333333333333,"meanDamageDealt":26966,"meanDamageTaken":3204.3333333333335,"meanKills":435.1666666666667,"deathCauses":{"combat":3}}
