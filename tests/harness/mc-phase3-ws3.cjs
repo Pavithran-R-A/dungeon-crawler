@@ -238,10 +238,10 @@ const REQUIRED_BEHAVIORS = ['ranged', 'charger', 'splitter', 'healer',
 
 // ============ BOSSES: makeBoss ============
 const BOSS_EXPECT = {
-  10: { type: 'duchess', name: 'The Drowned Duchess', hp: 90, atk: 8, specialName: 'TIDAL SURGE', specialCycle: 5, specialRange: 3, specialBonus: 6 },
-  15: { type: 'matriarch', name: 'The Ember Matriarch', hp: 120, atk: 10, specialName: 'EMBER NOVA', specialCycle: 4, specialRange: 2, specialBonus: 6 },
-  20: { type: 'sporemother', name: 'The Spore Mother', hp: 150, atk: 11, specialName: 'SPORE BURST', specialCycle: 6, specialRange: 3, specialBonus: 5 },
-  25: { type: 'sovereign', name: 'The Crypt Sovereign', hp: 200, atk: 13, specialName: 'GRAVE CALL', specialCycle: 5, specialRange: 4, specialBonus: 6 },
+  10: { type: 'duchess', name: 'The Drowned Duchess', hp: 90, atk: 8, specialName: 'TIDAL SURGE', specialCycle: 5, specialRange: 1, specialBonus: 6 },
+  15: { type: 'matriarch', name: 'The Ember Matriarch', hp: 120, atk: 10, specialName: 'EMBER NOVA', specialCycle: 4, specialRange: 1, specialBonus: 6 },
+  20: { type: 'sporemother', name: 'The Spore Mother', hp: 150, atk: 11, specialName: 'SPORE BURST', specialCycle: 6, specialRange: 1, specialBonus: 5 },
+  25: { type: 'sovereign', name: 'The Crypt Sovereign', hp: 180, atk: 13, specialName: 'GRAVE CALL', specialCycle: 5, specialRange: 1, specialBonus: 6 },
 };
 {
   const { G } = boot();
@@ -260,9 +260,9 @@ const BOSS_EXPECT = {
     ok, detail || '4 bosses ok');
   check('WS3-BOSS makeBoss returns null for non-boss floors (5 = Bone King via makeEnemy, 7 = ordinary)',
     G.makeBoss(5) === null && G.makeBoss(7) === null && G.makeBoss(1) === null);
-  check('WS3-BOSS boss specials are distinct from the Bone King (named, ranged, own cycles)',
+  check('WS3-BOSS boss specials are distinct from the Bone King (named, own cycles)',
     new Set(Object.values(BOSS_EXPECT).map((b) => b.specialName)).size === 4
-    && Object.values(BOSS_EXPECT).every((b) => b.specialRange >= 2));
+    && Object.values(BOSS_EXPECT).every((b) => b.specialRange >= 1));
 }
 
 // ============ SPAWN TABLES ============

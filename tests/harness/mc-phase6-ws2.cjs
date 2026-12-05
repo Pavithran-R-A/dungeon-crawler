@@ -352,6 +352,8 @@ const snap = (counts) => Object.assign({}, counts);
     + ', coin +' + delta(counts, before, 'coin'));
   // Ranged attack (Ranger, 2-tile shot) also funnels through
   // playerAttack — sword exactly once, no footstep (no step taken).
+  // MC-078: the shot needs the EXPLICIT attack input (tryAttack); a
+  // move input steps instead of shooting.
   const { G: G2, counts: c2 } = boot();
   const s3 = stage(G2);
   G2.selectedClassId = 'ranger';
@@ -364,7 +366,7 @@ const snap = (counts) => Object.assign({}, counts);
   e3.hp = 999; e3.atk = 1;
   G2.enemies.push(e3);
   const b3 = snap(c2);
-  G2.tryMove(1, 0); // empty tile ahead, rat 2 away -> ranged shot
+  G2.tryAttack(1, 0); // explicit attack: rat 2 away -> ranged shot, no step
   check('E5 ranged shot plays sword exactly once, footstep zero',
     delta(c2, b3, 'sword') === 1 && delta(c2, b3, 'footstep') === 0,
     'sword +' + delta(c2, b3, 'sword') + ', footstep +' + delta(c2, b3, 'footstep'));

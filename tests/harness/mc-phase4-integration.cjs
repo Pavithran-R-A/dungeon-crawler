@@ -291,15 +291,27 @@ function freshRun(G, cls, seed) {
   keydown(b4, 'y');
   check('B7 Y key starts the daily run from the start screen',
     b4.G.gameState === 'playing' && b4.G.getRunSeed() === today);
-  // Daily-best is recorded only for a daily-seeded run, via endRun.
+  // Daily-best is recorded only for a GENUINE daily run, via endRun
+  // (MC-075/076 contract update, ws-mc9-economy-daily: the old
+  // resetRun('knight', today) path is the custom-seed path and no
+  // longer records — a run counts as daily only via startDailyRun).
   const b5 = boot(); b5.G.resetMeta(); b5.G.achievements.reset();
-  b5.G.resetRun('knight', today);
+  b5.G.startDailyRun();
   b5.G.kills = 3;
   b5.G.endRun(false);
   const best = b5.G.getDailyBest();
-  check('B8 daily-best recorded for a daily-seeded run (floor 1, 3 kills, lost)',
+  check('B8 daily-best recorded for a genuine daily run (floor 1, 3 kills, lost)',
     best && best.floorsReached === 1 && best.kills === 3 && best.won === false,
     JSON.stringify(best));
+  // MC-075: a custom-seed run whose seed equals today's date does NOT record.
+  const b5b = boot(); b5b.G.resetMeta(); b5b.G.achievements.reset();
+  b5b.G.setPendingSeed(today);
+  b5b.G.startGame();
+  b5b.G.kills = 9;
+  b5b.G.endRun(false);
+  check('B8b custom-seed run with today\'s date seed never touches the daily best (MC-075)',
+    b5b.G.getRunSeed() === today && b5b.G.getDailyBest() === null,
+    'seed=' + b5b.G.getRunSeed() + ' today=' + today);
   // A random-seeded run never touches the daily best.
   const b6 = boot(); b6.G.resetMeta(); b6.G.achievements.reset();
   b6.G.resetRun('knight', 424242);
@@ -307,10 +319,13 @@ function freshRun(G, cls, seed) {
   b6.G.endRun(false);
   check('B9 a non-daily run never touches the daily best',
     b6.G.getDailyBest() === null);
-  // updateDailyDisplay shows today's true seed.
+  // updateDailyDisplay shows today's true seed + the fixed daily
+  // config (MC-076: the copy now reads 'Daily run — Knight,
+  // Wanderer, no starting boon — seed <today> ...').
   const b7 = boot(); b7.G.updateDailyDisplay();
-  check('B10 daily display shows today\'s seed',
-    b7.elements.dailyInfo.textContent.indexOf('Daily run — seed ' + today) !== -1,
+  check('B10 daily display shows today\'s seed + fixed daily config',
+    b7.elements.dailyInfo.textContent.indexOf('seed ' + today) !== -1
+    && b7.elements.dailyInfo.textContent.indexOf('Knight, Wanderer, no starting boon') !== -1,
     b7.elements.dailyInfo.textContent);
 }
 
@@ -953,7 +968,10 @@ function freshRun(G, cls, seed) {
   // Meta round-trip: dailyBest + unlock flags survive save/load.
   G.resetMeta(); G.achievements.reset();
   const today = G.dailySeedForDate(new Date());
-  G.resetRun('knight', today);
+  // MC-075 contract: the daily best comes from a genuine daily run
+  // (startDailyRun), not from a custom-seed run with the daily seed.
+  G.gameState = 'start';
+  G.startDailyRun();
   G.kills = 2;
   G.endRun(false);
   const st = G.mergeStats(G.newRunStats(), G.loadMeta().totals);

@@ -67,6 +67,23 @@
 // integration from these tables (D-8.5). No test type is merged with
 // any other: these are seeded-bot measurements only.
 //
+// TRUNCATED-CAP-FLOOR-METRIC (MC-079, Addendum Group E): this driver is
+// FROZEN at the fixed 600-turn cap on purpose and is NOT converted to
+// the adaptive cap. Its cap is a controlled constant for a PAIRED
+// four-policy comparison on identical seeds — the comparison metric is
+// mean floors / relative policy ordering, not a win rate. The win%
+// columns are truncated-cap FLOOR METRICS: a 600-turn cap cannot contain
+// a 25-floor win (a win needs ~875-2260 turns), so every win% here
+// understates the game and must NEVER be read as a D-8.2 band claim.
+// Current D-8.2 bands (Delver 10-25%, Wanderer 3-10%, Nightmare 0-5%)
+// are adjudicated ONLY by adaptive-cap sweeps (mc9-step1-sweep.cjs,
+// mc-phase8-ws6-cap1200.cjs). The provisional targets above are
+// superseded. The committed 2,016-run JSONs are the frozen historical
+// record of this measurement; re-running this driver reproduces them
+// (same seeds, same policies, same cap) and writes the same shape.
+// MC-082: runAttempt/debugAttempt enter through the canonical seeded-run
+// entry point resetRun(cls, seed) (mc9-measure.cjs).
+//
 // Usage: node tests/harness/mc-phase8-ws3.cjs [policy]
 //   policy: novice | cautious | aggressive | skilled | all (default)
 //   Exits 0 only if every requested run ends in a valid state and all
@@ -90,6 +107,7 @@ const check = (name, ok, extra = '') => {
 };
 
 const { gameScript } = require('./load-game.cjs');
+const measure = require('./mc9-measure.cjs'); // MC-082: canonical seeded-run entry point
 const script = gameScript();
 
 // The design-freeze tree carries the R-1 fix + the coordinator
@@ -536,10 +554,7 @@ function progressSig(G) {
 function runAttempt(policyName, cls, diff, seed) {
   const policy = POLICIES[policyName];
   const G = boot(script);
-  G.setDifficulty(diff);
-  G.resetRun(cls);
-  G.RNG.setSeed(seed);
-  G.genFloor(); // regenerate floor 1 deterministically from the seed
+  measure.startSeededRun(G, cls, diff, seed); // MC-082: canonical entry point
   const ctx = { rng: mulberry32((seed * 2654435761) ^ (policy.idx + 1) * 40503), tradedFloor: 0 };
   const tiles = new Set();
   const floorTurns = {};
@@ -701,6 +716,7 @@ function runPolicy(policyName) {
   console.log('\n=== WS-3 SWEEP [' + policyName.toUpperCase() + '] — SEEDED-BOT MEASUREMENTS ONLY ===');
   console.log('Policy: ' + policy.label);
   console.log('Seeds: 1-42 (same set in every cell). Turn cap: ' + TURN_CAP + '/run. Game: Phase 8 design freeze ' + BASE_COMMIT + ' (' + MODULE_COUNT + ' modules), v' + GAME_VERSION + '.');
+  console.log('TRUNCATED CAP 600 (MC-079): win% below is a floor metric, NOT a D-8.2 band claim — a 600-turn cap cannot contain a 25-floor win. Band claims come from adaptive-cap sweeps only.');
   console.log('These numbers must NEVER be merged with the live CDP play (2/25), the pre-mission sim (21/30), or any other policy\'s table in BALANCE-REPORT.md.');
   console.log('');
   console.log('class     difficulty  att  wins  win%   meanFloor  meanTurns  meanTiles  dead  stalled  stallEv  death causes');
@@ -735,7 +751,7 @@ function runPolicy(policyName) {
       classes: CLASSES, difficulties: DIFFS, seeds: SEEDS, turnCap: TURN_CAP,
       stallWindowTurns: STALL_WINDOW, driver: 'vm harness (load-game.cjs + stub DOM)',
       generatedAt: new Date().toISOString(),
-      note: 'Seeded-bot measurements only. Never merge across policies, classes, or difficulties.' },
+      note: 'Seeded-bot measurements only. Never merge across policies, classes, or difficulties. TRUNCATED CAP 600 (MC-079): winRate is a floor metric, not a D-8.2 band claim.' },
     cells: cells.map((c) => ({
       class: c.cls, difficulty: c.diff, attempts: 42, wins: c.wins,
       winRate: c.wins / 42, dead: c.dead, stalled: c.stalled,
@@ -767,10 +783,7 @@ function debugAttempt() {
   const seed = parseInt(process.env.WS3_DEBUG_SEED || '1', 10);
   const maxTurns = parseInt(process.env.WS3_DEBUG_TURNS || '80', 10);
   const G = boot(script);
-  G.setDifficulty(diff);
-  G.resetRun(cls);
-  G.RNG.setSeed(seed);
-  G.genFloor();
+  measure.startSeededRun(G, cls, diff, seed); // MC-082: canonical entry point
   const ctx = { rng: mulberry32((seed * 2654435761) ^ (POLICIES[policyName].idx + 1) * 40503), tradedFloor: 0 };
   console.log('DEBUG start: ' + policyName + '/' + cls + '/' + diff + '/seed ' + seed
     + ' floor=' + G.floorNum + ' player=' + G.player.x + ',' + G.player.y
@@ -830,6 +843,7 @@ function main() {
     const skilled = results.find((r) => r.policy === 'skilled');
     const TARGETS = { delver: [35, 55], wanderer: [15, 30], nightmare: [5, 15] };
     console.log('\n=== D-8.2 PROVISIONAL TARGETS vs SKILLED POLICY (MEASUREMENT ONLY) ===');
+    console.log('TRUNCATED CAP 600 (MC-079): this comparison rests on a truncating cap and SUPERSEDED provisional targets (35-55/15-30/5-15) — it is a frozen historical measurement, NOT a current D-8.2 band claim. Current bands (10-25/3-10/0-5%) are adjudicated by adaptive-cap sweeps only.');
     console.log('Bands are per difficulty, skilled policy, all 4 classes pooled (4 x 42 = 168 runs per band).');
     console.log('Per-class tables above stay separate; this pooling exists ONLY for the D-8.2 band comparison.');
     for (const diff of DIFFS) {
@@ -848,7 +862,7 @@ function main() {
         classes: CLASSES, difficulties: DIFFS, seeds: SEEDS, turnCap: TURN_CAP,
         stallWindowTurns: STALL_WINDOW, driver: 'vm harness (load-game.cjs + stub DOM)',
         generatedAt: new Date().toISOString(),
-        note: 'Seeded-bot measurements only. 2,016 runs. Never merge across policies, classes, or difficulties.' },
+        note: 'Seeded-bot measurements only. 2,016 runs. Never merge across policies, classes, or difficulties. TRUNCATED CAP 600 (MC-079): winRate is a floor metric, not a D-8.2 band claim.' },
       policies: {},
       totals: {},
     };

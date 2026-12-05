@@ -738,7 +738,11 @@ const KEY_FOR = { left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: '
     c !== a);
 }
 
-// ============ J. Ranger shot + reach weapons ============
+// ============ J. Ranger shot + reach weapons (MC-078 contract) ============
+// MC-078: a MOVE input never attacks at range — it steps. The 2-tile
+// shot / reach strike needs the explicit ATTACK input (tryAttack /
+// dispatchAction "attack"). These checks assert BOTH halves: tryMove
+// steps past the foe, tryAttack shoots it.
 {
   const { G } = boot();
   G.selectClass('ranger');
@@ -758,12 +762,20 @@ const KEY_FOR = { left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: '
   const dx = foe.x > px ? 1 : foe.x < px ? -1 : 0;
   const dy = foe.y > py ? 1 : foe.y < py ? -1 : 0;
   G.tryMove(dx, dy);
-  check('J1 Ranger shoots from 2 tiles (player unmoved, turn spent, enemy hurt)',
-    G.player.x === px && G.player.y === py && G.turnCount === turnsBefore + 1 && foe.hp < 1000,
+  check('J1a Ranger move steps past a foe 2 tiles away (no attack, turn spent, enemy unhurt)',
+    G.player.x === px + dx && G.player.y === py + dy && G.turnCount === turnsBefore + 1 && foe.hp === 1000,
+    'foe hp=' + foe.hp + ' player=(' + G.player.x + ',' + G.player.y + ')');
+  // Reset the geometry: the step's enemyTurn closed the foe in.
+  foe.x = px + 2 * dx; foe.y = py + 2 * dy; foe.hp = 1000;
+  G.player.x = px; G.player.y = py;
+  const turnsBefore2 = G.turnCount;
+  G.tryAttack(dx, dy);
+  check('J1b Ranger explicit attack shoots from 2 tiles (player unmoved, turn spent, enemy hurt)',
+    G.player.x === px && G.player.y === py && G.turnCount === turnsBefore2 + 1 && foe.hp < 1000,
     'foe hp=' + foe.hp + ' player=(' + G.player.x + ',' + G.player.y + ')');
 }
 {
-  // Reach weapon (Hunter's Bow) attacks from 2 tiles via tryMove — Knight.
+  // Reach weapon (Hunter's Bow) attacks from 2 tiles via explicit attack — Knight.
   const { G } = boot();
   G.startGame();
   G.RNG.setSeed(707);
@@ -780,8 +792,15 @@ const KEY_FOR = { left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: '
   const dx = foe.x > px ? 1 : foe.x < px ? -1 : 0;
   const dy = foe.y > py ? 1 : foe.y < py ? -1 : 0;
   G.tryMove(dx, dy);
-  check('J2 reach weapon strikes from 2 tiles (player unmoved, turn spent, enemy hurt)',
-    G.player.x === px && G.player.y === py && G.turnCount === turnsBefore + 1 && foe.hp < 1000,
+  check('J2a reach weapon move steps past a foe 2 tiles away (no attack, turn spent, enemy unhurt)',
+    G.player.x === px + dx && G.player.y === py + dy && G.turnCount === turnsBefore + 1 && foe.hp === 1000,
+    'foe hp=' + foe.hp);
+  foe.x = px + 2 * dx; foe.y = py + 2 * dy; foe.hp = 1000;
+  G.player.x = px; G.player.y = py;
+  const turnsBefore2 = G.turnCount;
+  G.tryAttack(dx, dy);
+  check('J2b reach weapon explicit attack strikes from 2 tiles (player unmoved, turn spent, enemy hurt)',
+    G.player.x === px && G.player.y === py && G.turnCount === turnsBefore2 + 1 && foe.hp < 1000,
     'foe hp=' + foe.hp);
 }
 

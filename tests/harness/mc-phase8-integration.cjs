@@ -52,12 +52,27 @@
 // re-implemented here — they are proven by re-running
 // mc-phase8-ws5.cjs (83/83) on the integrated tree; see the suite log.
 //
+// TRUNCATED-CAP-FLOOR-METRIC (MC-079, Addendum Group E): this driver is
+// FROZEN at the fixed 600-turn cap on purpose and is NOT converted to
+// the adaptive cap. Its cap is a controlled constant for a PAIRED floor
+// comparison against the cap-600 WS-3 baselines — the comparison metric
+// is mean floors / floor-3 death share, not a win rate. Wins are
+// reported, never asserted, and the win count here is a truncated-cap
+// floor metric that must NEVER be read as a D-8.2 band claim. Current
+// bands are adjudicated ONLY by adaptive-cap sweeps (mc9-step1-sweep.cjs,
+// mc-phase8-ws6-cap1200.cjs). MC-082: the §D runAttempt enters through
+// the canonical seeded-run entry point resetRun(cls, seed)
+// (mc9-measure.cjs). The §A/§B/§C probe setups intentionally reposition
+// the RNG / floor after resetRun and are targeted state setups, not
+// seeded runs — they are out of scope for MC-082 and unchanged.
+//
 // Usage: node tests/harness/mc-phase8-integration.cjs
 // Exits 0 only if every check passes. The §D spot re-run (288 runs)
 // takes ~5.5 min.
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const measure = require('./mc9-measure.cjs'); // MC-082: canonical seeded-run entry point
 
 const ROOT = path.join(__dirname, '..', '..');
 
@@ -209,7 +224,16 @@ function boot(sc) {
   const wan = G.getDifficulty('wanderer');
   check('A8 Wanderer unchanged (1.0x, 1 potion)', wan && wan.enemyHpMult === 1 && wan.enemyAtkMult === 1 && wan.startingPotions === 1);
   const combatSrc = fs.readFileSync(path.join(ROOT, 'src', 'combat', 'combat.js'), 'utf8');
-  check('A9 R-2: kill potion-drop chance is 0.40 (was 0.35)', /0\.40 \* potionDropMult\(\)/.test(combatSrc));
+  // MC-069: the 0.40 chance now lives in the single named constant
+  // KILL_POTION_DROP_CHANCE in resolveKill (combat.js) — the roll is
+  // `KILL_POTION_DROP_CHANCE * potionDropMult()` with a typeof guard
+  // around potionDropMult, so the literal inline form is superseded
+  // but still accepted for the old code.
+  check('A9 R-2: kill potion-drop chance is 0.40 (was 0.35)',
+    /0\.40 \* potionDropMult\(\)/.test(combatSrc)
+    || (/KILL_POTION_DROP_CHANCE\s*=\s*0\.40/.test(combatSrc)
+      && /dropChance = KILL_POTION_DROP_CHANCE \*/.test(combatSrc)
+      && /potionDropMult\(\)/.test(combatSrc)));
 }
 
 // ---------- §B. Stat-counter fixes (F-1 / F-2) ----------
@@ -472,10 +496,7 @@ function deathCause(G) {
 }
 function runAttempt(cls, diff, seed) {
   const G = boot(script);
-  G.setDifficulty(diff);
-  G.resetRun(cls);
-  G.RNG.setSeed(seed);
-  G.genFloor();
+  measure.startSeededRun(G, cls, diff, seed); // MC-082: canonical entry point
   const ctx = { rng: mulberry32((seed * 2654435761) ^ (3 + 1) * 40503), tradedFloor: 0 };
   const tiles = new Set();
   const floorTurns = {};
@@ -593,7 +614,7 @@ function runAttempt(cls, diff, seed) {
   console.log('REPORT | D5 Wanderer mean floors post=' + meanByDiff.wanderer.toFixed(4) + ' baseline=' + BASE.meanFloors.wanderer + ' delta=' + delta(meanByDiff.wanderer, BASE.meanFloors.wanderer) + ' (SE ~0.30)');
   console.log('REPORT | D6 Nightmare mean floors post=' + meanByDiff.nightmare.toFixed(4) + ' baseline=' + BASE.meanFloors.nightmare + ' delta=' + delta(meanByDiff.nightmare, BASE.meanFloors.nightmare) + ' (SE ~0.09)');
   console.log('REPORT | D7 floor-3 death share post=' + f3share.toFixed(4) + ' baseline=' + BASE.floor3Share.toFixed(4) + ' delta=' + delta(f3share, BASE.floor3Share) + ' (SE ~0.029)');
-  console.log('    (wins reported, never asserted: ' + wins + '/' + results.length + ' skilled, cap 600 — see header)');
+  console.log('    (wins reported, never asserted: ' + wins + '/' + results.length + ' skilled, cap 600 — TRUNCATED-CAP floor metric only, never a D-8.2 band claim — see header)');
 }
 
 console.log(failures.length

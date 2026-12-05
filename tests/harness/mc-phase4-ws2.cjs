@@ -405,10 +405,18 @@ G.__elements.seedInput._handlers.input[0]({ target: G.__elements.seedInput });
 check('H4 invalid seed input clears the pending seed', G.getPendingSeed() === null);
 
 // ============ I: daily-best recording ============
+// MC-075/MC-076 contract update (ws-mc9-economy-daily): a run records
+// a daily best ONLY via startDailyRun() (explicit daily identity +
+// fixed Knight/Wanderer/no-boon config). The old seed-only checks
+// below drove daily runs through resetRun('knight', todaySeed) —
+// i.e. through the custom-seed path, which no longer records. The
+// outcomes asserted are unchanged (record / improve / tie-stands /
+// win-beats-loss); only the entry point is now the genuine daily.
 G.resetMeta();
 const todayKey = G.dailyDateKey(new Date());
 check('I1 no daily best recorded yet today', G.getDailyBest() === null);
-G.resetRun('knight', todaySeed);
+G.gameState = 'start'; // startDailyRun gates on a run already playing
+G.startDailyRun();
 G.floorNum = 7; G.kills = 42;
 const sumI1 = G.endRun(false);
 check('I2 a daily run ending records the daily best',
@@ -417,23 +425,25 @@ check('I2 a daily run ending records the daily best',
   && G.getDailyBest().won === false && G.getDailyBest().date === todayKey,
   JSON.stringify(G.getDailyBest()));
 check('I3 recordDailyResult returns false for a worse result',
-  G.recordDailyResult({ seed: todaySeed, floorsReached: 3, kills: 1, wins: 0 }) === false
+  G.recordDailyResult({ isDaily: true, classId: 'knight', difficultyId: 'wanderer', startingBoonId: 'none', seed: todaySeed, floorsReached: 3, kills: 1, wins: 0 }) === false
   && G.getDailyBest().floorsReached === 7);
-G.resetRun('knight', todaySeed);
+G.gameState = 'dead';
+G.startDailyRun();
 G.floorNum = 9; G.kills = 50;
 G.endRun(false);
 check('I4 a deeper daily run improves the best',
   G.getDailyBest().floorsReached === 9 && G.getDailyBest().kills === 50);
 check('I5 a tie does not overwrite (first best stands)',
-  G.recordDailyResult({ seed: todaySeed, floorsReached: 9, kills: 50, wins: 0 }) === false
+  G.recordDailyResult({ isDaily: true, classId: 'knight', difficultyId: 'wanderer', startingBoonId: 'none', seed: todaySeed, floorsReached: 9, kills: 50, wins: 0 }) === false
   && G.getDailyBest().floorsReached === 9);
-G.resetRun('knight', todaySeed);
+G.gameState = 'dead';
+G.startDailyRun();
 G.floorNum = 5; G.kills = 1;
 G.endRun(true);
 check('I6 a win beats a deeper loss',
   G.getDailyBest().won === true && G.getDailyBest().floorsReached === 5);
 check('I7 a deeper loss never beats a recorded win',
-  G.recordDailyResult({ seed: todaySeed, floorsReached: 25, kills: 99, wins: 0 }) === false
+  G.recordDailyResult({ isDaily: true, classId: 'knight', difficultyId: 'wanderer', startingBoonId: 'none', seed: todaySeed, floorsReached: 25, kills: 99, wins: 0 }) === false
   && G.getDailyBest().won === true);
 check('I8 getDailyBest accepts Date / "YYYYMMDD" / YYYYMMDD',
   JSON.stringify(G.getDailyBest(new Date())) === JSON.stringify(G.getDailyBest())
@@ -446,6 +456,31 @@ check('I9 a non-daily run never touches the daily best',
   G.getDailyBest().won === true && G.getDailyBest().floorsReached === 5);
 check('I10 recordDailyResult(null) is false, never throws',
   G.recordDailyResult(null) === false && G.recordDailyResult('nope') === false);
+// MC-075: a custom-seed run whose typed seed EQUALS today's date must
+// NOT enter the daily results — the old seed-only check admitted it.
+G.gameState = 'dead';
+G.setPendingSeed(todaySeed);
+G.startGame();
+G.floorNum = 20; G.kills = 99;
+G.endRun(false);
+check('I11 a custom-seed run with today\'s date seed never touches the daily best (MC-075)',
+  G.getDailyBest().won === true && G.getDailyBest().floorsReached === 5);
+// MC-075: a summary without the daily stamp is refused even with the daily seed.
+check('I12 recordDailyResult refuses an unstamped summary with the daily seed (MC-075)',
+  G.recordDailyResult({ seed: todaySeed, floorsReached: 25, kills: 99, wins: 1 }) === false
+  && G.getDailyBest().floorsReached === 5);
+// MC-076: a stamped summary with a non-fixed config is refused.
+check('I13 recordDailyResult refuses a stamped summary with a non-fixed config (MC-076)',
+  G.recordDailyResult({ isDaily: true, classId: 'rogue', difficultyId: 'nightmare', startingBoonId: 'none', seed: todaySeed, floorsReached: 25, kills: 99, wins: 1 }) === false
+  && G.getDailyBest().floorsReached === 5);
+// MC-076 config-on-entry is NOT asserted here: this harness applies
+// the Phase 4 spec's sanitizeMeta patch block (spec line ~254), which
+// rebuilds entries as {date, floorsReached, kills, won} and strips
+// the new config fields on every loadMeta — a harness-world artifact,
+// not the tree's behaviour. The tree's own sanitizer preserves the
+// fields; the config-on-entry is proven by the Group D verify harness
+// (verify/mc9-economy-daily-verify.cjs checks C3/C3b/C3c) against the
+// unpatched tree.
 
 // ============ J: meta round-trip + sanitize ============
 const storedJson = G.storageGet(G.META_KEY);

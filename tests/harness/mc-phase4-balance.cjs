@@ -37,6 +37,17 @@
 // generation cases, 2,000 sims, 100 input-driven attempts) remains
 // Phase 8's job.
 //
+// TRUNCATED-CAP-FLOOR-METRIC (MC-079, Addendum Group E): this driver is
+// FROZEN at the fixed 600-turn cap on purpose and is NOT converted to
+// the adaptive cap. Its cap is a controlled constant for a PAIRED
+// two-policy comparison on identical seeds against the frozen Phase 4
+// game — the comparison metric is mean floors / tiles / death causes,
+// not a win rate. Win counts are truncated-cap floor metrics, reported
+// never asserted, and must NEVER be read as a D-8.2 band claim. Current
+// bands are adjudicated ONLY by adaptive-cap sweeps (mc9-step1-sweep.cjs,
+// mc-phase8-ws6-cap1200.cjs). MC-082: runSweep enters through the
+// canonical seeded-run entry point resetRun(cls, seed) (mc9-measure.cjs).
+//
 // Usage: node tests/harness/mc-phase4-balance.cjs
 // Exits 0 only if each sweep completes with every run in a valid state
 // (structural checks); win rates are reported, never asserted.
@@ -55,6 +66,7 @@ const check = (name, ok, extra = '') => {
 };
 
 const { gameScript } = require('./load-game.cjs');
+const measure = require('./mc9-measure.cjs'); // MC-082: canonical seeded-run entry point
 const script = gameScript();
 
 // The integrated tree carries the R-1 fix + the coordinator follow-on
@@ -275,10 +287,7 @@ function runSweep(tag, policyLabel, policyFn) {
       for (const seed of SEEDS) {
         try {
           const G = boot(script);
-          G.setDifficulty(diff);
-          G.resetRun(cls);
-          G.RNG.setSeed(seed);
-          G.genFloor(); // regenerate floor 1 deterministically from the seed
+          measure.startSeededRun(G, cls, diff, seed); // MC-082: canonical entry point
           const { tiles } = policyFn(G, TURN_CAP);
           const outcome = G.gameState === 'won' ? 'won' : (G.gameState === 'dead' ? 'dead' : 'stalled');
           const rec = {
