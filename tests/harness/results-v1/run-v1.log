@@ -1,0 +1,178 @@
+PASS | WS-3 integrated game carries the R-1 blast-kill fix (blastBoss marker)
+PASS | WS-3 integrated game carries the coordinator follow-on guard (combat.js)
+PASS | WS-3 determinism spot-check: skilled/knight/delver/seed 1 reproduces exactly | run1=dead|7|267|74|1328|358|742 run2=dead|7|267|74|1328|358|742
+CELL | novice | knight / delver | wins 0/42 (0.0%), dead 33, stalled 9 | mean floors 5.86 | stall events 0 | outcomes(seeds 1-42): SDDDSSDDSDDDDSDDDDDDDDDSDDDSSDDDDDDDDDDDDS
+CELL | novice | knight / wanderer | wins 0/42 (0.0%), dead 40, stalled 2 | mean floors 4.05 | stall events 0 | outcomes(seeds 1-42): DDDDDDDDDDDDDDDDDDDDDDDSDDDDDDDDDDDSDDDDDD
+CELL | novice | knight / nightmare | wins 0/42 (0.0%), dead 42, stalled 0 | mean floors 2.79 | stall events 0 | outcomes(seeds 1-42): DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD
+CELL | novice | rogue / delver | wins 0/42 (0.0%), dead 35, stalled 7 | mean floors 5.52 | stall events 0 | outcomes(seeds 1-42): DDDDDDSDDSDDDDDDDDDSDDDDDDSDDDDSSDDDDDDSDD
+CELL | novice | rogue / wanderer | wins 0/42 (0.0%), dead 39, stalled 3 | mean floors 4.29 | stall events 0 | outcomes(seeds 1-42): DDDSDDDDDDDDDDDDDDDDDDSDDDDDDDDDSDDDDDDDDD
+CELL | novice | rogue / nightmare | wins 0/42 (0.0%), dead 42, stalled 0 | mean floors 2.38 | stall events 0 | outcomes(seeds 1-42): DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD
+CELL | novice | acolyte / delver | wins 0/42 (0.0%), dead 28, stalled 14 | mean floors 7.79 | stall events 0 | outcomes(seeds 1-42): SDDSSDDDSSDSSDDDDDSSDDSDDDDDDDSSSDDDDSDDDD
+CELL | novice | acolyte / wanderer | wins 0/42 (0.0%), dead 37, stalled 5 | mean floors 5.69 | stall events 0 | outcomes(seeds 1-42): DDDDSDDDDDDDDDSDDDDDDDDDSSDDDDDDDDDDDDDDDS
+CELL | novice | acolyte / nightmare | wins 0/42 (0.0%), dead 41, stalled 1 | mean floors 3.76 | stall events 0 | outcomes(seeds 1-42): DDDDDDDDDDDDDDDDDDDDDDSDDDDDDDDDDDDDDDDDDD
+CELL | novice | ranger / delver | wins 0/42 (0.0%), dead 29, stalled 13 | mean floors 7.02 | stall events 0 | outcomes(seeds 1-42): DSDSSDDSSSSDDDDDDDDSDDDDDDDDSDDSDDSSDDDSDD
+CELL | novice | ranger / wanderer | wins 0/42 (0.0%), dead 40, stalled 2 | mean floors 4.98 | stall events 0 | outcomes(seeds 1-42): DDDDDDDDDDDDDDDDDDDDDDDDDSDDDDDDDDDDDDDDDS
+CELL | novice | ranger / nightmare | wins 0/42 (0.0%), dead 42, stalled 0 | mean floors 3.31 | stall events 0 | outcomes(seeds 1-42): DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD
+
+=== WS-3 SWEEP [NOVICE] — SEEDED-BOT MEASUREMENTS ONLY ===
+Policy: novice-like: drink hp<=10; attack adjacent; 50% BFS stairs / 50% random step; no consumables, no trade.
+Seeds: 1-42 (same set in every cell). Turn cap: 600/run. Game: Phase 8 design freeze 31286b3 (40 modules), v1.0.0.
+These numbers must NEVER be merged with the live CDP play (2/25), the pre-mission sim (21/30), or any other policy's table in BALANCE-REPORT.md.
+
+class     difficulty  att  wins  win%   meanFloor  meanTurns  meanTiles  dead  stalled  stallEv  death causes
+knight    delver        42     0    0.0       5.86        336      105.3    33        9       0  boss melee:1, melee enemy:20, other:10, ranged enemy:1, trap:1
+knight    wanderer      42     0    0.0       4.05        215       77.1    40        2       0  melee enemy:35, other:3, trap:2
+knight    nightmare     42     0    0.0       2.79        128       53.8    42        0       0  melee enemy:35, other:5, ranged enemy:2
+rogue     delver        42     0    0.0       5.52        311       99.0    35        7       0  exploder blast:1, melee enemy:23, other:8, trap:3
+rogue     wanderer      42     0    0.0       4.29        230       81.7    39        3       0  boss melee:1, melee enemy:26, other:9, ranged enemy:2, trap:1
+rogue     nightmare     42     0    0.0       2.38        104       45.9    42        0       0  melee enemy:32, other:4, ranged enemy:5, trap:1
+acolyte   delver        42     0    0.0       7.79        455      131.2    28       14       0  melee enemy:6, other:20, trap:2
+acolyte   wanderer      42     0    0.0       5.69        324      103.3    37        5       0  melee enemy:12, other:24, ranged enemy:1
+acolyte   nightmare     42     0    0.0       3.76        203       76.5    41        1       0  melee enemy:10, other:30, ranged enemy:1
+ranger    delver        42     0    0.0       7.02        411      119.0    29       13       0  exploder blast:1, melee enemy:18, other:8, ranged enemy:2
+ranger    wanderer      42     0    0.0       4.98        263       89.7    40        2       0  melee enemy:32, other:6, ranged enemy:1, trap:1
+ranger    nightmare     42     0    0.0       3.31        176       70.2    42        0       0  boss melee:1, melee enemy:33, other:5, ranged enemy:2, trap:1
+
+TOTAL [novice] | 504 runs: 0 wins (0.0%), 448 dead, 56 stalled | mean floors reached 4.79 | stall events 0
+Sweep wall time: 1590.0s
+PASS | SWEEP [novice] executed all 504 runs (4 classes x 3 difficulties x 42 seeds) | executed=504
+PASS | SWEEP [novice] every run ended in a valid state (floor 1-25, won/dead/stalled, turns <= cap, no invalid transitions) | invalid=0
+PASS | SWEEP [novice] no run threw an exception | exceptions=0
+PASS | SWEEP [novice] every cell has 42 recorded runs
+Wrote /home/hatch/workspace/dungeon-crawler-worktrees/mc-phase8-ws3/tests/harness/mc-phase8-ws3-results-novice.json (504 per-attempt records)
+CELL | cautious | knight / delver | wins 0/42 (0.0%), dead 39, stalled 3 | mean floors 5.55 | stall events 8 | outcomes(seeds 1-42): DDDDDDDDDDDDDDDDDDDDDDDSDDDSDDDDDDDDDDDDDS
+CELL | cautious | knight / wanderer | wins 0/42 (0.0%), dead 41, stalled 1 | mean floors 4.29 | stall events 4 | outcomes(seeds 1-42): DDDDDDDDDSDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD
+CELL | cautious | knight / nightmare | wins 0/42 (0.0%), dead 40, stalled 2 | mean floors 2.64 | stall events 9 | outcomes(seeds 1-42): DDDDDDDDDDDDDDDDDDDDDDDDDDDSDDDDDDDSDDDDDD
+CELL | cautious | rogue / delver | wins 0/42 (0.0%), dead 36, stalled 6 | mean floors 5.88 | stall events 5 | outcomes(seeds 1-42): DDDDSDDDDDSDSDDDSDDDDDDDDDDDDDSDDDDSDDDDDD
+CELL | cautious | rogue / wanderer | wins 0/42 (0.0%), dead 40, stalled 2 | mean floors 3.55 | stall events 10 | outcomes(seeds 1-42): DDDDDDDDDDDDDDDDDDDDSDDDDDDDDDDDDDDDDDDDSD
+CELL | cautious | rogue / nightmare | wins 0/42 (0.0%), dead 39, stalled 3 | mean floors 2.31 | stall events 22 | outcomes(seeds 1-42): DDDDDDDDSDDDDSDDDDDDDDDDDDDDDDDDDDDDDDDDDS
+CELL | cautious | acolyte / delver | wins 0/42 (0.0%), dead 35, stalled 7 | mean floors 8.60 | stall events 0 | outcomes(seeds 1-42): DDDSDSSDDDDSDSSDDDDDDDDDDDDDDDDDDDDDDDDSDD
+CELL | cautious | acolyte / wanderer | wins 0/42 (0.0%), dead 41, stalled 1 | mean floors 5.48 | stall events 4 | outcomes(seeds 1-42): DDDDDDDDDDDDDDDDDDDDDDDDDSDDDDDDDDDDDDDDDD
+CELL | cautious | acolyte / nightmare | wins 0/42 (0.0%), dead 41, stalled 1 | mean floors 3.33 | stall events 5 | outcomes(seeds 1-42): DSDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD
+CELL | cautious | ranger / delver | wins 0/42 (0.0%), dead 31, stalled 11 | mean floors 7.33 | stall events 14 | outcomes(seeds 1-42): SDDDDSDSSDDDDDSDDDDDSDDDDSDDSDDDSDDSDDDDDS
+CELL | cautious | ranger / wanderer | wins 0/42 (0.0%), dead 38, stalled 4 | mean floors 4.88 | stall events 11 | outcomes(seeds 1-42): DDDDDDDDDDDDDDDDDDDDDDSDDDSDSDDSDDDDDDDDDD
+CELL | cautious | ranger / nightmare | wins 0/42 (0.0%), dead 40, stalled 2 | mean floors 3.29 | stall events 8 | outcomes(seeds 1-42): DDDDDDDDDDDDDDDDDDDDDDDSDDDDDDDDDDDDDSDDDD
+
+=== WS-3 SWEEP [CAUTIOUS] — SEEDED-BOT MEASUREMENTS ONLY ===
+Policy: cautious: drink hp<50%; bandage if dry; retreat hp<30% adjacent; lowest-hp targeting; smoke on 2+ alerted; trades potion<2 + weapon (20g reserve).
+Seeds: 1-42 (same set in every cell). Turn cap: 600/run. Game: Phase 8 design freeze 31286b3 (40 modules), v1.0.0.
+These numbers must NEVER be merged with the live CDP play (2/25), the pre-mission sim (21/30), or any other policy's table in BALANCE-REPORT.md.
+
+class     difficulty  att  wins  win%   meanFloor  meanTurns  meanTiles  dead  stalled  stallEv  death causes
+knight    delver        42     0    0.0       5.55        206       81.6    39        3       8  boss melee:1, melee enemy:23, other:9, ranged enemy:1, trap:5
+knight    wanderer      42     0    0.0       4.29        146       64.1    41        1       4  melee enemy:26, other:5, ranged enemy:8, trap:2
+knight    nightmare     42     0    0.0       2.64        100       44.7    40        2       9  melee enemy:26, other:3, ranged enemy:11
+rogue     delver        42     0    0.0       5.88        210       84.0    36        6       5  boss melee:1, melee enemy:21, other:7, ranged enemy:5, trap:2
+rogue     wanderer      42     0    0.0       3.55        130       55.4    40        2      10  boss melee:1, melee enemy:28, other:4, ranged enemy:6, trap:1
+rogue     nightmare     42     0    0.0       2.31        124       37.9    39        3      22  melee enemy:33, other:3, ranged enemy:3
+acolyte   delver        42     0    0.0       8.60        315      108.1    35        7       0  melee enemy:13, other:20, trap:2
+acolyte   wanderer      42     0    0.0       5.48        196       85.2    41        1       4  boss melee:1, melee enemy:12, other:26, ranged enemy:1, trap:1
+acolyte   nightmare     42     0    0.0       3.33        114       54.5    41        1       5  melee enemy:11, other:25, ranged enemy:3, trap:2
+ranger    delver        42     0    0.0       7.33        303       99.6    31       11      14  melee enemy:15, other:10, ranged enemy:2, trap:4
+ranger    wanderer      42     0    0.0       4.88        193       74.7    38        4      11  boss melee:1, melee enemy:18, other:10, ranged enemy:6, trap:3
+ranger    nightmare     42     0    0.0       3.29        122       54.0    40        2       8  melee enemy:22, other:8, ranged enemy:7, trap:3
+
+TOTAL [cautious] | 504 runs: 0 wins (0.0%), 461 dead, 43 stalled | mean floors reached 4.76 | stall events 100
+Sweep wall time: 1324.9s
+PASS | SWEEP [cautious] executed all 504 runs (4 classes x 3 difficulties x 42 seeds) | executed=504
+PASS | SWEEP [cautious] every run ended in a valid state (floor 1-25, won/dead/stalled, turns <= cap, no invalid transitions) | invalid=0
+PASS | SWEEP [cautious] no run threw an exception | exceptions=0
+PASS | SWEEP [cautious] every cell has 42 recorded runs
+Wrote /home/hatch/workspace/dungeon-crawler-worktrees/mc-phase8-ws3/tests/harness/mc-phase8-ws3-results-cautious.json (504 per-attempt records)
+CELL | aggressive | knight / delver | wins 0/42 (0.0%), dead 33, stalled 9 | mean floors 6.62 | stall events 0 | outcomes(seeds 1-42): DDSSDDSDDDDDSDDDDDDDDDDDSDDSSDDDDDDSDDDDDS
+CELL | aggressive | knight / wanderer | wins 0/42 (0.0%), dead 40, stalled 2 | mean floors 4.55 | stall events 0 | outcomes(seeds 1-42): DDDDDDDDDDDDDDDDDDDSDDDDDDDDDDDDDDDSDDDDDD
+CELL | aggressive | knight / nightmare | wins 0/42 (0.0%), dead 42, stalled 0 | mean floors 2.95 | stall events 0 | outcomes(seeds 1-42): DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD
+CELL | aggressive | rogue / delver | wins 0/42 (0.0%), dead 32, stalled 10 | mean floors 6.33 | stall events 4 | outcomes(seeds 1-42): SDDDDDDSDSDDSSDDDDDDDDSDSSDDSSDDDDDDDDDDDD
+CELL | aggressive | rogue / wanderer | wins 0/42 (0.0%), dead 41, stalled 1 | mean floors 4.07 | stall events 0 | outcomes(seeds 1-42): DDDDDDDDDDDDDDDDDDDDSDDDDDDDDDDDDDDDDDDDDD
+CELL | aggressive | rogue / nightmare | wins 0/42 (0.0%), dead 42, stalled 0 | mean floors 2.57 | stall events 0 | outcomes(seeds 1-42): DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD
+CELL | aggressive | acolyte / delver | wins 0/42 (0.0%), dead 31, stalled 11 | mean floors 8.14 | stall events 0 | outcomes(seeds 1-42): SDDDDSSDDDDSSDDDDDDSDDDDDDSSSDDDSDDDDDDDDS
+CELL | aggressive | acolyte / wanderer | wins 0/42 (0.0%), dead 41, stalled 1 | mean floors 5.64 | stall events 0 | outcomes(seeds 1-42): DDDDDDDDDDDDSDDDDDDDDDDDDDDDDDDDDDDDDDDDDD
+CELL | aggressive | acolyte / nightmare | wins 0/42 (0.0%), dead 41, stalled 1 | mean floors 3.14 | stall events 0 | outcomes(seeds 1-42): DDDDDDDDDDDDDDDDSDDDDDDDDDDDDDDDDDDDDDDDDD
+CELL | aggressive | ranger / delver | wins 0/42 (0.0%), dead 34, stalled 8 | mean floors 8.14 | stall events 0 | outcomes(seeds 1-42): DDDSDDDDDDDDSSDSSSDDSDDDDDDDDDSDDDDDDDDDDD
+CELL | aggressive | ranger / wanderer | wins 0/42 (0.0%), dead 37, stalled 5 | mean floors 6.26 | stall events 0 | outcomes(seeds 1-42): DSDDDSDDDDDDDDDDDSDDDDDDDDDDSDSDDDDDDDDDDD
+CELL | aggressive | ranger / nightmare | wins 0/42 (0.0%), dead 42, stalled 0 | mean floors 3.50 | stall events 0 | outcomes(seeds 1-42): DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD
+
+=== WS-3 SWEEP [AGGRESSIVE] — SEEDED-BOT MEASUREMENTS ONLY ===
+Policy: aggressive: drink hp<=10; bomb on 3+ adjacent; highest-hp targeting; hunts nearest enemy within 6 steps; trades weapon first.
+Seeds: 1-42 (same set in every cell). Turn cap: 600/run. Game: Phase 8 design freeze 31286b3 (40 modules), v1.0.0.
+These numbers must NEVER be merged with the live CDP play (2/25), the pre-mission sim (21/30), or any other policy's table in BALANCE-REPORT.md.
+
+class     difficulty  att  wins  win%   meanFloor  meanTurns  meanTiles  dead  stalled  stallEv  death causes
+knight    delver        42     0    0.0       6.62        284      104.1    33        9       0  boss melee:1, boss special:1, melee enemy:23, other:7, ranged enemy:1
+knight    wanderer      42     0    0.0       4.55        175       76.7    40        2       0  melee enemy:27, other:10, ranged enemy:3
+knight    nightmare     42     0    0.0       2.95         95       49.4    42        0       0  melee enemy:35, other:5, ranged enemy:2
+rogue     delver        42     0    0.0       6.33        288      105.0    32       10       4  boss special:1, melee enemy:23, other:7, ranged enemy:1
+rogue     wanderer      42     0    0.0       4.07        153       71.0    41        1       0  boss melee:1, melee enemy:32, other:6, ranged enemy:2
+rogue     nightmare     42     0    0.0       2.57         81       46.0    42        0       0  boss special:1, melee enemy:35, other:2, ranged enemy:4
+acolyte   delver        42     0    0.0       8.14        367      126.6    31       11       0  melee enemy:14, other:16, ranged enemy:1
+acolyte   wanderer      42     0    0.0       5.64        225       94.8    41        1       0  boss melee:1, melee enemy:19, other:21
+acolyte   nightmare     42     0    0.0       3.14        105       54.5    41        1       0  melee enemy:19, other:21, ranged enemy:1
+ranger    delver        42     0    0.0       8.14        352      120.1    34        8       0  melee enemy:27, other:6, trap:1
+ranger    wanderer      42     0    0.0       6.26        261       98.0    37        5       0  melee enemy:30, other:7
+ranger    nightmare     42     0    0.0       3.50        116       56.3    42        0       0  melee enemy:35, other:5, ranged enemy:2
+
+TOTAL [aggressive] | 504 runs: 0 wins (0.0%), 456 dead, 48 stalled | mean floors reached 5.16 | stall events 4
+Sweep wall time: 741.3s
+PASS | SWEEP [aggressive] executed all 504 runs (4 classes x 3 difficulties x 42 seeds) | executed=504
+PASS | SWEEP [aggressive] every run ended in a valid state (floor 1-25, won/dead/stalled, turns <= cap, no invalid transitions) | invalid=0
+PASS | SWEEP [aggressive] no run threw an exception | exceptions=0
+PASS | SWEEP [aggressive] every cell has 42 recorded runs
+Wrote /home/hatch/workspace/dungeon-crawler-worktrees/mc-phase8-ws3/tests/harness/mc-phase8-ws3-results-aggressive.json (504 per-attempt records)
+CELL | skilled | knight / delver | wins 0/42 (0.0%), dead 38, stalled 4 | mean floors 6.76 | stall events 0 | outcomes(seeds 1-42): DDDDDDDSDDDDDDDDDDSDDDDDDDDDSDDDDDDSDDDDDD
+CELL | skilled | knight / wanderer | wins 0/42 (0.0%), dead 40, stalled 2 | mean floors 3.90 | stall events 4 | outcomes(seeds 1-42): DDDDDDDDDDDDDDSDSDDDDDDDDDDDDDDDDDDDDDDDDD
+CELL | skilled | knight / nightmare | wins 0/42 (0.0%), dead 41, stalled 1 | mean floors 2.83 | stall events 5 | outcomes(seeds 1-42): DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDS
+CELL | skilled | rogue / delver | wins 0/42 (0.0%), dead 38, stalled 4 | mean floors 6.02 | stall events 4 | outcomes(seeds 1-42): DDDDDDDDDSDDDDDDDDDDDDDDDDDDDSDDDDDSDDDSDD
+CELL | skilled | rogue / wanderer | wins 0/42 (0.0%), dead 40, stalled 2 | mean floors 4.02 | stall events 9 | outcomes(seeds 1-42): DDDDDDDDDSDDDDDDDDDDSDDDDDDDDDDDDDDDDDDDDD
+CELL | skilled | rogue / nightmare | wins 0/42 (0.0%), dead 42, stalled 0 | mean floors 2.43 | stall events 0 | outcomes(seeds 1-42): DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD
+CELL | skilled | acolyte / delver | wins 0/42 (0.0%), dead 37, stalled 5 | mean floors 8.57 | stall events 0 | outcomes(seeds 1-42): DDSDDDDDDDDDSDDDDDDDDDDDDDDDDDSDDDDDDDSDSD
+CELL | skilled | acolyte / wanderer | wins 0/42 (0.0%), dead 36, stalled 6 | mean floors 6.90 | stall events 0 | outcomes(seeds 1-42): DDDDDDDDDSSSDDDDSDDDDDDDDDDDSDSDDDDDDDDDDD
+CELL | skilled | acolyte / nightmare | wins 0/42 (0.0%), dead 42, stalled 0 | mean floors 3.57 | stall events 0 | outcomes(seeds 1-42): DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD
+CELL | skilled | ranger / delver | wins 0/42 (0.0%), dead 36, stalled 6 | mean floors 7.88 | stall events 4 | outcomes(seeds 1-42): DDSSDDDDDDDDDDSDDDDDSDDDDDDDSSDDDDDDDDDDDD
+CELL | skilled | ranger / wanderer | wins 0/42 (0.0%), dead 39, stalled 3 | mean floors 5.17 | stall events 4 | outcomes(seeds 1-42): DDDSDDDDDDDDDDSDDDDDDDDDDDDDDDDDDDDDDDDSDD
+CELL | skilled | ranger / nightmare | wins 0/42 (0.0%), dead 41, stalled 1 | mean floors 3.43 | stall events 5 | outcomes(seeds 1-42): DDDDDDDDDDDDDDDDDDDDSDDDDDDDDDDDDDDDDDDDDD
+
+=== WS-3 SWEEP [SKILLED] — SEEDED-BOT MEASUREMENTS ONLY ===
+Policy: skilled: drink hp<=30%; bandage if dry; bomb on 2+ adjacent with elite/boss or hp<50%; lowest-hp targeting; BFS stairs/boss; trades potion<3 + weapon + relic (30g reserve).
+Seeds: 1-42 (same set in every cell). Turn cap: 600/run. Game: Phase 8 design freeze 31286b3 (40 modules), v1.0.0.
+These numbers must NEVER be merged with the live CDP play (2/25), the pre-mission sim (21/30), or any other policy's table in BALANCE-REPORT.md.
+
+class     difficulty  att  wins  win%   meanFloor  meanTurns  meanTiles  dead  stalled  stallEv  death causes
+knight    delver        42     0    0.0       6.76        237       93.2    38        4       0  melee enemy:19, other:12, ranged enemy:4, trap:3
+knight    wanderer      42     0    0.0       3.90        127       61.3    40        2       4  melee enemy:26, other:7, ranged enemy:4, trap:3
+knight    nightmare     42     0    0.0       2.83         95       46.9    41        1       5  melee enemy:30, other:2, ranged enemy:5, trap:4
+rogue     delver        42     0    0.0       6.02        213       85.1    38        4       4  melee enemy:13, other:13, ranged enemy:6, trap:6
+rogue     wanderer      42     0    0.0       4.02        142       62.5    40        2       9  boss special:1, melee enemy:24, other:8, ranged enemy:7
+rogue     nightmare     42     0    0.0       2.43         61       37.5    42        0       0  melee enemy:31, other:3, ranged enemy:7, trap:1
+acolyte   delver        42     0    0.0       8.57        312      109.2    37        5       0  boss melee:1, exploder blast:1, melee enemy:6, other:28, trap:1
+acolyte   wanderer      42     0    0.0       6.90        253       96.7    36        6       0  boss melee:1, melee enemy:10, other:23, ranged enemy:1, trap:1
+acolyte   nightmare     42     0    0.0       3.57        103       55.6    42        0       0  melee enemy:12, other:26, ranged enemy:3, trap:1
+ranger    delver        42     0    0.0       7.88        294      106.5    36        6       4  boss melee:1, melee enemy:16, other:12, ranged enemy:1, trap:6
+ranger    wanderer      42     0    0.0       5.17        181       76.3    39        3       4  melee enemy:24, other:8, ranged enemy:3, trap:4
+ranger    nightmare     42     0    0.0       3.43        112       55.6    41        1       5  boss melee:2, melee enemy:24, other:8, ranged enemy:3, trap:4
+
+TOTAL [skilled] | 504 runs: 0 wins (0.0%), 470 dead, 34 stalled | mean floors reached 5.13 | stall events 35
+Sweep wall time: 745.8s
+PASS | SWEEP [skilled] executed all 504 runs (4 classes x 3 difficulties x 42 seeds) | executed=504
+PASS | SWEEP [skilled] every run ended in a valid state (floor 1-25, won/dead/stalled, turns <= cap, no invalid transitions) | invalid=0
+PASS | SWEEP [skilled] no run threw an exception | exceptions=0
+PASS | SWEEP [skilled] every cell has 42 recorded runs
+Wrote /home/hatch/workspace/dungeon-crawler-worktrees/mc-phase8-ws3/tests/harness/mc-phase8-ws3-results-skilled.json (504 per-attempt records)
+
+=== D-8.2 PROVISIONAL TARGETS vs SKILLED POLICY (MEASUREMENT ONLY) ===
+Bands are per difficulty, skilled policy, all 4 classes pooled (4 x 42 = 168 runs per band).
+Per-class tables above stay separate; this pooling exists ONLY for the D-8.2 band comparison.
+delver     skilled 0/168 = 0.0%  | target 35-55%  | BELOW band (measurement only — no verdict, no retune)
+wanderer   skilled 0/168 = 0.0%  | target 15-30%  | BELOW band (measurement only — no verdict, no retune)
+nightmare  skilled 0/168 = 0.0%  | target 5-15%  | BELOW band (measurement only — no verdict, no retune)
+Wrote /home/hatch/workspace/dungeon-crawler-worktrees/mc-phase8-ws3/tests/harness/mc-phase8-ws3-results.json (2016 per-attempt records)
+
+=== WS-3 SUMMARY (all policies, seeded-bot measurements only) ===
+novice      0 wins, 448 dead, 56 stalled / 504 | mean floors 4.79 | stall events 0
+cautious    0 wins, 461 dead, 43 stalled / 504 | mean floors 4.76 | stall events 100
+aggressive  0 wins, 456 dead, 48 stalled / 504 | mean floors 5.16 | stall events 4
+skilled     0 wins, 470 dead, 34 stalled / 504 | mean floors 5.13 | stall events 35
+Total runs: 2016 (2,016 required: 2,000 + 16 for the balanced 42-seed design).
+No retuning follows from these tables. No test types merged.
+
+mc-phase8-ws3: 19 PASS, 0 FAIL
+FINAL-EXIT:0
