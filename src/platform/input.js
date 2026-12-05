@@ -1,9 +1,10 @@
 /* src/platform/input.js
  *
  * Globals defined: DIRS, BINDINGS, INPUT_REPEAT_MS, windowFocused, __inputLastMoveAt,
- *   setWindowFocused, dispatchAction, __padPrev, __padLastMove, __padLastDir,
+ *   setWindowFocused, dispatchAction, __attackModeArmed, updateAttackModeBtn,
+ *   __padPrev, __padLastMove, __padLastDir,
  *   pollGamepad, startGame
- * Globals used: gameState, tryMove, drinkPotion, resetRun, focusEl, toggleMute, draw,
+ * Globals used: gameState, tryMove, tryAttack, drinkPotion, resetRun, focusEl, toggleMute, draw,
  *   logMsg, document, window, navigator
  * Source: app/index.html lines 1054-1239
  * Extracted verbatim from app/index.html lines 1054-1239 at c01e2a1 (Phase 2). No logic changes.
@@ -19,6 +20,11 @@
 //
 // Contract:
 //   dispatchAction("move",  {dx, dy})  — step / bump-attack / descend
+//   dispatchAction("attack",{dx, dy})  — explicit attack in a direction:
+//     adjacent bump-attack, Ranger 2-tile shot, or reach-weapon 2-tile
+//     strike (MC-078: a move input never attacks at range, so the
+//     Ranger / reach shot needs this input — Shift+direction on
+//     keyboard, Y+direction on gamepad, ATK toggle + D-pad on touch)
 //   dispatchAction("drink")            — drink a potion
 //   dispatchAction("start")            — start / restart a run
 // Unknown types are ignored (no throw, no turn). dispatchAction returns
@@ -154,7 +160,7 @@ function dispatchAction(type, payload){
   // stays live behind it — deliberately untouched here).
   if((typeof isPaused === "function" && isPaused()) ||
      (typeof isAnyScreenOpen === "function" && isAnyScreenOpen())){
-    if(type === "move" || type === "drink" || type === "merchant" ||
+    if(type === "move" || type === "attack" || type === "drink" || type === "merchant" ||
        type === "bomb" || type === "bandage" || type === "smoke" || type === "buy") return false;
   }
   if(type === "move"){
@@ -168,6 +174,22 @@ function dispatchAction(type, payload){
     }
     if(typeof payload.timeStamp === "number") __inputLastMoveAt = payload.timeStamp;
     tryMove(dx, dy);
+    return true;
+  }
+  // MC-078: explicit attack (Shift+direction / Y+direction / ATK+D-pad).
+  // Repeat-throttled exactly like a move (same cadence, same timestamp
+  // gate), so holding Shift+direction attacks steadily without flooding
+  // turns; a fresh press is never throttled.
+  if(type === "attack"){
+    var adx = Math.sign(payload.dx || 0), ady = Math.sign(payload.dy || 0);
+    if(!adx && !ady) return false;
+    if(payload.repeat){
+      var at = (typeof payload.timeStamp === "number") ? payload.timeStamp : NaN;
+      if(isNaN(at)) return false;
+      if(at - __inputLastMoveAt < INPUT_REPEAT_MS) return false;
+    }
+    if(typeof payload.timeStamp === "number") __inputLastMoveAt = payload.timeStamp;
+    tryAttack(adx, ady);
     return true;
   }
   if(type === "drink"){
@@ -258,15 +280,52 @@ document.addEventListener("keydown", function(ev){
     dispatchAction("daily", { repeat: ev.repeat });
   } else {
     var d = DIRS[action];
-    if(d){ ev.preventDefault(); dispatchAction("move", { dx: d[0], dy: d[1], repeat: ev.repeat, timeStamp: ev.timeStamp }); }
+    if(d){
+      ev.preventDefault();
+      // MC-078: Shift+direction is the explicit ATTACK input (Ranger
+      // 2-tile shot / reach-weapon 2-tile strike); a plain direction
+      // is a move and never attacks at range. Works for arrows and
+      // WASD alike (ev.key "D" with shift is still "D" here).
+      if(ev.shiftKey) dispatchAction("attack", { dx: d[0], dy: d[1], repeat: ev.repeat, timeStamp: ev.timeStamp });
+      else dispatchAction("move", { dx: d[0], dy: d[1], repeat: ev.repeat, timeStamp: ev.timeStamp });
+    }
   }
 });
 document.querySelectorAll("#touch button").forEach(function(btn){
   btn.addEventListener("click", function(){
     var d = DIRS[btn.getAttribute("data-dir")];
-    if(d) dispatchAction("move", { dx: d[0], dy: d[1] });
+    if(!d) return;
+    // MC-078: the ATK toggle (button#attackModeBtn) arms the NEXT
+    // D-pad press as the explicit ATTACK input, then disarms — the
+    // touch equivalent of Shift+direction. A plain D-pad press is a
+    // move and never attacks at range.
+    if(__attackModeArmed){
+      __attackModeArmed = false;
+      updateAttackModeBtn();
+      dispatchAction("attack", { dx: d[0], dy: d[1] });
+    } else {
+      dispatchAction("move", { dx: d[0], dy: d[1] });
+    }
   });
 });
+// MC-078: touch attack-mode toggle. Guarded: a harness stub (or an old
+// page) without the button must never break input wiring at load.
+var __attackModeArmed = false;
+function updateAttackModeBtn(){
+  var b = null;
+  try{ b = document.getElementById("attackModeBtn"); }catch(e){ b = null; }
+  if(!b) return;
+  if(b.classList && b.classList.toggle) b.classList.toggle("armed", __attackModeArmed);
+  b.textContent = __attackModeArmed ? "ATK ●" : "ATK";
+}
+(function(){
+  var atkBtn = null;
+  try{ atkBtn = document.getElementById("attackModeBtn"); }catch(e){ atkBtn = null; }
+  if(atkBtn) atkBtn.addEventListener("click", function(){
+    __attackModeArmed = !__attackModeArmed;
+    updateAttackModeBtn();
+  });
+})();
 document.getElementById("drinkBtn").addEventListener("click", function(){ dispatchAction("drink"); });
 document.getElementById("muteBtn").addEventListener("click", toggleMute);
 
@@ -275,7 +334,9 @@ document.getElementById("muteBtn").addEventListener("click", toggleMute);
 // D-pad (12/13/14/15) or left stick moves — the same dispatchAction()
 // path as the arrow keys. A (0) / Start (9) starts or restarts — the same
 // dispatchAction("start") path as Enter. X (2) / B (1) drinks a potion —
-// the same dispatchAction("drink") path as Q. Buttons are edge-triggered
+// the same dispatchAction("drink") path as Q. Y (3) held with a direction
+// attacks instead of moving (MC-078: the explicit attack input, the
+// gamepad equivalent of Shift+direction). Buttons are edge-triggered
 // (one action per press); a held direction repeats every ~170 ms so a
 // held stick walks steadily. At most one action is dispatched per poll,
 // so a simultaneous button press + held direction can never spend two
@@ -317,7 +378,11 @@ function pollGamepad(now){
         var t = (typeof now === "number") ? now : 0;
         if(dirKey !== __padLastDir || t - __padLastMove >= 170){
           __padLastDir = dirKey; __padLastMove = t;
-          dispatchAction("move", { dx: dx, dy: dy });
+          // MC-078: holding Y (button 3) turns the direction into the
+          // explicit ATTACK input (Ranger / reach 2-tile shot);
+          // direction alone is a move and never attacks at range.
+          if(pressed(3)) dispatchAction("attack", { dx: dx, dy: dy });
+          else dispatchAction("move", { dx: dx, dy: dy });
         }
       } else { __padLastDir = ""; }
     }
@@ -325,7 +390,7 @@ function pollGamepad(now){
   }catch(e){ /* a broken gamepad must never break the game */ }
 }
 window.addEventListener("gamepadconnected", function(ev){
-  try{ logMsg("Gamepad connected — D-pad / stick moves, A starts, X drinks a potion."); }catch(e){}
+  try{ logMsg("Gamepad connected — D-pad / stick moves, A starts, X drinks a potion, Y + direction attacks at range."); }catch(e){}
 });
 
 /* Phase 6 WS-3: start the menu motif after the first gesture on the

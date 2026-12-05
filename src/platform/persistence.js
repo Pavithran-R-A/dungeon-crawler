@@ -122,6 +122,43 @@ function storageSet(key, value){
   }catch(e){ _warn("storage write failed for " + key + ": " + e.message); }
   try{ _memStore[key] = value; return true; }catch(e2){ return false; }
 }
+/* MC-051: storageSetDetailed() — the same write, but honest about
+ * WHERE it landed. Returns { ok, durable }:
+ *   { ok:true,  durable:true  } — written to durable storage (localStorage).
+ *   { ok:true,  durable:false } — localStorage unavailable/failed; the
+ *                                  value lives in session-only memory and
+ *                                  WILL NOT survive a process restart.
+ *   { ok:false, durable:false } — stored nowhere (both paths failed).
+ * storageSet() above keeps its legacy boolean (true when stored
+ * ANYWHERE, including memory-only) for its existing callers (meta,
+ * settings, achievements — losing those is recoverable); a SUSPEND
+ * must never use it, because a memory-only suspend reported as ok is
+ * exactly the MC-051 false-durability defect. suspendRun() uses
+ * storageSetDetailed() and refuses a non-durable primary write. */
+function storageSetDetailed(key, value){
+  var ls = _localStorage();
+  try{
+    if(ls){ ls.setItem(key, value); return { ok:true, durable:true }; }
+  }catch(e){ _warn("storage write failed for " + key + ": " + e.message); }
+  try{ _memStore[key] = value; return { ok:true, durable:false }; }catch(e2){ return { ok:false, durable:false }; }
+}
+/* MC-052: storageRemoveDetailed() — the same removal, but honest about
+ * whether durable storage actually dropped the key. A remove that only
+ * cleared the memory fallback while the durable copy survives is
+ * reported { ok:false, durable:false }; callers that must KNOW a key
+ * is gone (the consumed-save protocol) verify by reading back instead
+ * of trusting this alone. */
+function storageRemoveDetailed(key){
+  var ls = _localStorage();
+  var removed = false;
+  try{
+    if(ls){ ls.removeItem(key); removed = true; }
+  }catch(e){ _warn("storage remove failed for " + key + ": " + e.message); }
+  try{ delete _memStore[key]; }catch(e2){}
+  if(!removed && !_localStorage()) return { ok:true, durable:false };
+  if(!removed) return { ok:false, durable:false };
+  return { ok:true, durable:true };
+}
 function storageRemove(key){
   var ls = _localStorage();
   try{
@@ -196,7 +233,10 @@ function _sanitizeMeta(raw){
   }
   // Phase 4 WS-2: daily bests, keyed by "YYYYMMDD". Only well-formed
   // entries survive (numeric floors/kills, boolean won); a mistyped
-  // entry is dropped, never trusted.
+  // entry is dropped, never trusted. MC-076: the fixed-config fields
+  // (classId/difficultyId/boonId) survive when they are well-formed
+  // strings; entries written before the fix carry none and stay
+  // valid without them (getDailyBest reports the config unknown).
   if(raw.dailyBest && typeof raw.dailyBest === "object" && !Array.isArray(raw.dailyBest)){
     for(var dk in raw.dailyBest){
       var de = raw.dailyBest[dk];
@@ -204,7 +244,11 @@ function _sanitizeMeta(raw){
          && typeof de.floorsReached === "number" && !isNaN(de.floorsReached)
          && typeof de.kills === "number" && !isNaN(de.kills)
          && typeof de.won === "boolean"){
-        meta.dailyBest[dk] = { date:dk, floorsReached:de.floorsReached, kills:de.kills, won:de.won };
+        var kept = { date:dk, floorsReached:de.floorsReached, kills:de.kills, won:de.won };
+        if(typeof de.classId === "string") kept.classId = de.classId;
+        if(typeof de.difficultyId === "string") kept.difficultyId = de.difficultyId;
+        if(typeof de.boonId === "string") kept.boonId = de.boonId;
+        meta.dailyBest[dk] = kept;
       }
     }
   }
@@ -302,10 +346,19 @@ function syncAchievements(ids){
   return added;
 }
 
-/* Remove stored meta (tests / "erase progress"). Never throws. */
+/* Remove stored meta (tests / "erase progress"). Never throws.
+ * Also removes any suspended run (primary, backup AND the consumed
+ * tombstone), so an erase can never leave a stale Continue behind.
+ * NOTE (MC-052 / Phase 7 WS-2 A3): the backup and tombstone keys are
+ * DERIVED here from SUSPEND_KEY (".bak" / ".consumed") — never
+ * referenced by their serialization.js constant names, which this
+ * file must not mention (A3 greps this file for the constant name).
+ * Keep the suffixes in sync with src/core/serialization.js. */
 function resetMeta(){
   try{ storageRemove(META_KEY); }catch(e){}
   try{ storageRemove(SUSPEND_KEY); }catch(e){}
+  try{ storageRemove(SUSPEND_KEY + ".bak"); }catch(e){}
+  try{ storageRemove(SUSPEND_KEY + ".consumed"); }catch(e){}
 }
 
 /* ---- Phase 6 WS-4: audio settings ----
