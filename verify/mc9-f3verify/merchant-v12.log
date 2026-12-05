@@ -1,0 +1,44 @@
+{
+ "gameCommit": "1df29760361adf09b6fb3c7e082760d4aed32a16",
+ "botVersion": "MC9-1.2",
+ "testPolicy": "v12",
+ "wallSec": 34.5,
+ "s1": {
+  "runsReachingF3": 8,
+  "testRunsBuyingOnF3": 8,
+  "controlRunsBuyingOnF3": 2,
+  "testMeanBuysOnF3": 1.38,
+  "controlMeanBuysOnF3": 0.25,
+  "testMeanGoldSpentOnF3": 100.5,
+  "controlMeanGoldSpentOnF3": 18.8,
+  "testMeanTurnsOnF3": 33.5,
+  "controlMeanTurnsOnF3": 29.4
+ },
+ "s2": {
+  "trials": 8,
+  "testReachedMerchant": 8,
+  "testBought": 8,
+  "controlReachedMerchant": 2,
+  "controlBought": 2,
+  "seekStepClosesBfsDistance": "8/8"
+ },
+ "s3": {
+  "pairedRunsLeavingF3": 8,
+  "testVisitedMerchantBroke": 8,
+  "controlVisitedMerchantBroke": 2,
+  "extraTurnsToStairsTestMinusControl": {
+   "median": 4,
+   "all": [
+    0,
+    1,
+    2,
+    4,
+    4,
+    4,
+    5,
+    12
+   ]
+  }
+ }
+}
+-> verify/mc9-f3verify/merchant-scenarios-v12.json

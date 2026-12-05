@@ -1,0 +1,836 @@
+{
+ "driver": "mc9-f3verify-merchant.cjs",
+ "summary": {
+  "gameCommit": "1df29760361adf09b6fb3c7e082760d4aed32a16",
+  "botVersion": "MC9-1.1",
+  "testPolicy": "v11",
+  "wallSec": 40.5,
+  "s1": {
+   "runsReachingF3": 8,
+   "testRunsBuyingOnF3": 6,
+   "controlRunsBuyingOnF3": 2,
+   "testMeanBuysOnF3": 1,
+   "controlMeanBuysOnF3": 0.25,
+   "testMeanGoldSpentOnF3": 72,
+   "controlMeanGoldSpentOnF3": 18.8,
+   "testMeanTurnsOnF3": 32.6,
+   "controlMeanTurnsOnF3": 29.4
+  },
+  "s2": {
+   "trials": 8,
+   "testReachedMerchant": 4,
+   "testBought": 4,
+   "controlReachedMerchant": 2,
+   "controlBought": 2,
+   "seekStepClosesBfsDistance": "8/8"
+  },
+  "s3": {
+   "pairedRunsLeavingF3": 8,
+   "testVisitedMerchantBroke": 4,
+   "controlVisitedMerchantBroke": 2,
+   "extraTurnsToStairsTestMinusControl": {
+    "median": 0,
+    "all": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     5,
+     12
+    ]
+   }
+  }
+ },
+ "s1": [
+  {
+   "seed": 1,
+   "reachedF3": true,
+   "test": {
+    "reachedF3": true,
+    "entry": {
+     "hp": 25,
+     "potions": 4,
+     "gold": 121,
+     "weaponIdx": 7,
+     "merchantBuys": 0,
+     "goldSpent": 0
+    },
+    "turnsOnF3": 29,
+    "leftFloor": true,
+    "died": false,
+    "buysOnF3": 1,
+    "goldSpentOnF3": 70,
+    "floorAtEnd": 4
+   },
+   "control": {
+    "reachedF3": true,
+    "entry": {
+     "hp": 25,
+     "potions": 4,
+     "gold": 121,
+     "weaponIdx": 7,
+     "merchantBuys": 0,
+     "goldSpent": 0
+    },
+    "turnsOnF3": 29,
+    "leftFloor": true,
+    "died": false,
+    "buysOnF3": 1,
+    "goldSpentOnF3": 83,
+    "floorAtEnd": 4
+   }
+  },
+  {
+   "seed": 2,
+   "reachedF3": true,
+   "test": {
+    "reachedF3": true,
+    "entry": {
+     "hp": 19,
+     "potions": 6,
+     "gold": 89,
+     "weaponIdx": 4,
+     "merchantBuys": 0,
+     "goldSpent": 0
+    },
+    "turnsOnF3": 37,
+    "leftFloor": true,
+    "died": false,
+    "buysOnF3": 1,
+    "goldSpentOnF3": 67,
+    "floorAtEnd": 4
+   },
+   "control": {
+    "reachedF3": true,
+    "entry": {
+     "hp": 19,
+     "potions": 6,
+     "gold": 89,
+     "weaponIdx": 4,
+     "merchantBuys": 0,
+     "goldSpent": 0
+    },
+    "turnsOnF3": 32,
+    "leftFloor": true,
+    "died": false,
+    "buysOnF3": 1,
+    "goldSpentOnF3": 67,
+    "floorAtEnd": 4
+   }
+  },
+  {
+   "seed": 3,
+   "reachedF3": true,
+   "test": {
+    "reachedF3": true,
+    "entry": {
+     "hp": 26,
+     "potions": 6,
+     "gold": 92,
+     "weaponIdx": 5,
+     "merchantBuys": 0,
+     "goldSpent": 0
+    },
+    "turnsOnF3": 23,
+    "leftFloor": true,
+    "died": false,
+    "buysOnF3": 1,
+    "goldSpentOnF3": 71,
+    "floorAtEnd": 4
+   },
+   "control": {
+    "reachedF3": true,
+    "entry": {
+     "hp": 26,
+     "potions": 6,
+     "gold": 92,
+     "weaponIdx": 5,
+     "merchantBuys": 0,
+     "goldSpent": 0
+    },
+    "turnsOnF3": 21,
+    "leftFloor": true,
+    "died": false,
+    "buysOnF3": 0,
+    "goldSpentOnF3": 0,
+    "floorAtEnd": 4
+   }
+  },
+  {
+   "seed": 4,
+   "reachedF3": true,
+   "test": {
+    "reachedF3": true,
+    "entry": {
+     "hp": 20,
+     "potions": 5,
+     "gold": 145,
+     "weaponIdx": 7,
+     "merchantBuys": 0,
+     "goldSpent": 0
+    },
+    "turnsOnF3": 52,
+    "leftFloor": true,
+    "died": false,
+    "buysOnF3": 2,
+    "goldSpentOnF3": 153,
+    "floorAtEnd": 4
+   },
+   "control": {
+    "reachedF3": true,
+    "entry": {
+     "hp": 20,
+     "potions": 5,
+     "gold": 145,
+     "weaponIdx": 7,
+     "merchantBuys": 0,
+     "goldSpent": 0
+    },
+    "turnsOnF3": 36,
+    "leftFloor": true,
+    "died": false,
+    "buysOnF3": 0,
+    "goldSpentOnF3": 0,
+    "floorAtEnd": 4
+   }
+  },
+  {
+   "seed": 5,
+   "reachedF3": true,
+   "test": {
+    "reachedF3": true,
+    "entry": {
+     "hp": 23,
+     "potions": 6,
+     "gold": 130,
+     "weaponIdx": 7,
+     "merchantBuys": 0,
+     "goldSpent": 0
+    },
+    "turnsOnF3": 32,
+    "leftFloor": true,
+    "died": false,
+    "buysOnF3": 0,
+    "goldSpentOnF3": 0,
+    "floorAtEnd": 4
+   },
+   "control": {
+    "reachedF3": true,
+    "entry": {
+     "hp": 23,
+     "potions": 6,
+     "gold": 130,
+     "weaponIdx": 7,
+     "merchantBuys": 0,
+     "goldSpent": 0
+    },
+    "turnsOnF3": 32,
+    "leftFloor": true,
+    "died": false,
+    "buysOnF3": 0,
+    "goldSpentOnF3": 0,
+    "floorAtEnd": 4
+   }
+  },
+  {
+   "seed": 6,
+   "reachedF3": true,
+   "test": {
+    "reachedF3": true,
+    "entry": {
+     "hp": 17,
+     "potions": 5,
+     "gold": 109,
+     "weaponIdx": 7,
+     "merchantBuys": 0,
+     "goldSpent": 0
+    },
+    "turnsOnF3": 35,
+    "leftFloor": true,
+    "died": false,
+    "buysOnF3": 1,
+    "goldSpentOnF3": 70,
+    "floorAtEnd": 4
+   },
+   "control": {
+    "reachedF3": true,
+    "entry": {
+     "hp": 17,
+     "potions": 5,
+     "gold": 109,
+     "weaponIdx": 7,
+     "merchantBuys": 0,
+     "goldSpent": 0
+    },
+    "turnsOnF3": 35,
+    "leftFloor": true,
+    "died": false,
+    "buysOnF3": 0,
+    "goldSpentOnF3": 0,
+    "floorAtEnd": 4
+   }
+  },
+  {
+   "seed": 7,
+   "reachedF3": true,
+   "test": {
+    "reachedF3": true,
+    "entry": {
+     "hp": 35,
+     "potions": 2,
+     "gold": 106,
+     "weaponIdx": 6,
+     "merchantBuys": 0,
+     "goldSpent": 0
+    },
+    "turnsOnF3": 29,
+    "leftFloor": true,
+    "died": false,
+    "buysOnF3": 2,
+    "goldSpentOnF3": 145,
+    "floorAtEnd": 4
+   },
+   "control": {
+    "reachedF3": true,
+    "entry": {
+     "hp": 35,
+     "potions": 2,
+     "gold": 106,
+     "weaponIdx": 6,
+     "merchantBuys": 0,
+     "goldSpent": 0
+    },
+    "turnsOnF3": 26,
+    "leftFloor": true,
+    "died": false,
+    "buysOnF3": 0,
+    "goldSpentOnF3": 0,
+    "floorAtEnd": 4
+   }
+  },
+  {
+   "seed": 8,
+   "reachedF3": true,
+   "test": {
+    "reachedF3": true,
+    "entry": {
+     "hp": 24,
+     "potions": 3,
+     "gold": 125,
+     "weaponIdx": 6,
+     "merchantBuys": 0,
+     "goldSpent": 0
+    },
+    "turnsOnF3": 24,
+    "leftFloor": true,
+    "died": false,
+    "buysOnF3": 0,
+    "goldSpentOnF3": 0,
+    "floorAtEnd": 4
+   },
+   "control": {
+    "reachedF3": true,
+    "entry": {
+     "hp": 24,
+     "potions": 3,
+     "gold": 125,
+     "weaponIdx": 6,
+     "merchantBuys": 0,
+     "goldSpent": 0
+    },
+    "turnsOnF3": 24,
+    "leftFloor": true,
+    "died": false,
+    "buysOnF3": 0,
+    "goldSpentOnF3": 0,
+    "floorAtEnd": 4
+   }
+  }
+ ],
+ "s2": [
+  {
+   "seed": 1,
+   "test": {
+    "seed": 1,
+    "setup": true,
+    "merchantDistAtSetup": 18,
+    "steps": 29,
+    "minMerchantDist": 1,
+    "reachedMerchant": true,
+    "bought": true,
+    "buys": 2,
+    "goldSpent": 94,
+    "floorAtEnd": 3,
+    "died": false
+   },
+   "control": {
+    "seed": 1,
+    "setup": true,
+    "merchantDistAtSetup": 18,
+    "steps": 29,
+    "minMerchantDist": 1,
+    "reachedMerchant": true,
+    "bought": true,
+    "buys": 2,
+    "goldSpent": 107,
+    "floorAtEnd": 3,
+    "died": false
+   },
+   "probe": {
+    "step": [
+     1,
+     0
+    ],
+    "bfsDistBefore": 21,
+    "bfsDistAfterStep": 20,
+    "closesDistance": true,
+    "steppedOnStairs": false
+   }
+  },
+  {
+   "seed": 2,
+   "test": {
+    "seed": 2,
+    "setup": true,
+    "merchantDistAtSetup": 13,
+    "steps": 26,
+    "minMerchantDist": 1,
+    "reachedMerchant": true,
+    "bought": true,
+    "buys": 2,
+    "goldSpent": 91,
+    "floorAtEnd": 3,
+    "died": false
+   },
+   "control": {
+    "seed": 2,
+    "setup": true,
+    "merchantDistAtSetup": 13,
+    "steps": 26,
+    "minMerchantDist": 1,
+    "reachedMerchant": true,
+    "bought": true,
+    "buys": 2,
+    "goldSpent": 91,
+    "floorAtEnd": 3,
+    "died": false
+   },
+   "probe": {
+    "step": [
+     1,
+     0
+    ],
+    "bfsDistBefore": 16,
+    "bfsDistAfterStep": 15,
+    "closesDistance": true,
+    "steppedOnStairs": false
+   }
+  },
+  {
+   "seed": 3,
+   "test": {
+    "seed": 3,
+    "setup": true,
+    "merchantDistAtSetup": 26,
+    "steps": 36,
+    "minMerchantDist": 2,
+    "reachedMerchant": false,
+    "bought": false,
+    "buys": 0,
+    "goldSpent": 0,
+    "floorAtEnd": 4,
+    "died": false
+   },
+   "control": {
+    "seed": 3,
+    "setup": true,
+    "merchantDistAtSetup": 26,
+    "steps": 36,
+    "minMerchantDist": 2,
+    "reachedMerchant": false,
+    "bought": false,
+    "buys": 0,
+    "goldSpent": 0,
+    "floorAtEnd": 4,
+    "died": false
+   },
+   "probe": {
+    "step": [
+     1,
+     0
+    ],
+    "bfsDistBefore": 25,
+    "bfsDistAfterStep": 24,
+    "closesDistance": true,
+    "steppedOnStairs": false
+   }
+  },
+  {
+   "seed": 4,
+   "test": {
+    "seed": 4,
+    "setup": true,
+    "merchantDistAtSetup": 6,
+    "steps": 7,
+    "minMerchantDist": 2,
+    "reachedMerchant": false,
+    "bought": false,
+    "buys": 0,
+    "goldSpent": 0,
+    "floorAtEnd": 4,
+    "died": false
+   },
+   "control": {
+    "seed": 4,
+    "setup": true,
+    "merchantDistAtSetup": 6,
+    "steps": 7,
+    "minMerchantDist": 2,
+    "reachedMerchant": false,
+    "bought": false,
+    "buys": 0,
+    "goldSpent": 0,
+    "floorAtEnd": 4,
+    "died": false
+   },
+   "probe": {
+    "step": [
+     1,
+     0
+    ],
+    "bfsDistBefore": 5,
+    "bfsDistAfterStep": 4,
+    "closesDistance": true,
+    "steppedOnStairs": false
+   }
+  },
+  {
+   "seed": 5,
+   "test": {
+    "seed": 5,
+    "setup": true,
+    "merchantDistAtSetup": 33,
+    "steps": 42,
+    "minMerchantDist": 2,
+    "reachedMerchant": false,
+    "bought": false,
+    "buys": 0,
+    "goldSpent": 0,
+    "floorAtEnd": 4,
+    "died": false
+   },
+   "control": {
+    "seed": 5,
+    "setup": true,
+    "merchantDistAtSetup": 33,
+    "steps": 42,
+    "minMerchantDist": 2,
+    "reachedMerchant": false,
+    "bought": false,
+    "buys": 0,
+    "goldSpent": 0,
+    "floorAtEnd": 4,
+    "died": false
+   },
+   "probe": {
+    "step": [
+     1,
+     0
+    ],
+    "bfsDistBefore": 32,
+    "bfsDistAfterStep": 31,
+    "closesDistance": true,
+    "steppedOnStairs": false
+   }
+  },
+  {
+   "seed": 6,
+   "test": {
+    "seed": 6,
+    "setup": true,
+    "merchantDistAtSetup": 26,
+    "steps": 38,
+    "minMerchantDist": 1,
+    "reachedMerchant": true,
+    "bought": true,
+    "buys": 1,
+    "goldSpent": 70,
+    "floorAtEnd": 3,
+    "died": false
+   },
+   "control": {
+    "seed": 6,
+    "setup": true,
+    "merchantDistAtSetup": 26,
+    "steps": 38,
+    "minMerchantDist": 2,
+    "reachedMerchant": false,
+    "bought": false,
+    "buys": 0,
+    "goldSpent": 0,
+    "floorAtEnd": 4,
+    "died": false
+   },
+   "probe": {
+    "step": [
+     1,
+     0
+    ],
+    "bfsDistBefore": 25,
+    "bfsDistAfterStep": 24,
+    "closesDistance": true,
+    "steppedOnStairs": false
+   }
+  },
+  {
+   "seed": 7,
+   "test": {
+    "seed": 7,
+    "setup": true,
+    "merchantDistAtSetup": 11,
+    "steps": 18,
+    "minMerchantDist": 1,
+    "reachedMerchant": true,
+    "bought": true,
+    "buys": 3,
+    "goldSpent": 169,
+    "floorAtEnd": 3,
+    "died": false
+   },
+   "control": {
+    "seed": 7,
+    "setup": true,
+    "merchantDistAtSetup": 11,
+    "steps": 17,
+    "minMerchantDist": 2,
+    "reachedMerchant": false,
+    "bought": false,
+    "buys": 0,
+    "goldSpent": 0,
+    "floorAtEnd": 4,
+    "died": false
+   },
+   "probe": {
+    "step": [
+     1,
+     0
+    ],
+    "bfsDistBefore": 10,
+    "bfsDistAfterStep": 9,
+    "closesDistance": true,
+    "steppedOnStairs": false
+   }
+  },
+  {
+   "seed": 8,
+   "test": {
+    "seed": 8,
+    "setup": true,
+    "merchantDistAtSetup": 17,
+    "steps": 23,
+    "minMerchantDist": 2,
+    "reachedMerchant": false,
+    "bought": false,
+    "buys": 0,
+    "goldSpent": 0,
+    "floorAtEnd": 4,
+    "died": false
+   },
+   "control": {
+    "seed": 8,
+    "setup": true,
+    "merchantDistAtSetup": 17,
+    "steps": 23,
+    "minMerchantDist": 2,
+    "reachedMerchant": false,
+    "bought": false,
+    "buys": 0,
+    "goldSpent": 0,
+    "floorAtEnd": 4,
+    "died": false
+   },
+   "probe": {
+    "step": [
+     0,
+     1
+    ],
+    "bfsDistBefore": 16,
+    "bfsDistAfterStep": 15,
+    "closesDistance": true,
+    "steppedOnStairs": false
+   }
+  }
+ ],
+ "s3": [
+  {
+   "seed": 1,
+   "test": {
+    "setup": true,
+    "stepsToLeaveF3": 30,
+    "leftFloor": true,
+    "died": false,
+    "minMerchantDist": 1,
+    "visitedMerchant": true,
+    "buys": 0
+   },
+   "control": {
+    "setup": true,
+    "stepsToLeaveF3": 30,
+    "leftFloor": true,
+    "died": false,
+    "minMerchantDist": 1,
+    "visitedMerchant": true,
+    "buys": 0
+   }
+  },
+  {
+   "seed": 2,
+   "test": {
+    "setup": true,
+    "stepsToLeaveF3": 39,
+    "leftFloor": true,
+    "died": false,
+    "minMerchantDist": 1,
+    "visitedMerchant": true,
+    "buys": 0
+   },
+   "control": {
+    "setup": true,
+    "stepsToLeaveF3": 27,
+    "leftFloor": true,
+    "died": false,
+    "minMerchantDist": 1,
+    "visitedMerchant": true,
+    "buys": 0
+   }
+  },
+  {
+   "seed": 3,
+   "test": {
+    "setup": true,
+    "stepsToLeaveF3": 36,
+    "leftFloor": true,
+    "died": false,
+    "minMerchantDist": 2,
+    "visitedMerchant": false,
+    "buys": 0
+   },
+   "control": {
+    "setup": true,
+    "stepsToLeaveF3": 36,
+    "leftFloor": true,
+    "died": false,
+    "minMerchantDist": 2,
+    "visitedMerchant": false,
+    "buys": 0
+   }
+  },
+  {
+   "seed": 4,
+   "test": {
+    "setup": true,
+    "stepsToLeaveF3": 7,
+    "leftFloor": true,
+    "died": false,
+    "minMerchantDist": 2,
+    "visitedMerchant": false,
+    "buys": 0
+   },
+   "control": {
+    "setup": true,
+    "stepsToLeaveF3": 7,
+    "leftFloor": true,
+    "died": false,
+    "minMerchantDist": 2,
+    "visitedMerchant": false,
+    "buys": 0
+   }
+  },
+  {
+   "seed": 5,
+   "test": {
+    "setup": true,
+    "stepsToLeaveF3": 42,
+    "leftFloor": true,
+    "died": false,
+    "minMerchantDist": 2,
+    "visitedMerchant": false,
+    "buys": 0
+   },
+   "control": {
+    "setup": true,
+    "stepsToLeaveF3": 42,
+    "leftFloor": true,
+    "died": false,
+    "minMerchantDist": 2,
+    "visitedMerchant": false,
+    "buys": 0
+   }
+  },
+  {
+   "seed": 6,
+   "test": {
+    "setup": true,
+    "stepsToLeaveF3": 39,
+    "leftFloor": true,
+    "died": false,
+    "minMerchantDist": 1,
+    "visitedMerchant": true,
+    "buys": 1
+   },
+   "control": {
+    "setup": true,
+    "stepsToLeaveF3": 38,
+    "leftFloor": true,
+    "died": false,
+    "minMerchantDist": 2,
+    "visitedMerchant": false,
+    "buys": 0
+   }
+  },
+  {
+   "seed": 7,
+   "test": {
+    "setup": true,
+    "stepsToLeaveF3": 22,
+    "leftFloor": true,
+    "died": false,
+    "minMerchantDist": 1,
+    "visitedMerchant": true,
+    "buys": 0
+   },
+   "control": {
+    "setup": true,
+    "stepsToLeaveF3": 17,
+    "leftFloor": true,
+    "died": false,
+    "minMerchantDist": 2,
+    "visitedMerchant": false,
+    "buys": 0
+   }
+  },
+  {
+   "seed": 8,
+   "test": {
+    "setup": true,
+    "stepsToLeaveF3": 23,
+    "leftFloor": true,
+    "died": false,
+    "minMerchantDist": 2,
+    "visitedMerchant": false,
+    "buys": 0
+   },
+   "control": {
+    "setup": true,
+    "stepsToLeaveF3": 23,
+    "leftFloor": true,
+    "died": false,
+    "minMerchantDist": 2,
+    "visitedMerchant": false,
+    "buys": 0
+   }
+  }
+ ]
+}
