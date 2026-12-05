@@ -1,0 +1,66 @@
+=== (A) arena bot duels: BOT11 vs BOT10, EXPECTED, 10 seeds/cell ===
+Bone King            BOT11 {"w":120,"n":120,"struck":0,"dodged":55,"blocked":0} | BOT10 {"w":120,"n":120,"struck":21,"dodged":0,"blocked":0}
+Drowned Duchess      BOT11 {"w":120,"n":120,"struck":0,"dodged":37,"blocked":0} | BOT10 {"w":114,"n":120,"struck":20,"dodged":0,"blocked":0}
+Ember Matriarch      BOT11 {"w":120,"n":120,"struck":0,"dodged":83,"blocked":0} | BOT10 {"w":108,"n":120,"struck":43,"dodged":0,"blocked":0}
+Spore Mother         BOT11 {"w":120,"n":120,"struck":0,"dodged":16,"blocked":0} | BOT10 {"w":120,"n":120,"struck":0,"dodged":0,"blocked":0}
+Crypt Sovereign      BOT11 {"w":120,"n":120,"struck":0,"dodged":41,"blocked":0} | BOT10 {"w":113,"n":120,"struck":13,"dodged":0,"blocked":0}
+=== (B) real floors: DODGE vs BOT11 vs BOT10, wanderer/knight/EXPECTED, 10 seeds/boss ===
+Bone King            DODGE  W 9/10 struck 0 dodged 6 events 6 blocked 0 drinkFirst 0 other 0
+Bone King            BOT11  W 9/10 struck 0 dodged 7 events 7 blocked 0 drinkFirst 0 other 0
+Bone King            BOT10  W 8/10 struck 5 dodged 0 events 6 blocked 0 drinkFirst 0 other 5
+Drowned Duchess      DODGE  W 7/10 struck 1 dodged 3 events 4 blocked 0 drinkFirst 1 other 0
+Drowned Duchess      BOT11  W 8/10 struck 0 dodged 7 events 7 blocked 0 drinkFirst 0 other 0
+Drowned Duchess      BOT10  W 8/10 struck 6 dodged 0 events 7 blocked 0 drinkFirst 0 other 6
+Ember Matriarch      DODGE  W 2/10 struck 3 dodged 6 events 9 blocked 1 drinkFirst 0 other 2
+Ember Matriarch      BOT11  W 3/10 struck 0 dodged 8 events 8 blocked 0 drinkFirst 0 other 0
+Ember Matriarch      BOT10  W 4/10 struck 5 dodged 0 events 7 blocked 0 drinkFirst 0 other 5
+Spore Mother         DODGE  W 3/10 struck 1 dodged 5 events 6 blocked 0 drinkFirst 1 other 0
+Spore Mother         BOT11  W 6/10 struck 0 dodged 5 events 5 blocked 0 drinkFirst 0 other 0
+Spore Mother         BOT10  W 5/10 struck 4 dodged 0 events 5 blocked 0 drinkFirst 0 other 4
+Crypt Sovereign      DODGE  W 2/10 struck 1 dodged 2 events 3 blocked 0 drinkFirst 1 other 0
+Crypt Sovereign      BOT11  W 3/10 struck 0 dodged 2 events 2 blocked 0 drinkFirst 0 other 0
+Crypt Sovereign      BOT10  W 2/10 struck 1 dodged 0 events 2 blocked 0 drinkFirst 0 other 1
+=== (C) synthetic blocked escape: hero adjacent, telegraph set, adds on escape tiles ===
+Bone King            seed 7 blocked 0 escapesBefore 3 hero 11,10 -> 11,11 dAfter 1 resolved false fizzled true dmg 0
+Bone King            seed 7 blocked 1 escapesBefore 2 hero 11,10 -> 11,11 dAfter 1 resolved false fizzled true dmg 0
+Bone King            seed 7 blocked 2 escapesBefore 1 hero 11,10 -> 11,11 dAfter 1 resolved false fizzled true dmg 0
+Bone King            seed 7 blocked 3 escapesBefore 0 hero 11,10 -> 11,10 dAfter 1 resolved true fizzled false dmg 10
+Bone King            seed 8 blocked 3 escapesBefore 0 hero 11,10 -> 11,10 dAfter 1 resolved true fizzled false dmg 21
+Bone King            seed 9 blocked 3 escapesBefore 0 hero 11,10 -> 11,10 dAfter 1 resolved true fizzled false dmg 21
+Bone King            seed 10 blocked 3 escapesBefore 0 hero 11,10 -> 11,10 dAfter 1 resolved true fizzled false dmg 21
+Bone King            seed 11 blocked 3 escapesBefore 0 hero 11,10 -> 11,10 dAfter 1 resolved true fizzled false dmg 21
+Drowned Duchess      seed 7 blocked 0 escapesBefore 3 hero 11,10 -> 11,11 dAfter 1 resolved false fizzled true dmg 0
+Drowned Duchess      seed 7 blocked 1 escapesBefore 2 hero 11,10 -> 11,11 dAfter 1 resolved false fizzled true dmg 0
+Drowned Duchess      seed 7 blocked 2 escapesBefore 1 hero 11,10 -> 11,11 dAfter 1 resolved false fizzled true dmg 0
+Drowned Duchess      seed 7 blocked 3 escapesBefore 0 hero 11,10 -> 11,10 dAfter 1 resolved true fizzled false dmg 14
+Drowned Duchess      seed 8 blocked 3 escapesBefore 0 hero 11,10 -> 11,10 dAfter 1 resolved true fizzled false dmg 29
+Drowned Duchess      seed 9 blocked 3 escapesBefore 0 hero 11,10 -> 11,10 dAfter 1 resolved true fizzled false dmg 29
+Drowned Duchess      seed 10 blocked 3 escapesBefore 0 hero 11,10 -> 11,10 dAfter 1 resolved true fizzled false dmg 29
+Drowned Duchess      seed 11 blocked 3 escapesBefore 0 hero 11,10 -> 11,10 dAfter 1 resolved true fizzled false dmg 29
+Ember Matriarch      seed 7 blocked 0 escapesBefore 3 hero 11,10 -> 11,11 dAfter 1 resolved false fizzled true dmg 0
+Ember Matriarch      seed 7 blocked 1 escapesBefore 2 hero 11,10 -> 11,11 dAfter 1 resolved false fizzled true dmg 0
+Ember Matriarch      seed 7 blocked 2 escapesBefore 1 hero 11,10 -> 11,11 dAfter 1 resolved false fizzled true dmg 0
+Ember Matriarch      seed 7 blocked 3 escapesBefore 0 hero 11,10 -> 11,10 dAfter 1 resolved true fizzled false dmg 20
+Ember Matriarch      seed 8 blocked 3 escapesBefore 0 hero 11,10 -> 11,10 dAfter 1 resolved true fizzled false dmg 40
+Ember Matriarch      seed 9 blocked 3 escapesBefore 0 hero 11,10 -> 11,10 dAfter 1 resolved true fizzled false dmg 40
+Ember Matriarch      seed 10 blocked 3 escapesBefore 0 hero 11,10 -> 11,10 dAfter 1 resolved true fizzled false dmg 40
+Ember Matriarch      seed 11 blocked 3 escapesBefore 0 hero 11,10 -> 11,10 dAfter 1 resolved true fizzled false dmg 40
+Spore Mother         seed 7 blocked 0 escapesBefore 3 hero 11,10 -> 11,11 dAfter 1 resolved false fizzled true dmg 0
+Spore Mother         seed 7 blocked 1 escapesBefore 2 hero 11,10 -> 11,11 dAfter 1 resolved false fizzled true dmg 0
+Spore Mother         seed 7 blocked 2 escapesBefore 1 hero 11,10 -> 11,11 dAfter 1 resolved false fizzled true dmg 0
+Spore Mother         seed 7 blocked 3 escapesBefore 0 hero 11,10 -> 11,10 dAfter 1 resolved true fizzled false dmg 24
+Spore Mother         seed 8 blocked 3 escapesBefore 0 hero 11,10 -> 11,10 dAfter 1 resolved true fizzled false dmg 47
+Spore Mother         seed 9 blocked 3 escapesBefore 0 hero 11,10 -> 11,10 dAfter 1 resolved true fizzled false dmg 47
+Spore Mother         seed 10 blocked 3 escapesBefore 0 hero 11,10 -> 11,10 dAfter 1 resolved true fizzled false dmg 47
+Spore Mother         seed 11 blocked 3 escapesBefore 0 hero 11,10 -> 11,10 dAfter 1 resolved true fizzled false dmg 47
+Crypt Sovereign      seed 7 blocked 0 escapesBefore 3 hero 11,10 -> 11,11 dAfter 1 resolved false fizzled true dmg 0
+Crypt Sovereign      seed 7 blocked 1 escapesBefore 2 hero 11,10 -> 11,11 dAfter 1 resolved false fizzled true dmg 0
+Crypt Sovereign      seed 7 blocked 2 escapesBefore 1 hero 11,10 -> 11,11 dAfter 1 resolved false fizzled true dmg 0
+Crypt Sovereign      seed 7 blocked 3 escapesBefore 0 hero 11,10 -> 11,10 dAfter 1 resolved true fizzled false dmg 30
+Crypt Sovereign      seed 8 blocked 3 escapesBefore 0 hero 11,10 -> 11,10 dAfter 1 resolved true fizzled false dmg 58
+Crypt Sovereign      seed 9 blocked 3 escapesBefore 0 hero 11,10 -> 11,10 dAfter 1 resolved true fizzled false dmg 58
+Crypt Sovereign      seed 10 blocked 3 escapesBefore 0 hero 11,10 -> 11,10 dAfter 1 resolved true fizzled false dmg 58
+Crypt Sovereign      seed 11 blocked 3 escapesBefore 0 hero 11,10 -> 11,10 dAfter 1 resolved true fizzled false dmg 58
+
+errors=0 arena=1200 real=150 blocked=100
+wrote verify/mc9-counterplay-live-probe-results.json
