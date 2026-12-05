@@ -132,7 +132,7 @@ function playerAttack(e, dmgOverride){
       if(typeof bumpStat === "function") bumpStat("eliteKills", 1);
       if(typeof fireAchievementEvent === "function") fireAchievementEvent("eliteKill");
     }
-    if(!e.boss && RNG.next() < 0.35 * potionDropMult() && !itemAt(dropX, dropY)){
+    if(!e.boss && RNG.next() < 0.40 * potionDropMult() && !itemAt(dropX, dropY)){ // Phase 8 R-2: kill potion-drop 35% -> 40% (0-potions deaths dominate, WS-3 §3 / WS-4)
       items.push({kind:"potion", x:dropX, y:dropY});
       logMsg("The " + e.name + " dropped a potion!");
     }

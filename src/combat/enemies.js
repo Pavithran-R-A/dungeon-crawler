@@ -51,7 +51,7 @@ var ENEMY_TYPES = {
   mite:     { name:"Slime Mite", glyph:"🔹", hp:function(f){ return 2 + f; }, atk:function(f){ return 1 + Math.floor(f/3); }, color:"#b388eb",
     behavior:"swarmer", group:true, minFloor:4, weights:{mossy:1, flooded:2, ember:0, fungal:3, bone:1} },
   acolyte:  { name:"Moss Acolyte", glyph:"🌿", hp:function(f){ return 6 + f*2; }, atk:function(f){ return 2 + Math.floor(f/2); }, color:"#8fce6e",
-    behavior:"healer", minFloor:3, weights:{mossy:3, flooded:1, ember:0, fungal:2, bone:1} },
+    behavior:"healer", minFloor:4, weights:{mossy:3, flooded:1, ember:0, fungal:2, bone:1} }, // Phase 8 R-1: healer unlock staggered off floor 3 (was 3; floor-3 death spike, WS-3 §5)
   molefiend:{ name:"Molefiend", glyph:"🦡", hp:function(f){ return 7 + f*3; }, atk:function(f){ return 3 + Math.floor(f/2); }, color:"#8a7a5c",
     behavior:"burrower", minFloor:5, weights:{mossy:2, flooded:1, ember:1, fungal:2, bone:2} },
   wisp:     { name:"Volatile Wisp", glyph:"💥", hp:function(f){ return 4 + f*2; }, atk:function(f){ return 2 + Math.floor(f/2); }, color:"#ff9f43",
@@ -65,7 +65,7 @@ var ENEMY_TYPES = {
   ogre:     { name:"Crypt Ogre", glyph:"👹", hp:function(f){ return 16 + f*5; }, atk:function(f){ return 5 + Math.floor(f/2); }, color:"#7d8c5c",
     behavior:"bruiser", minFloor:8, weights:{mossy:1, flooded:1, ember:2, fungal:1, bone:2} },
   thief:    { name:"Crypt Thief", glyph:"🥷", hp:function(f){ return 5 + f*2; }, atk:function(f){ return 2 + Math.floor(f/2); }, color:"#5c6b7a",
-    behavior:"thief", minFloor:3, weights:{mossy:2, flooded:1, ember:1, fungal:1, bone:2} },
+    behavior:"thief", minFloor:4, weights:{mossy:2, flooded:1, ember:1, fungal:1, bone:2} }, // Phase 8 R-1: thief unlock staggered off floor 3 (was 3; floor-3 death spike, WS-3 §5)
   cultist:  { name:"Ember Cultist", glyph:"🧙", hp:function(f){ return 6 + f*2; }, atk:function(f){ return 2 + Math.floor(f/2); }, color:"#e05d44",
     behavior:"summoner", minFloor:11, weights:{mossy:0, flooded:1, ember:3, fungal:1, bone:2} },
   sporefiend:{ name:"Sporefiend", glyph:"🦠", hp:function(f){ return 8 + f*3; }, atk:function(f){ return 2 + Math.floor(f/2); }, color:"#a3c14a",
