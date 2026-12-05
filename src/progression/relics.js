@@ -214,6 +214,15 @@ function grantRelic(source, opts){
     var relic = (typeof choice === "function") ? choice(pool) : pool[0];
     var result = applyRelic(player, relic.id, (opts && opts.unidentified) ? {hideIdentity:true} : undefined);
     if(!result || !result.ok) return null;
+    // Phase 8 F-2: a granted relic IS a found relic. Elite/shrine grants
+    // bypass the pickup path in turn-engine.js, so runStats.relicsFound
+    // undercounted them (WS-4: 416 relics in 82/100 live attempts).
+    // Mirror the pickup bump here, once, at the single grant seam.
+    if(typeof bumpStat === "function"){
+      bumpStat("relicsFound", 1);
+      if(relic.cursed) bumpStat("cursedRelicsFound", 1);
+    }
+    if(typeof fireAchievementEvent === "function") fireAchievementEvent("relic");
     return relic;
   }catch(e){ return null; }
 }
