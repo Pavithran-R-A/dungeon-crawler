@@ -435,16 +435,22 @@ function freshRun(G, cls, seed) {
     G.player.relics.length === relicsBefore + 1 && G.runStats.eliteKills === 1,
     'relics=' + G.player.relics.length + ' eliteKills=' + G.runStats.eliteKills);
   // Ground vault relic: step on it, identity hidden.
+  // NOTE (Phase 8 integration, F-2 fix): the E3 elite kill above now
+  // correctly bumps runStats.relicsFound (the F-2 bug meant it did
+  // not), so E4 asserts the pickup adds ONE more, not a total of 1.
+  // The old `=== 1` encoded the bug; corrected 2026-12-05, see
+  // PHASE8-INTEGRATION.md §5.
   t = adjacentFreeTile(G);
   G.items = [{ kind: 'relic', relicId: 'lucky-coin', x: t.x, y: t.y, unidentified: true }];
+  const foundBeforeE4 = G.runStats.relicsFound;
   const logBefore = G.messages.join(' ');
   G.dispatchAction('move', { dx: t.dx, dy: t.dy });
   const logAfter = G.messages.join(' ');
   check('E4 vault ground relic pickup applies hidden (unidentifiedRelics tracks it)',
     G.player.relics.indexOf('lucky-coin') !== -1
     && (G.player.unidentifiedRelics || []).indexOf('lucky-coin') !== -1
-    && G.runStats.relicsFound === 1,
-    'relics=' + JSON.stringify(G.player.relics));
+    && G.runStats.relicsFound === foundBeforeE4 + 1,
+    'relics=' + JSON.stringify(G.player.relics) + ' relicsFound ' + foundBeforeE4 + ' -> ' + G.runStats.relicsFound);
   check('E5 vault pickup log never names the hidden relic',
     logAfter.indexOf('Lucky Coin') === -1
     && logAfter.indexOf('strange, unidentified relic') !== -1,
