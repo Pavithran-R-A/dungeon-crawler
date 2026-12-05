@@ -1,0 +1,21 @@
+CELL | skilled adaptive | knight / delver | wins 2/12 | mean floors 12.08
+CELL | skilled adaptive | knight / wanderer | wins 0/12 | mean floors 10.50
+CELL | skilled adaptive | knight / nightmare | wins 0/12 | mean floors 3.58
+CELL | skilled adaptive | rogue / delver | wins 1/12 | mean floors 9.75
+CELL | skilled adaptive | rogue / wanderer | wins 1/12 | mean floors 7.42
+CELL | skilled adaptive | rogue / nightmare | wins 0/12 | mean floors 4.50
+CELL | skilled adaptive | acolyte / delver | wins 5/12 | mean floors 17.50
+CELL | skilled adaptive | acolyte / wanderer | wins 0/12 | mean floors 8.17
+CELL | skilled adaptive | acolyte / nightmare | wins 0/12 | mean floors 4.50
+CELL | skilled adaptive | ranger / delver | wins 0/12 | mean floors 9.67
+CELL | skilled adaptive | ranger / wanderer | wins 1/12 | mean floors 9.08
+CELL | skilled adaptive | ranger / nightmare | wins 0/12 | mean floors 4.00
+Adaptive-cap sweep wall time: 781.7s
+TOTAL | skilled adaptive: 144 runs, 10 wins, 129 dead, 5 stalled, 0 exceptions, 0 invalid runs | floor-3 death share 18/129 = 0.1395 | all-attempt win rate 6.94% | completed-run win rate 7.19% | stalled progressing 0 / looping 5
+BAND | delver | wins 8/48 = 16.67% | band 10-25% | MET | completed-run 17.39% | stalled 2 (progressing 0 / looping 2) | mean floors 12.2500 | floor-3 death share 0/38 = 0.0000 | mean turns of wins 1256.6
+BAND | wanderer | wins 2/48 = 4.17% | band 3-10% | MET | completed-run 4.26% | stalled 1 (progressing 0 / looping 1) | mean floors 8.7917 | floor-3 death share 1/45 = 0.0222 | mean turns of wins 1240.5
+BAND | nightmare | wins 0/48 = 0.00% | band 0-5% | MET | completed-run 0.00% | stalled 2 (progressing 0 / looping 2) | mean floors 4.1458 | floor-3 death share 17/46 = 0.3696 | mean turns of wins n/a
+BAND-VERDICT | PASS — all D-8.2 bands met (all-attempt rates)
+WINS | mean turns 1253.4 | min 1103 | max 1338 | iteration-bound stalls (turns<cap) 4
+
+WS-6 CAP-1200 EXECUTION VALID: all 144 runs executed, 0 exceptions, 0 invalid transitions | BANDS PASS
