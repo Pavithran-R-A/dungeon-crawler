@@ -13,15 +13,23 @@
  *   (platform/persistence.js), updateHUD (presentation/interface.js)
  *
  * Save/load round-trip for a run. serializeRun() returns a JSON string
- * {version:2, seed, rngState, floorNum, player, enemies, items, grid,
- * stairs, gold, kills, turnCount, relics, classId, difficultyId, traps,
- * shrines, vaults, fountains, lastReliefFloor, ...}; restoreRun(json)
- * validates everything BEFORE mutating any game state and returns
+ * {version:2, seed, rngState, floorNum, cols, rows, player, enemies,
+ * items, grid, stairs, merchant, secretRoom, suspendId, gold, kills,
+ * turnCount, relics, classId, difficultyId, traps, shrines, vaults,
+ * fountains, lastReliefFloor, ...}; restoreRun(json) deep-validates
+ * everything BEFORE mutating any game state (see _validateSave) and
+ * restores transactionally from a temporary state object, returning
  * {ok:true} or {ok:false, reason} — corrupted JSON and unknown schema
  * versions fail cleanly and never throw. The RNG stream position
  * (RNG._state) is saved and restored, so the run continues
  * deterministically after a restore. UI wiring is Phase 7;
  * suspendRun() / resumeRun() are the proven primitives.
+ * MC-047..053 + MC-070..072 (Wave 2, Step 2): serializeRun records
+ * the run's difficulty (runDifficulty), the merchant, the secret
+ * room, the dungeon dimensions and a per-suspend nonce; suspendRun
+ * refuses non-durable writes; resumeRun consumes through a tombstone
+ * protocol with verified deletion; hasSuspendedRun accepts a valid
+ * backup. See the Save/load section below for the full notes.
  *
  * Phase 7 WS-2 (save v2, D-7.4/D-7.5): SERIAL_VERSION 1 -> 2.
  * serializeRun() now includes shrines, vaults, fountains and
@@ -67,7 +75,14 @@ function resetRunStats(){
     seed:0, nightmareWins:0,
     damageDealt:0, damageTaken:0, dodges:0, overheal:0,
     lastDamageSource:null,
-    classWins:{ knight:0, rogue:0, acolyte:0, ranger:0 } };
+    classWins:{ knight:0, rogue:0, acolyte:0, ranger:0 },
+    // MC-075/076: same shape as newRunStats() (achievements.js) —
+    // explicit daily identity + starting boon; see the note there.
+    // dailyDateKey is NOT defaulted (stays undefined until stamped).
+    // Fields sit AFTER classWins, mirroring newRunStats (the
+    // mc-phase4-ws1 spec patch anchors on the lastDamageSource /
+    // classWins adjacency).
+    isDaily:false, startingBoonId:"none" };
 }
 resetRunStats();
 
@@ -128,14 +143,25 @@ function endRun(won){
       console.warn("serialization: recordRun failed: " + e.message);
   }
   // Phase 4 WS-2: daily-best tracking. recordDailyResult() is a no-op
-  // unless this run used today's daily seed, so random and custom-seeded
-  // runs never touch the daily best. Guarded like recordRun: a storage
-  // failure never breaks the end screen.
+  // unless this run carries the explicit daily identity stamp
+  // (MC-075: runStats.isDaily, set only by startDailyRun()) and
+  // matches the fixed daily config (MC-076), so random and
+  // custom-seeded runs never touch the daily best. Guarded like
+  // recordRun: a storage failure never breaks the end screen.
   try{
     if(typeof recordDailyResult === "function") recordDailyResult(summary);
   }catch(e){
     if(typeof console !== "undefined" && console.warn)
       console.warn("serialization: recordDailyResult failed: " + e.message);
+  }
+  // MC-076: a finished daily run restores the player's own
+  // class/difficulty/boon selections (saved by startDailyRun). A
+  // no-op for non-daily runs and when nothing was saved.
+  try{
+    if(typeof restoreDailySelections === "function") restoreDailySelections();
+  }catch(e){
+    if(typeof console !== "undefined" && console.warn)
+      console.warn("serialization: restoreDailySelections failed: " + e.message);
   }
   return summary;
 }
@@ -179,7 +205,144 @@ function fireAchievementEvent(event){
   return newly;
 }
 
-/* ---- Save / load ---- */
+/* ---- Save / load ----
+ * MC-047..053 + MC-070..072 (Wave 2, Step 2): the save format is still
+ * version 2 (no migration bump — v1 saves still migrate, v2 saves
+ * still load); the changes are integrity, not shape:
+ *  - MC-047/048: serializeRun records the RUN's difficulty
+ *    (runDifficulty, not the start-screen selection) and restoreRun
+ *    restores runDifficulty, so the multipliers follow the run.
+ *  - MC-049/050: _validateSave is a deep structural + consistency
+ *    validator (not object/array spot checks); restoreRun builds the
+ *    whole next state in a temporary object and commits it only after
+ *    every copy succeeds, so a failed restore leaves the live run
+ *    byte-identical.
+ *  - MC-051: suspendRun writes through storageSetDetailed and refuses
+ *    a primary write that lands only in session memory.
+ *  - MC-052: resume consumes the save through a tombstone protocol
+ *    (SUSPEND_CONSUMED_KEY) + verified deletion; a deletion failure
+ *    can no longer silently allow a duplicate resume.
+ *  - MC-053: hasSuspendedRun accepts a valid, unconsumed backup.
+ *  - MC-070: the merchant (identity, tile, stock incl. sold/rerolled
+ *    state) is serialized and restored transactionally.
+ *  - MC-071: the secret room (rect + found flag) is serialized and
+ *    restored, so discovery fires exactly once per room.
+ *  - MC-072: the dungeon dimensions (cols/rows) are stored explicitly
+ *    and restored; legacy saves without them derive the dimensions
+ *    from the saved grid. A portrait save resumes as 15x24 in a
+ *    landscape window and vice versa — rotation never regenerates. */
+function _isNum(v){ return typeof v === "number" && !isNaN(v); }
+function _vInt(v, min, max){
+  return typeof v === "number" && isFinite(v) && Math.floor(v) === v && v >= min && v <= max;
+}
+function _vNum(v, min){ return typeof v === "number" && isFinite(v) && v >= min; }
+function _vBool(v){ return typeof v === "boolean"; }
+
+/* Per-suspend id (MC-052). CONTENT-DERIVED, not random: a djb2 hash
+ * of the save JSON (without the id itself) plus its length, so two
+ * serializations of the identical run state produce byte-identical
+ * output — the determinism property WS-6 C6 / WS-2 B7 assert. A
+ * random nonce broke that property (every serialize differed).
+ * Content-derived is safe for the tombstone: the id identifies this
+ * exact state, which is precisely what the tombstone must block; a
+ * resume followed by an immediate re-suspend of the same state
+ * reproduces the same id, but suspendRun clears the tombstone on
+ * success, so the fresh save is never falsely blocked. Legacy saves
+ * have no id; their fingerprint falls back to a hash of the exact
+ * save bytes. No RNG is consumed here (Math.random is not used). */
+function _contentSuspendId(save){
+  var h = 5381;
+  var s = "";
+  try{ s = JSON.stringify(save); }catch(e){ s = ""; }
+  for(var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+  return "c" + h.toString(36) + "-" + s.length.toString(36);
+}
+function _saveFingerprint(json, parsed){
+  if(parsed && typeof parsed.suspendId === "string" && parsed.suspendId)
+    return "id:" + parsed.suspendId;
+  var h = 5381;
+  for(var i = 0; i < json.length; i++) h = ((h << 5) + h + json.charCodeAt(i)) >>> 0;
+  return "legacy:" + h + ":" + json.length;
+}
+/* The consumed-save tombstone (MC-052): { fingerprint, consumedAt }.
+ * Written (durable when the storage layer allows) BEFORE the suspend
+ * keys are deleted, so a crash or a deletion failure between the two
+ * deletes can never resurrect the run. A later suspend clears it. */
+var SUSPEND_CONSUMED_KEY = (typeof SUSPEND_KEY !== "undefined" && typeof SUSPEND_KEY === "string" && SUSPEND_KEY)
+  ? SUSPEND_KEY + ".consumed" : null;
+function _readTombstone(){
+  try{
+    if(typeof storageGet !== "function" || !SUSPEND_CONSUMED_KEY) return null;
+    var raw = storageGet(SUSPEND_CONSUMED_KEY);
+    if(raw === null || raw === undefined) return null;
+    var t = JSON.parse(raw);
+    if(t && typeof t.fingerprint === "string") return t.fingerprint;
+  }catch(e){}
+  return null;
+}
+function _writeTombstone(fp){
+  try{
+    if(!SUSPEND_CONSUMED_KEY) return false;
+    var payload = JSON.stringify({ fingerprint: fp, consumedAt: _now() });
+    if(typeof storageSetDetailed === "function"){
+      // MC-051 applies here too: a tombstone that only reached
+      // session memory is NOT a recorded consumption — a process
+      // restart would resurrect the save. Only a durable write counts.
+      var r = storageSetDetailed(SUSPEND_CONSUMED_KEY, payload);
+      return !!(r && r.ok && r.durable);
+    }
+    if(typeof storageSet === "function") return !!storageSet(SUSPEND_CONSUMED_KEY, payload);
+  }catch(e){}
+  return false;
+}
+function _clearTombstone(){
+  try{
+    if(typeof storageRemove === "function" && SUSPEND_CONSUMED_KEY)
+      storageRemove(SUSPEND_CONSUMED_KEY);
+  }catch(e){}
+}
+/* Delete one suspend key and VERIFY it is gone by reading back
+ * (MC-052). A removeItem that threw — or silently no-opped — leaves
+ * the durable copy in place, and storageGet reports it, so this
+ * returns false instead of the old blind true. */
+function _deleteSuspendKeyVerified(key){
+  if(!key) return true;
+  try{ if(typeof storageRemove === "function") storageRemove(key); }catch(e){}
+  try{
+    if(typeof storageGet !== "function") return false;
+    var left = storageGet(key);
+    return left === null || left === undefined;
+  }catch(e){ return false; }
+}
+/* Consume the save whose fingerprint is fp. Order is deliberate:
+ * tombstone FIRST (so a crash after this point can never duplicate
+ * the run), then verified deletion of both keys. Returns
+ * "deleted" (both keys verifiably gone), "tombstone" (keys may remain
+ * but the tombstone blocks any re-resume — progress is protected
+ * because the run is live in the engine and can be re-suspended), or
+ * "failed" (neither recorded — the caller must surface this). */
+function _consumeSave(fp){
+  var tombOk = false;
+  try{ tombOk = _writeTombstone(fp); }catch(e){ tombOk = false; }
+  var delP = false, delB = false;
+  try{ delP = _deleteSuspendKeyVerified(SUSPEND_KEY); }catch(e){ delP = false; }
+  try{ delB = _deleteSuspendKeyVerified(SUSPEND_BACKUP_KEY); }catch(e){ delB = false; }
+  if(delP && delB) return "deleted";
+  if(tombOk) return "tombstone";
+  return "failed";
+}
+/* Is this stored JSON a resumable, not-yet-consumed save? Used by
+ * hasSuspendedRun (MC-053): a candidate must parse, validate, and
+ * not match the consumed tombstone. */
+function _candidateResumable(json, tomb){
+  var parsed = null;
+  try{ parsed = JSON.parse(json); }catch(e){ return false; }
+  if(tomb){
+    try{ if(_saveFingerprint(json, parsed) === tomb) return false; }catch(e){}
+  }
+  try{ return _validateSave(parsed) === null; }catch(e){ return false; }
+}
+
 function serializeRun(){
   var playerCopy = _deepCopy(player);
   var enemiesCopy = _deepCopy(enemies);
@@ -189,6 +352,30 @@ function serializeRun(){
   var trapsCopy = [];
   try{ if(typeof traps !== "undefined" && traps) trapsCopy = _deepCopy(traps) || []; }catch(e){}
   if(playerCopy === null || enemiesCopy === null || itemsCopy === null || gridCopy === null) return null;
+  // MC-070: the merchant is part of the run state, not scenery. A null
+  // merchant (non-merchant floor) serialises as null; a live merchant
+  // carries its tile + full stock (sold flags and rerolled offers are
+  // IN the stock entries, so buying/rerolling survives a resume).
+  // A copy failure fails the serialise rather than silently dropping
+  // the merchant — a suspend must never claim a merchant floor while
+  // saving a merchant-less run.
+  var merchantCopy = null;
+  try{
+    if(typeof merchant !== "undefined" && merchant){
+      merchantCopy = _deepCopy(merchant);
+      if(merchantCopy === null) return null;
+    }
+  }catch(e){ return null; }
+  // MC-071: the secret room (rect + found flag) is part of the run
+  // state. Without it a discovered room re-fires its reward on resume
+  // and an undiscovered room is lost entirely.
+  var secretRoomCopy = null;
+  try{
+    if(typeof secretRoom !== "undefined" && secretRoom){
+      secretRoomCopy = _deepCopy(secretRoom);
+      if(secretRoomCopy === null) return null;
+    }
+  }catch(e){ return null; }
   // Phase 7 WS-2 (D-7.4): v2 feature state. Guarded with typeof:
   // mysteries.js / pacing.js may be absent in a partial harness boot,
   // in which case the fields default to empty / 0 (never undefined,
@@ -201,22 +388,39 @@ function serializeRun(){
   try{ if(typeof fountains !== "undefined" && fountains) fountainsCopy = _deepCopy(fountains) || []; }catch(e){}
   var reliefFloor = 0;
   try{ if(typeof lastReliefFloor !== "undefined" && _isNum(lastReliefFloor)) reliefFloor = lastReliefFloor; }catch(e){}
+  // MC-072: dungeon dimensions, explicitly. Legacy saves have neither
+  // field; the restore derives them from the grid instead.
+  var cols = 0, rows = 0;
+  try{
+    if(typeof COLS === "number" && COLS) cols = COLS;
+    else if(gridCopy.length && gridCopy[0]) cols = gridCopy[0].length;
+    if(typeof ROWS === "number" && ROWS) rows = ROWS;
+    else rows = gridCopy.length;
+  }catch(e){}
   var save = {
     version:SERIAL_VERSION,
     seed:(typeof getRunSeed === "function") ? getRunSeed() : 0,
     rngState:(typeof RNG !== "undefined" && RNG) ? RNG._state : 0,
     floorNum:floorNum,
+    cols:cols,
+    rows:rows,
     player:playerCopy,
     enemies:enemiesCopy,
     items:itemsCopy,
     grid:gridCopy,
     stairs:stairsCopy,
+    merchant:merchantCopy,
+    secretRoom:secretRoomCopy,
     gold:gold,
     kills:kills,
     turnCount:turnCount,
     relics:(player && player.relics) ? _deepCopy(player.relics) || [] : [],
     classId:(player && player.classId) ? player.classId : (runStats ? runStats.classId : "knight"),
-    difficultyId:runStats ? runStats.difficultyId : "wanderer",
+    // MC-047/048: the RUN's difficulty is authoritative here, not the
+    // start-screen selection. A Nightmare run suspended while Delver
+    // is selected must still say "nightmare" in the save.
+    difficultyId:(typeof runDifficulty === "string" && runDifficulty)
+      ? runDifficulty : (runStats ? runStats.difficultyId : "wanderer"),
     traps:trapsCopy,
     shrines:shrinesCopy,
     vaults:vaultsCopy,
@@ -233,51 +437,398 @@ function serializeRun(){
     lastGenAttempts:lastGenAttempts,
     stats:_deepCopy(runStats) || null
   };
+  // Content-derived suspend id (MC-052): computed from the finished
+  // save object, so identical states serialize identically.
+  save.suspendId = _contentSuspendId(save);
   try{ return JSON.stringify(save); }catch(e){ return null; }
 }
-
-function _isNum(v){ return typeof v === "number" && !isNaN(v); }
 
 /* Validate a parsed save object without touching game state. Returns
    null when valid, else a human-readable reason. Accepts version 1
    (migration: the v2 fields are optional and default on restore) and
    version 2 (the v2 fields are required and must be well-typed);
-   any other version fails. */
+   any other version fails.
+   MC-049/050: this is a DEEP validator now. Every field the restore
+   will trust is range/type/registry-checked against the save's OWN
+   grid dimensions (never the current boot's COLS/ROWS — a portrait
+   save validates in a landscape boot), and the dungeon's internal
+   consistency is checked: player/stairs/merchant on floor tiles,
+   stairs null exactly on boss floors, and every floor tile
+   reachable from the player. Occupancy checks (enemy-on-item etc.)
+   are deliberately NOT ported from validateFloor(): enemies move
+   mid-run, so a mid-run save can legitimately hold an enemy on an
+   item tile — and the potion/weapon accounting formulae are
+   generation-time invariants that legitimate mid-run saves can
+   violate (shrine potion payments bypass totalPotionsDrunk), so
+   they stay enforced at generation only (see the note at the end
+   of this function).
+   Unknown registries (partial harness boot without enemies.js etc.)
+   degrade to type-only checks — never to a false rejection. */
 function _validateSave(save){
-  if(!save || typeof save !== "object" || Array.isArray(save)) return "save is not an object";
-  if(save.version !== 1 && save.version !== SERIAL_VERSION) return "unsupported version: " + save.version;
-  if(!_isNum(save.seed)) return "missing/invalid seed";
-  if(!_isNum(save.floorNum) || save.floorNum < 1 || save.floorNum > 25) return "invalid floorNum: " + save.floorNum;
-  if(!save.player || typeof save.player !== "object") return "missing player";
-  if(!_isNum(save.player.x) || !_isNum(save.player.y) ||
-     !_isNum(save.player.hp) || !_isNum(save.player.maxhp)) return "invalid player fields";
-  if(!Array.isArray(save.grid) || save.grid.length === 0) return "missing/invalid grid";
-  for(var y=0;y<save.grid.length;y++) if(!Array.isArray(save.grid[y])) return "grid row " + y + " is not an array";
-  if(!Array.isArray(save.enemies)) return "missing/invalid enemies";
-  if(!Array.isArray(save.items)) return "missing/invalid items";
-  if(!_isNum(save.gold) || !_isNum(save.kills) || !_isNum(save.turnCount)) return "invalid gold/kills/turnCount";
-  // Phase 7 WS-2 (D-7.4): v2 feature state. A v2 save must carry all
-  // four fields with the right types; a v1 save has none of them and
-  // is migrated on restore. A v2 save with a mistyped field is
-  // corrupt, not migratable — it fails here, before any mutation.
-  if(save.version === SERIAL_VERSION){
-    if(!Array.isArray(save.shrines)) return "missing/invalid shrines";
-    if(!Array.isArray(save.vaults)) return "missing/invalid vaults";
-    if(!Array.isArray(save.fountains)) return "missing/invalid fountains";
-    if(!_isNum(save.lastReliefFloor)) return "missing/invalid lastReliefFloor";
-  } else {
-    if(save.shrines !== undefined && !Array.isArray(save.shrines)) return "invalid shrines";
-    if(save.vaults !== undefined && !Array.isArray(save.vaults)) return "invalid vaults";
-    if(save.fountains !== undefined && !Array.isArray(save.fountains)) return "invalid fountains";
-    if(save.lastReliefFloor !== undefined && !_isNum(save.lastReliefFloor)) return "invalid lastReliefFloor";
+  try{
+    if(!save || typeof save !== "object" || Array.isArray(save)) return "save is not an object";
+    if(save.version !== 1 && save.version !== SERIAL_VERSION) return "unsupported version: " + save.version;
+    if(!_vInt(save.seed, 1, 4294967295)) return "missing/invalid seed";
+    // rngState is NOT a uint32: RNG.next() adds 0x6D2B79F5 to _state
+    // on every call without masking, so a live run's _state grows
+    // past 2^32 within a few draws (a real run reads ~3e11 here).
+    // It stays an exact integer only below 2^53, which is the bound.
+    if(save.rngState !== undefined && !_vInt(save.rngState, 0, 9007199254740991)) return "invalid rngState: " + save.rngState;
+    if(!_vInt(save.floorNum, 1, 25)) return "invalid floorNum: " + save.floorNum;
+    if(save.difficultyId !== undefined){
+      if(typeof save.difficultyId !== "string" || !getDifficulty || getDifficulty(save.difficultyId).id !== save.difficultyId)
+        return "invalid difficultyId: " + save.difficultyId;
+    }
+    if(save.classId !== undefined){
+      if(typeof save.classId !== "string" || (typeof getClass === "function" && !getClass(save.classId)))
+        return "invalid classId: " + save.classId;
+    }
+    if(save.gameState !== undefined && save.gameState !== "playing") return "cannot restore a finished run (gameState: " + save.gameState + ")";
+    // ---- grid: rectangular, known tile values, sane dimensions ----
+    if(!Array.isArray(save.grid) || save.grid.length === 0) return "missing/invalid grid";
+    var rows = save.grid.length;
+    if(rows < 10 || rows > 40) return "invalid grid height: " + rows;
+    if(!Array.isArray(save.grid[0]) || save.grid[0].length === 0) return "missing/invalid grid row 0";
+    var cols = save.grid[0].length;
+    if(cols < 10 || cols > 40) return "invalid grid width: " + cols;
+    for(var y = 0; y < rows; y++){
+      if(!Array.isArray(save.grid[y])) return "grid row " + y + " is not an array";
+      if(save.grid[y].length !== cols) return "grid row " + y + " has wrong length (ragged grid)";
+      for(var x = 0; x < cols; x++){
+        var t = save.grid[y][x];
+        if(t !== 0 && t !== 1) return "invalid tile value at " + x + "," + y + ": " + t;
+      }
+    }
+    // MC-072: explicit dimensions, when present, must agree with the grid.
+    if(save.cols !== undefined && (!_vInt(save.cols, 10, 40) || save.cols !== cols))
+      return "cols mismatch grid: " + save.cols + " vs " + cols;
+    if(save.rows !== undefined && (!_vInt(save.rows, 10, 40) || save.rows !== rows))
+      return "rows mismatch grid: " + save.rows + " vs " + rows;
+    function _inBounds(px, py){ return _vInt(px, 0, cols - 1) && _vInt(py, 0, rows - 1); }
+    function _isFloorTile(px, py){
+      return _inBounds(px, py) && (typeof TILE_FLOOR === "undefined" || save.grid[py][px] === TILE_FLOOR);
+    }
+    // ---- player ----
+    if(!save.player || typeof save.player !== "object") return "missing player";
+    var p = save.player;
+    if(!_inBounds(p.x, p.y)) return "player out of bounds: " + p.x + "," + p.y;
+    if(!_isFloorTile(p.x, p.y)) return "player is not on a floor tile";
+    if(!_vInt(p.hp, 1, 500) || !_vInt(p.maxhp, 1, 500)) return "invalid player hp/maxhp: " + p.hp + "/" + p.maxhp;
+    if(p.hp > p.maxhp) return "player hp exceeds maxhp: " + p.hp + "/" + p.maxhp;
+    if(p.weaponIdx !== undefined){
+      if(typeof WEAPONS !== "undefined" && WEAPONS && !_vInt(p.weaponIdx, 0, WEAPONS.length - 1))
+        return "invalid player weaponIdx: " + p.weaponIdx;
+      else if(!_vInt(p.weaponIdx, 0, 999)) return "invalid player weaponIdx: " + p.weaponIdx;
+    }
+    if(p.potions !== undefined && !_vInt(p.potions, 0, 99)) return "invalid player potions: " + p.potions;
+    if(p.classId !== undefined && typeof getClass === "function" && !getClass(p.classId))
+      return "invalid player classId: " + p.classId;
+    if(save.classId !== undefined && p.classId !== undefined && p.classId !== save.classId)
+      return "player classId disagrees with save classId";
+    if(p.relics !== undefined){
+      if(!Array.isArray(p.relics)) return "invalid player relics";
+      var maxRelics = (typeof RELIC_MAX === "number") ? RELIC_MAX : 8;
+      if(p.relics.length > maxRelics) return "too many player relics: " + p.relics.length;
+      var seenRelics = {};
+      for(var ri = 0; ri < p.relics.length; ri++){
+        var rid = p.relics[ri];
+        if(typeof rid !== "string") return "invalid relic id: " + rid;
+        if(typeof getRelic === "function" && !getRelic(rid)) return "unknown relic id: " + rid;
+        if(seenRelics[rid]) return "duplicated relic id: " + rid;
+        seenRelics[rid] = true;
+      }
+      if(p.unidentifiedRelics !== undefined){
+        if(!Array.isArray(p.unidentifiedRelics)) return "invalid unidentifiedRelics";
+        for(var ui = 0; ui < p.unidentifiedRelics.length; ui++){
+          var uid = p.unidentifiedRelics[ui];
+          if(typeof uid !== "string" || (typeof getRelic === "function" && !getRelic(uid)))
+            return "unknown unidentified relic id: " + uid;
+          if(seenRelics[uid] !== true) return "unidentified relic not carried: " + uid;
+        }
+      }
+    }
+    if(save.relics !== undefined){
+      if(!Array.isArray(save.relics)) return "invalid save relics";
+      if(p.relics !== undefined && JSON.stringify(save.relics) !== JSON.stringify(p.relics))
+        return "save relics disagree with player relics";
+    }
+    if(p.consumables !== undefined){
+      var cons = p.consumables;
+      if(!cons || typeof cons !== "object") return "invalid player consumables";
+      var ckeys = ["bomb", "bandage", "smoke"];
+      for(var ci = 0; ci < ckeys.length; ci++)
+        if(!_vInt(cons[ckeys[ci]], 0, 99)) return "invalid consumable " + ckeys[ci] + ": " + cons[ckeys[ci]];
+    }
+    if(p.flash !== undefined && !_vNum(p.flash, 0)) return "invalid player flash";
+    var bonusKeys = ["bonusMaxHp", "bonusAtk", "potionBonus", "goldMult", "critChance",
+      "dodgeChance", "lifesteal", "thorns", "classAtkBonus", "classCritBonus", "classDodgeBonus"];
+    for(var bi = 0; bi < bonusKeys.length; bi++)
+      if(p[bonusKeys[bi]] !== undefined && !_vNum(p[bonusKeys[bi]], 0))
+        return "invalid player " + bonusKeys[bi] + ": " + p[bonusKeys[bi]];
+    // ---- stairs: null exactly on boss floors, else a floor tile ----
+    var isBoss = false;
+    try{
+      if(typeof BOSS_FLOORS !== "undefined" && BOSS_FLOORS) isBoss = BOSS_FLOORS.indexOf(save.floorNum) !== -1;
+      else if(typeof isBossFloor === "function") isBoss = isBossFloor(save.floorNum);
+    }catch(e){}
+    if(isBoss){
+      if(save.stairs !== null && save.stairs !== undefined) return "stairs present on boss floor " + save.floorNum;
+    } else {
+      if(!save.stairs || typeof save.stairs !== "object") return "missing stairs on floor " + save.floorNum;
+      if(!_isFloorTile(save.stairs.x, save.stairs.y)) return "stairs not on a floor tile";
+    }
+    // ---- enemies ----
+    if(!Array.isArray(save.enemies)) return "missing/invalid enemies";
+    var bossTypes = { king: true };
+    try{
+      if(typeof BOSS_TABLE !== "undefined" && BOSS_TABLE)
+        for(var bk in BOSS_TABLE) if(BOSS_TABLE[bk] && BOSS_TABLE[bk].type) bossTypes[BOSS_TABLE[bk].type] = true;
+    }catch(e){}
+    for(var ei = 0; ei < save.enemies.length; ei++){
+      var e = save.enemies[ei];
+      if(!e || typeof e !== "object") return "invalid enemy #" + ei;
+      if(typeof e.type !== "string") return "enemy #" + ei + " has no type";
+      var knownEnemy = (typeof ENEMY_TYPES !== "undefined" && ENEMY_TYPES && ENEMY_TYPES[e.type]) ? true : false;
+      var isBossType = !!bossTypes[e.type];
+      if(!knownEnemy && !isBossType) return "unknown enemy type: " + e.type;
+      if(e.boss === true && !isBossType) return "enemy #" + ei + " (" + e.type + ") flagged boss but is not a boss type";
+      if(isBossType && e.boss !== true) return "enemy #" + ei + " (" + e.type + ") is a boss type but not flagged boss";
+      if(!_inBounds(e.x, e.y)) return "enemy #" + ei + " out of bounds: " + e.x + "," + e.y;
+      if(!_vInt(e.hp, 1, 5000) || !_vInt(e.maxhp, 1, 5000)) return "invalid enemy #" + ei + " hp/maxhp";
+      if(e.hp > e.maxhp) return "enemy #" + ei + " hp exceeds maxhp";
+      if(!_vInt(e.atk, 1, 999)) return "invalid enemy #" + ei + " atk: " + e.atk;
+      if(e.armor !== undefined && !_vInt(e.armor, 0, 99)) return "invalid enemy #" + ei + " armor";
+      if(e.elite !== undefined && !_vBool(e.elite)) return "invalid enemy #" + ei + " elite flag";
+      if(e.telegraph !== undefined && !_vBool(e.telegraph)) return "invalid enemy #" + ei + " telegraph flag";
+      if(e.alerted !== undefined && !_vBool(e.alerted)) return "invalid enemy #" + ei + " alerted flag";
+    }
+    // ---- items ----
+    if(!Array.isArray(save.items)) return "missing/invalid items";
+    var itemKinds = { gold: true, potion: true, weapon: true, consumable: true, relic: true };
+    for(var ii = 0; ii < save.items.length; ii++){
+      var it = save.items[ii];
+      if(!it || typeof it !== "object") return "invalid item #" + ii;
+      if(typeof it.kind !== "string" || !itemKinds[it.kind]) return "unknown item kind: " + it.kind;
+      if(!_isFloorTile(it.x, it.y)) return "item #" + ii + " not on a floor tile";
+      if(it.kind === "gold" && !_vInt(it.amt, 0, 99999)) return "invalid gold item amt: " + it.amt;
+      if(it.kind === "weapon"){
+        if(typeof WEAPONS !== "undefined" && WEAPONS && !_vInt(it.idx, 0, WEAPONS.length - 1))
+          return "invalid weapon item idx: " + it.idx;
+        else if(!_vInt(it.idx, 0, 999)) return "invalid weapon item idx: " + it.idx;
+      }
+      if(it.kind === "consumable" && ["bomb", "bandage", "smoke"].indexOf(it.sub) === -1)
+        return "invalid consumable sub: " + it.sub;
+      if(it.kind === "relic" && (typeof it.relicId !== "string" || (typeof getRelic === "function" && !getRelic(it.relicId))))
+        return "invalid relic item relicId: " + it.relicId;
+    }
+    if(!_vInt(save.gold, 0, 999999) || !_vInt(save.kills, 0, 99999) || !_vInt(save.turnCount, 0, 999999))
+      return "invalid gold/kills/turnCount";
+    // ---- traps / shrines / vaults / fountains ----
+    if(save.traps !== undefined){
+      if(!Array.isArray(save.traps)) return "missing/invalid traps";
+      for(var ti = 0; ti < save.traps.length; ti++){
+        var tr = save.traps[ti];
+        if(!tr || typeof tr !== "object") return "invalid trap #" + ti;
+        if(!_inBounds(tr.x, tr.y)) return "trap #" + ti + " out of bounds";
+        if(typeof tr.kind !== "string") return "trap #" + ti + " has no kind";
+        if(typeof TRAP_KINDS !== "undefined" && TRAP_KINDS && TRAP_KINDS.indexOf(tr.kind) === -1)
+          return "unknown trap kind: " + tr.kind;
+        if(tr.armed !== undefined && !_vBool(tr.armed)) return "invalid trap #" + ti + " armed flag";
+        if(tr.triggered !== undefined && !_vBool(tr.triggered)) return "invalid trap #" + ti + " triggered flag";
+      }
+    }
+    // Phase 7 WS-2 (D-7.4): v2 feature state. A v2 save must carry all
+    // four fields with the right types; a v1 save has none of them and
+    // is migrated on restore. A v2 save with a mistyped field is
+    // corrupt, not migratable — it fails here, before any mutation.
+    if(save.version === SERIAL_VERSION){
+      if(!Array.isArray(save.shrines)) return "missing/invalid shrines";
+      if(!Array.isArray(save.vaults)) return "missing/invalid vaults";
+      if(!Array.isArray(save.fountains)) return "missing/invalid fountains";
+      if(!_vInt(save.lastReliefFloor, 0, 25)) return "missing/invalid lastReliefFloor";
+    } else {
+      if(save.shrines !== undefined && !Array.isArray(save.shrines)) return "invalid shrines";
+      if(save.vaults !== undefined && !Array.isArray(save.vaults)) return "invalid vaults";
+      if(save.fountains !== undefined && !Array.isArray(save.fountains)) return "invalid fountains";
+      if(save.lastReliefFloor !== undefined && !_vInt(save.lastReliefFloor, 0, 25)) return "invalid lastReliefFloor";
+    }
+    if(Array.isArray(save.shrines)){
+      for(var si = 0; si < save.shrines.length; si++){
+        var sh = save.shrines[si];
+        if(!sh || typeof sh !== "object") return "invalid shrine #" + si;
+        if(!_inBounds(sh.x, sh.y)) return "shrine #" + si + " out of bounds";
+        // Two shapes exist in the wild and both are legitimate: the
+        // live game writes {x, y, shrineId, spent, offered}
+        // (mysteries.js placeShrine) while the Phase 7 regression
+        // fixtures stage {id, x, y, used}. The identifiers and flags
+        // are therefore optional and type-checked only when present;
+        // the position is what the restore trusts.
+        if(sh.shrineId !== undefined && typeof sh.shrineId !== "string") return "invalid shrine #" + si + " shrineId";
+        if(sh.id !== undefined && typeof sh.id !== "string") return "invalid shrine #" + si + " id";
+        if(sh.spent !== undefined && !_vBool(sh.spent)) return "invalid shrine #" + si + " spent flag";
+        if(sh.offered !== undefined && !_vBool(sh.offered)) return "invalid shrine #" + si + " offered flag";
+        if(sh.used !== undefined && !_vBool(sh.used)) return "invalid shrine #" + si + " used flag";
+      }
+    }
+    if(Array.isArray(save.vaults)){
+      for(var vi = 0; vi < save.vaults.length; vi++){
+        var va = save.vaults[vi];
+        if(!va || typeof va !== "object") return "invalid vault #" + vi;
+        // Same two-shape situation as shrines: the live game writes
+        // {x, y, w, h, cx, cy, relicId, found} (mysteries.js) while
+        // the Phase 7 regression fixtures stage {x, y, guardSlain,
+        // looted}. Geometry and relic are validated only when present.
+        if(!_vInt(va.x, 0, cols - 1) || !_vInt(va.y, 0, rows - 1))
+          return "vault #" + vi + " out of bounds";
+        if(va.w !== undefined && (!_vInt(va.w, 1, cols) || va.x + va.w > cols))
+          return "vault #" + vi + " w out of bounds";
+        if(va.h !== undefined && (!_vInt(va.h, 1, rows) || va.y + va.h > rows))
+          return "vault #" + vi + " h out of bounds";
+        if(va.cx !== undefined && va.w !== undefined && !_vInt(va.cx, va.x, va.x + va.w - 1))
+          return "vault #" + vi + " cx outside rect";
+        if(va.cy !== undefined && va.h !== undefined && !_vInt(va.cy, va.y, va.y + va.h - 1))
+          return "vault #" + vi + " cy outside rect";
+        if(va.relicId !== undefined &&
+           (typeof va.relicId !== "string" || (typeof getRelic === "function" && !getRelic(va.relicId))))
+          return "invalid vault #" + vi + " relicId: " + va.relicId;
+        if(va.found !== undefined && !_vBool(va.found)) return "invalid vault #" + vi + " found flag";
+        if(va.looted !== undefined && !_vBool(va.looted)) return "invalid vault #" + vi + " looted flag";
+        if(va.guardSlain !== undefined && !_vBool(va.guardSlain)) return "invalid vault #" + vi + " guardSlain flag";
+      }
+    }
+    if(Array.isArray(save.fountains)){
+      for(var fi = 0; fi < save.fountains.length; fi++){
+        var fo = save.fountains[fi];
+        if(!fo || typeof fo !== "object") return "invalid fountain #" + fi;
+        if(!_inBounds(fo.x, fo.y)) return "fountain #" + fi + " out of bounds";
+        if(fo.used !== undefined && !_vBool(fo.used)) return "invalid fountain #" + fi + " used flag";
+      }
+    }
+    // ---- MC-070: merchant ----
+    if(save.merchant !== undefined && save.merchant !== null){
+      var mo = save.merchant;
+      if(typeof mo !== "object" || Array.isArray(mo)) return "invalid merchant";
+      if(!_isFloorTile(mo.x, mo.y)) return "merchant not on a floor tile";
+      if(typeof MERCHANT_FLOORS !== "undefined" && MERCHANT_FLOORS &&
+         MERCHANT_FLOORS.indexOf(save.floorNum) === -1)
+        return "merchant present on non-merchant floor " + save.floorNum;
+      if(!Array.isArray(mo.stock) || mo.stock.length !== 3) return "invalid merchant stock";
+      for(var mi = 0; mi < 3; mi++){
+        var me = mo.stock[mi];
+        if(!me || typeof me !== "object") return "invalid merchant stock entry #" + mi;
+        if(me.slot !== mi) return "merchant stock entry #" + mi + " has wrong slot: " + me.slot;
+        if(["potion", "weapon", "relic"].indexOf(me.type) === -1) return "unknown merchant stock type: " + me.type;
+        if(typeof me.name !== "string" || !me.name) return "merchant stock entry #" + mi + " has no name";
+        if(!_vInt(me.price, 0, 99999)) return "invalid merchant stock price: " + me.price;
+        if(me.sold !== undefined && !_vBool(me.sold)) return "invalid merchant stock sold flag";
+        if(me.type === "weapon" && !me.sold){
+          if(typeof WEAPONS !== "undefined" && WEAPONS && !_vInt(me.idx, 0, WEAPONS.length - 1))
+            return "invalid merchant weapon idx: " + me.idx;
+          else if(!_vInt(me.idx, 0, 999)) return "invalid merchant weapon idx: " + me.idx;
+        }
+      }
+    }
+    // ---- MC-071: secret room ----
+    if(save.secretRoom !== undefined && save.secretRoom !== null){
+      var sr = save.secretRoom;
+      if(typeof sr !== "object" || Array.isArray(sr)) return "invalid secretRoom";
+      if(!_vInt(sr.x, 0, cols - 1) || !_vInt(sr.y, 0, rows - 1) ||
+         !_vInt(sr.w, 1, cols) || !_vInt(sr.h, 1, rows) ||
+         sr.x + sr.w > cols || sr.y + sr.h > rows)
+        return "secretRoom rect out of bounds";
+      if(!_vInt(sr.cx, sr.x, sr.x + sr.w - 1) || !_vInt(sr.cy, sr.y, sr.y + sr.h - 1))
+        return "secretRoom centre outside rect";
+      if(typeof sr.found !== "boolean") return "secretRoom found flag missing/invalid";
+    }
+    // ---- run statistics / counters ----
+    if(save.stats !== undefined && save.stats !== null){
+      if(typeof save.stats !== "object" || Array.isArray(save.stats)) return "invalid stats";
+      var statNums = ["kills", "bossesSlain", "eliteKills", "floorsReached", "wins", "deaths",
+        "goldEarned", "goldSpent", "potionsDrunk", "relicsFound", "cursedRelicsFound",
+        "secretsFound", "merchantBuys", "trapsSurvived", "loreFound", "turns",
+        "damageDealt", "damageTaken", "dodges", "overheal", "nightmareWins", "seed", "floorNum"];
+      for(var sni = 0; sni < statNums.length; sni++){
+        var sv = save.stats[statNums[sni]];
+        if(sv !== undefined && !_vNum(sv, 0)) return "invalid stat " + statNums[sni] + ": " + sv;
+      }
+      if(save.stats.classWins !== undefined){
+        if(typeof save.stats.classWins !== "object" || Array.isArray(save.stats.classWins))
+          return "invalid stats classWins";
+        for(var cw in save.stats.classWins)
+          if(!_vNum(save.stats.classWins[cw], 0)) return "invalid stats classWins." + cw;
+      }
+      if(save.stats.difficultyId !== undefined &&
+         (typeof save.stats.difficultyId !== "string" || !getDifficulty ||
+          getDifficulty(save.stats.difficultyId).id !== save.stats.difficultyId))
+        return "invalid stats difficultyId: " + save.stats.difficultyId;
+      if(save.stats.classId !== undefined && typeof getClass === "function" && !getClass(save.stats.classId))
+        return "invalid stats classId: " + save.stats.classId;
+    }
+    if(save.floats !== undefined && !Array.isArray(save.floats)) return "invalid floats";
+    if(save.messages !== undefined){
+      if(!Array.isArray(save.messages)) return "invalid messages";
+      for(var msi = 0; msi < save.messages.length; msi++)
+        if(typeof save.messages[msi] !== "string") return "invalid message #" + msi;
+    }
+    if(save.totalPotionsDrunk !== undefined && !_vInt(save.totalPotionsDrunk, 0, 999999))
+      return "invalid totalPotionsDrunk";
+    if(save.genPotionsPlaced !== undefined && !_vInt(save.genPotionsPlaced, 0, 999))
+      return "invalid genPotionsPlaced";
+    if(save.genPotionsBefore !== undefined && !_vInt(save.genPotionsBefore, 0, 99))
+      return "invalid genPotionsBefore";
+    if(save.genDrunkBefore !== undefined && !_vInt(save.genDrunkBefore, 0, 999999))
+      return "invalid genDrunkBefore";
+    if(save.genWeaponDueIdx !== undefined && save.genWeaponDueIdx !== null &&
+       (!_vInt(save.genWeaponDueIdx, 0, 999) ||
+        (typeof WEAPONS !== "undefined" && WEAPONS && save.genWeaponDueIdx >= WEAPONS.length)))
+      return "invalid genWeaponDueIdx: " + save.genWeaponDueIdx;
+    if(save.lastGenAttempts !== undefined && !_vInt(save.lastGenAttempts, 0, 99999))
+      return "invalid lastGenAttempts";
+    // ---- internal consistency of the saved dungeon ----
+    // Every floor tile is reachable from the player (the grid never
+    // changes mid-floor, so this is invariant from generation onward).
+    // NOTE (deliberate omission): the potion-accounting and due-weapon
+    // checks from validateFloor() are NOT repeated here. They are
+    // generation-time invariants, and legitimate mid-run saves can
+    // violate them: a shrine payment consumes a potion WITHOUT
+    // incrementing totalPotionsDrunk (mysteries.js pay(): p.potions
+    // -= 1), so placed != on-floor + carried-delta + drunk-delta
+    // after any shrine purchase — and the Phase 7 regression fixtures
+    // stage saves with cleared items while genWeaponDueIdx persists.
+    // Re-checking those formulae at restore would reject real saves.
+    // Accounting stays enforced at generation by validateFloor().
+    var seen = {};
+    var q = [[p.x, p.y]];
+    seen[p.x + "," + p.y] = true;
+    var floorTiles = 0;
+    for(var yy = 0; yy < rows; yy++)
+      for(var xx = 0; xx < cols; xx++) if(save.grid[yy][xx] === 1) floorTiles++;
+    while(q.length){
+      var cur = q.shift();
+      var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      for(var di = 0; di < dirs.length; di++){
+        var nx = cur[0] + dirs[di][0], ny = cur[1] + dirs[di][1];
+        if(nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
+        if(save.grid[ny][nx] !== 1 || seen[nx + "," + ny]) continue;
+        seen[nx + "," + ny] = true;
+        q.push([nx, ny]);
+      }
+    }
+    var reached = 0;
+    for(var k in seen) reached++;
+    if(reached !== floorTiles) return "dungeon not fully connected: " + reached + "/" + floorTiles + " floor tiles reachable";
+    return null;
+  }catch(e){
+    return "validation failed: " + e.message;
   }
-  if(save.gameState !== undefined && save.gameState !== "playing") return "cannot restore a finished run (gameState: " + save.gameState + ")";
-  return null;
 }
 
 /* Restore a run from a JSON string (or an already-parsed object).
-   Validates fully first, so a failed restore leaves the live run
-   untouched. Returns {ok:true} or {ok:false, reason}. Never throws. */
+   MC-049/050: TRANSACTIONAL. Validation runs first; then the entire
+   next state is built in a temporary object (every deep copy included)
+   and committed only when all of it succeeded — a failed restore
+   leaves the live run untouched, including a failure midway through
+   the copy phase. Returns {ok:true} or {ok:false, reason}. Never throws. */
 function restoreRun(json){
   var save = null;
   try{
@@ -288,55 +839,110 @@ function restoreRun(json){
   var err = null;
   try{ err = _validateSave(save); }catch(e){ err = "validation failed: " + e.message; }
   if(err) return { ok:false, reason:err };
+  // Build the whole next state in a temp object first. Any failure
+  // here returns BEFORE a single live global is touched.
+  var next = null;
   try{
-    if(typeof RNG !== "undefined" && RNG && typeof RNG.setSeed === "function") RNG.setSeed(save.seed);
-    if(_isNum(save.rngState) && typeof RNG !== "undefined" && RNG) RNG._state = save.rngState;
-    floorNum = save.floorNum;
-    player = _deepCopy(save.player);
-    enemies = _deepCopy(save.enemies);
-    items = _deepCopy(save.items);
-    grid = _deepCopy(save.grid);
-    stairs = (save.stairs === null || save.stairs === undefined) ? null : _deepCopy(save.stairs);
-    gold = save.gold;
-    kills = save.kills;
-    turnCount = save.turnCount;
-    gameState = "playing";
-    if(Array.isArray(save.floats)) floats = _deepCopy(save.floats);
-    if(Array.isArray(save.messages)) messages = _deepCopy(save.messages);
-    if(_isNum(save.totalPotionsDrunk)) totalPotionsDrunk = save.totalPotionsDrunk;
-    if(_isNum(save.genPotionsPlaced)) genPotionsPlaced = save.genPotionsPlaced;
-    if(_isNum(save.genPotionsBefore)) genPotionsBefore = save.genPotionsBefore;
-    if(_isNum(save.genDrunkBefore)) genDrunkBefore = save.genDrunkBefore;
-    if(save.genWeaponDueIdx !== undefined) genWeaponDueIdx = save.genWeaponDueIdx;
-    if(_isNum(save.lastGenAttempts)) lastGenAttempts = save.lastGenAttempts;
-    if(Array.isArray(save.traps) && typeof traps !== "undefined") traps = _deepCopy(save.traps);
-    // Phase 7 WS-2 (D-7.4): v2 feature state. A v1 save carries none
-    // of these fields: they default to empty arrays / 0 — the
-    // documented one-time migration cost (that floor's shrines /
-    // vaults / fountains were generated live under v1 and never
-    // serialised, so they are lost, not re-placed). A v2 save restores
-    // them exactly (validated as arrays / number by _validateSave
-    // before any mutation above). Guarded with typeof so a partial
-    // harness boot without mysteries.js / pacing.js never throws.
-    var migrated = (save.version === 1);
-    if(Array.isArray(save.shrines) && typeof shrines !== "undefined") shrines = _deepCopy(save.shrines);
-    else if(typeof shrines !== "undefined") shrines = [];
-    if(Array.isArray(save.vaults) && typeof vaults !== "undefined") vaults = _deepCopy(save.vaults);
-    else if(typeof vaults !== "undefined") vaults = [];
-    if(Array.isArray(save.fountains) && typeof fountains !== "undefined") fountains = _deepCopy(save.fountains);
-    else if(typeof fountains !== "undefined") fountains = [];
-    if(_isNum(save.lastReliefFloor) && typeof lastReliefFloor !== "undefined") lastReliefFloor = save.lastReliefFloor;
-    else if(typeof lastReliefFloor !== "undefined") lastReliefFloor = 0;
-    if(save.stats && typeof save.stats === "object") runStats = _deepCopy(save.stats);
-    if(migrated && runStats) runStats.migratedFrom = 1;
-    if(save.classId && player) player.classId = save.classId;
-    if(save.difficultyId && runStats) runStats.difficultyId = save.difficultyId;
-    if(save.relics && player) player.relics = _deepCopy(save.relics);
+    next = {
+      floorNum: save.floorNum,
+      cols: save.grid[0].length,
+      rows: save.grid.length,
+      player: _deepCopy(save.player),
+      enemies: _deepCopy(save.enemies),
+      items: _deepCopy(save.items),
+      grid: _deepCopy(save.grid),
+      stairs: (save.stairs === null || save.stairs === undefined) ? null : _deepCopy(save.stairs),
+      merchant: (save.merchant === null || save.merchant === undefined) ? null : _deepCopy(save.merchant),
+      secretRoom: (save.secretRoom === null || save.secretRoom === undefined) ? null : _deepCopy(save.secretRoom),
+      gold: save.gold,
+      kills: save.kills,
+      turnCount: save.turnCount,
+      floats: Array.isArray(save.floats) ? _deepCopy(save.floats) : [],
+      messages: Array.isArray(save.messages) ? _deepCopy(save.messages) : [],
+      totalPotionsDrunk: _isNum(save.totalPotionsDrunk) ? save.totalPotionsDrunk : 0,
+      genPotionsPlaced: _isNum(save.genPotionsPlaced) ? save.genPotionsPlaced : 0,
+      genPotionsBefore: _isNum(save.genPotionsBefore) ? save.genPotionsBefore : 0,
+      genDrunkBefore: _isNum(save.genDrunkBefore) ? save.genDrunkBefore : 0,
+      genWeaponDueIdx: (save.genWeaponDueIdx === undefined) ? null : save.genWeaponDueIdx,
+      lastGenAttempts: _isNum(save.lastGenAttempts) ? save.lastGenAttempts : 0,
+      traps: Array.isArray(save.traps) ? _deepCopy(save.traps) : [],
+      shrines: Array.isArray(save.shrines) ? _deepCopy(save.shrines) : [],
+      vaults: Array.isArray(save.vaults) ? _deepCopy(save.vaults) : [],
+      fountains: Array.isArray(save.fountains) ? _deepCopy(save.fountains) : [],
+      lastReliefFloor: _isNum(save.lastReliefFloor) ? save.lastReliefFloor : 0,
+      stats: (save.stats && typeof save.stats === "object") ? _deepCopy(save.stats) : null,
+      difficultyId: save.difficultyId,
+      classId: save.classId,
+      relics: Array.isArray(save.relics) ? _deepCopy(save.relics) : null,
+      rngSeed: save.seed,
+      rngState: _isNum(save.rngState) ? save.rngState : null,
+      migrated: (save.version === 1)
+    };
+    if(next.player === null || next.enemies === null || next.items === null || next.grid === null ||
+       next.floats === null || next.messages === null ||
+       (next.stairs === null && save.stairs !== null && save.stairs !== undefined) ||
+       (next.merchant === null && save.merchant !== null && save.merchant !== undefined) ||
+       (next.secretRoom === null && save.secretRoom !== null && save.secretRoom !== undefined))
+      return { ok:false, reason:"restore failed: could not copy save state" };
   }catch(e){
     return { ok:false, reason:"restore failed: " + e.message };
   }
+  // Commit: plain assignments from the validated temp state. Nothing
+  // here allocates or parses, so a mid-commit failure is not expected;
+  // the assignments are still guarded as one block.
+  try{
+    if(typeof RNG !== "undefined" && RNG && typeof RNG.setSeed === "function") RNG.setSeed(next.rngSeed);
+    if(next.rngState !== null && typeof RNG !== "undefined" && RNG) RNG._state = next.rngState;
+    // MC-072: the saved dimensions become the live dimensions. The
+    // canvas re-lays out via resize() below; rotation never
+    // regenerates the dungeon.
+    if(typeof COLS !== "undefined") COLS = next.cols;
+    if(typeof ROWS !== "undefined") ROWS = next.rows;
+    floorNum = next.floorNum;
+    player = next.player;
+    enemies = next.enemies;
+    items = next.items;
+    grid = next.grid;
+    stairs = next.stairs;
+    gold = next.gold;
+    kills = next.kills;
+    turnCount = next.turnCount;
+    gameState = "playing";
+    floats = next.floats;
+    messages = next.messages;
+    totalPotionsDrunk = next.totalPotionsDrunk;
+    genPotionsPlaced = next.genPotionsPlaced;
+    genPotionsBefore = next.genPotionsBefore;
+    genDrunkBefore = next.genDrunkBefore;
+    genWeaponDueIdx = next.genWeaponDueIdx;
+    lastGenAttempts = next.lastGenAttempts;
+    if(typeof traps !== "undefined") traps = next.traps;
+    if(typeof shrines !== "undefined") shrines = next.shrines;
+    if(typeof vaults !== "undefined") vaults = next.vaults;
+    if(typeof fountains !== "undefined") fountains = next.fountains;
+    if(typeof lastReliefFloor !== "undefined") lastReliefFloor = next.lastReliefFloor;
+    // MC-070/071: merchant + secret room are committed from the same
+    // temp state as everything else — never left as the boot backdrop.
+    if(typeof merchant !== "undefined") merchant = next.merchant;
+    if(typeof secretRoom !== "undefined") secretRoom = next.secretRoom;
+    // The shop overlay is transient UI: a resumed run never reopens
+    // with the merchant overlay up (it reopens by bumping the tile).
+    if(typeof merchantOpen !== "undefined") merchantOpen = false;
+    if(next.stats) runStats = next.stats;
+    if(next.migrated && runStats) runStats.migratedFrom = 1;
+    // MC-047/048: restore the RUN's difficulty as the authoritative
+    // run difficulty (multipliers, HUD, achievements) — the
+    // start-screen selection is left exactly as the player left it.
+    if(next.difficultyId && typeof runDifficulty !== "undefined") runDifficulty = next.difficultyId;
+    if(next.difficultyId && runStats) runStats.difficultyId = next.difficultyId;
+    if(next.classId && player) player.classId = next.classId;
+    if(next.relics && player) player.relics = next.relics;
+  }catch(e){
+    return { ok:false, reason:"restore failed: " + e.message };
+  }
+  try{ if(typeof resize === "function") resize(); }catch(e){}
   try{ if(typeof updateHUD === "function") updateHUD(); }catch(e){}
-  return migrated ? { ok:true, migratedFrom:1 } : { ok:true };
+  return next.migrated ? { ok:true, migratedFrom:1 } : { ok:true };
 }
 
 /* ---- Suspend / resume (Phase 7 UI calls these) ----
@@ -357,20 +963,40 @@ function restoreRun(json){
  * for a half-written primary.
  *
  * resumeRun() reads the primary; when it is corrupt or unreadable it
- * falls back to the backup. A successful resume deletes BOTH keys, so
- * the suspend is consumed — a second resume fails with
- * "no suspended run". A failed resume deletes nothing and leaves the
- * live run untouched (restoreRun validates before mutating). */
+ * falls back to the backup. A successful resume CONSUMES the save
+ * through the tombstone protocol (MC-052): the consumed fingerprint
+ * is recorded BEFORE the keys are deleted, and deletion is verified
+ * by read-back, so a deletion failure can never silently allow a
+ * duplicate resume — the result reports consumed "deleted" /
+ * "tombstone" / "failed". A failed resume deletes nothing and leaves
+ * the live run untouched (restoreRun validates before mutating). The
+ * result carries unresumable:true when every stored candidate is
+ * dead (corrupt or already consumed), so the UI may drop the stale
+ * keys; a transient read failure never sets it.
+ *
+ * suspendRun() (MC-051) writes through storageSetDetailed and
+ * refuses a primary write that lands only in session memory: a
+ * memory-only suspend is reported {ok:false, durability:"session-only"}
+ * and never masquerades as a durable save. The result also reports
+ * the backup's fate ("durable" / "session-only" / "failed" / "absent"). */
 function suspendRun(){
   try{
     if(typeof gameState !== "undefined" && gameState !== "playing")
-      return { ok:false, reason:"cannot suspend while gameState is '" + gameState + "'" };
+      return { ok:false, reason:"cannot suspend while gameState is '" + gameState + "'", durability:"failed" };
   }catch(e){}
   var json = null;
-  try{ json = serializeRun(); }catch(e){ return { ok:false, reason:"serialize failed: " + e.message }; }
-  if(json === null) return { ok:false, reason:"serialize failed" };
+  try{ json = serializeRun(); }catch(e){ return { ok:false, reason:"serialize failed: " + e.message, durability:"failed" }; }
+  if(json === null) return { ok:false, reason:"serialize failed", durability:"failed" };
   if(typeof storageSet !== "function" || typeof SUSPEND_KEY === "undefined")
-    return { ok:false, reason:"no storage available" };
+    return { ok:false, reason:"no storage available", durability:"failed" };
+  // Durable-aware write (MC-051). Falls back to the legacy boolean
+  // when the detailed API is absent (partial boot), treated as durable.
+  function _durableSet(key, value){
+    try{
+      if(typeof storageSetDetailed === "function") return storageSetDetailed(key, value);
+    }catch(e){}
+    try{ return { ok: !!storageSet(key, value), durable: true }; }catch(e){ return { ok:false, durable:false }; }
+  }
   // Capture the pre-existing suspend so a failed write can put it back.
   var oldPrimary = null, oldBackup = null;
   try{ if(typeof storageGet === "function") oldPrimary = storageGet(SUSPEND_KEY); }catch(e){}
@@ -387,85 +1013,137 @@ function suspendRun(){
       }
     }catch(e){}
   }
+  var backupStatus = "absent";
   try{
-    // Backup first, primary second (see header note above).
-    if(SUSPEND_BACKUP_KEY && !storageSet(SUSPEND_BACKUP_KEY, json))
-      return { ok:false, reason:"storage write failed (backup)" };
-    if(!storageSet(SUSPEND_KEY, json)){
+    // Backup first, primary second. A backup that lands only in
+    // session memory (or fails outright) is recorded, not fatal: the
+    // PRIMARY is the suspend's durability, and the read-back below
+    // validates it. Redundancy is reduced for this one suspend, but
+    // the suspend itself stays honest.
+    if(SUSPEND_BACKUP_KEY){
+      var bw = _durableSet(SUSPEND_BACKUP_KEY, json);
+      backupStatus = (!bw || !bw.ok) ? "failed" : (bw.durable ? "durable" : "session-only");
+    }
+    var pw = _durableSet(SUSPEND_KEY, json);
+    if(!pw || !pw.ok || !pw.durable){
       _restoreOld();
-      return { ok:false, reason:"storage write failed" };
+      return { ok:false,
+        reason: (!pw || !pw.ok) ? "storage write failed" : "storage unavailable: the suspend would live in memory only and would not survive closing the game",
+        durability: (!pw || !pw.ok) ? "failed" : "session-only",
+        backup: backupStatus };
     }
   }catch(e){
     _restoreOld();
-    return { ok:false, reason:"suspend failed: " + e.message };
+    return { ok:false, reason:"suspend failed: " + e.message, durability:"failed", backup: backupStatus };
   }
   // Read the primary back and validate it before reporting ok — a
   // half-written or truncated primary must never pass as a suspend.
   var checkJson = null;
   try{
     if(typeof storageGet === "function") checkJson = storageGet(SUSPEND_KEY);
-  }catch(e){ _restoreOld(); return { ok:false, reason:"suspend read-back failed: " + e.message }; }
+  }catch(e){ _restoreOld(); return { ok:false, reason:"suspend read-back failed: " + e.message, durability:"failed", backup: backupStatus }; }
   if(checkJson === null || checkJson === undefined){
     _restoreOld();
-    return { ok:false, reason:"suspend read-back failed: primary missing after write" };
+    return { ok:false, reason:"suspend read-back failed: primary missing after write", durability:"failed", backup: backupStatus };
   }
   var parsed = null;
   try{ parsed = JSON.parse(checkJson); }catch(e){
     _restoreOld();
-    return { ok:false, reason:"suspend read-back failed: primary is not valid JSON" };
+    return { ok:false, reason:"suspend read-back failed: primary is not valid JSON", durability:"failed", backup: backupStatus };
   }
   var verr = null;
   try{ verr = _validateSave(parsed); }catch(e){ verr = "validation failed: " + e.message; }
   if(verr){
     _restoreOld();
-    return { ok:false, reason:"suspend read-back failed: " + verr };
+    return { ok:false, reason:"suspend read-back failed: " + verr, durability:"failed", backup: backupStatus };
   }
-  return { ok:true };
+  // Success: this suspend supersedes any consumed-save tombstone.
+  _clearTombstone();
+  return { ok:true, durability:"durable", backup:backupStatus };
 }
 
 function resumeRun(){
-  var json = null;
-  var primaryReason = null;
+  var tomb = null;
+  try{ tomb = _readTombstone(); }catch(e){ tomb = null; }
+  // Try one stored candidate: parse, check the tombstone, restore,
+  // consume. Returns null when there is no candidate to try; a
+  // non-null failure carries dead:true when the candidate is
+  // unrecoverable (corrupt or already consumed).
+  function _tryCandidate(json, source){
+    if(json === null || json === undefined) return null;
+    var parsed = null;
+    try{ parsed = JSON.parse(json); }catch(e){
+      return { ok:false, reason:"suspended run is corrupt (" + source + " is not valid JSON)", dead:true };
+    }
+    var fp = null;
+    try{ fp = _saveFingerprint(json, parsed); }catch(e){ fp = null; }
+    if(tomb && fp && fp === tomb)
+      return { ok:false, reason:"suspended run was already resumed", dead:true, consumed:true };
+    var result = restoreRun(parsed);
+    if(!result.ok) return { ok:false, reason:result.reason, dead:true };
+    result.consumed = _consumeSave(fp);
+    return result;
+  }
+  var primaryJson = null, primaryReadFailed = false;
   try{
     if(typeof storageGet === "function" && typeof SUSPEND_KEY !== "undefined")
-      json = storageGet(SUSPEND_KEY);
-  }catch(e){ primaryReason = "unreadable: " + e.message; }
-  if(json !== null && json !== undefined){
-    var result = restoreRun(json);
-    if(result.ok){
-      try{ if(typeof storageRemove === "function") storageRemove(SUSPEND_KEY); }catch(e){}
-      try{ if(typeof storageRemove === "function" && SUSPEND_BACKUP_KEY) storageRemove(SUSPEND_BACKUP_KEY); }catch(e){}
-      return result;
-    }
-    primaryReason = result.reason;
-  }
-  // Primary absent, unreadable, or corrupt: fall back to the backup.
-  // (An absent primary with a live backup happens when a suspend was
-  // interrupted between its backup write and its primary write.)
+      primaryJson = storageGet(SUSPEND_KEY);
+  }catch(e){ primaryReadFailed = true; }
+  var primaryResult = null;
+  if(primaryJson !== null && primaryJson !== undefined) primaryResult = _tryCandidate(primaryJson, "primary");
+  if(primaryResult && primaryResult.ok) return primaryResult;
+  // Primary absent, unreadable, corrupt, or already consumed: fall
+  // back to the backup. (An absent primary with a live backup happens
+  // when a suspend was interrupted between its backup write and its
+  // primary write.)
+  var backupJson = null, backupReadFailed = false;
   if(SUSPEND_BACKUP_KEY){
-    var backupJson = null;
     try{
       if(typeof storageGet === "function") backupJson = storageGet(SUSPEND_BACKUP_KEY);
-    }catch(e){ backupJson = null; }
-    if(backupJson !== null && backupJson !== undefined){
-      var backupResult = restoreRun(backupJson);
-      if(backupResult.ok){
-        try{ if(typeof storageRemove === "function") storageRemove(SUSPEND_KEY); }catch(e){}
-        try{ if(typeof storageRemove === "function") storageRemove(SUSPEND_BACKUP_KEY); }catch(e){}
-        return backupResult;
-      }
-      return { ok:false, reason:"suspended run is corrupt (primary and backup): " + backupResult.reason };
-    }
+    }catch(e){ backupReadFailed = true; }
   }
-  if(json === null || json === undefined)
-    return { ok:false, reason:"no suspended run" };
-  return { ok:false, reason:"suspended run is corrupt: " + (primaryReason || "unreadable") };
+  var backupResult = null;
+  if(backupJson !== null && backupJson !== undefined) backupResult = _tryCandidate(backupJson, "backup");
+  if(backupResult && backupResult.ok) return backupResult;
+  // Neither candidate resumed. Say exactly what is left, so the UI
+  // knows whether the stored suspends are dead (safe to drop) or the
+  // failure was transient (keep them for a retry).
+  var pDead = !!(primaryResult && primaryResult.dead);
+  var bDead = !!(backupResult && backupResult.dead);
+  var pConsumed = !!(primaryResult && primaryResult.consumed);
+  var bConsumed = !!(backupResult && backupResult.consumed);
+  if(primaryResult && backupResult)
+    return { ok:false,
+      reason:"suspended run is corrupt (primary and backup): " + backupResult.reason,
+      unresumable: pDead && bDead, consumed: pConsumed && bConsumed };
+  if(primaryResult)
+    return { ok:false, reason:"suspended run is corrupt: " + primaryResult.reason,
+      unresumable: pDead, consumed: pConsumed };
+  if(backupResult)
+    return { ok:false, reason:"suspended run is corrupt (backup): " + backupResult.reason,
+      unresumable: bDead, consumed: bConsumed };
+  if(primaryReadFailed || backupReadFailed)
+    return { ok:false, reason:"suspended run is unreadable: storage read failed", unresumable:false };
+  return { ok:false, reason:"no suspended run", unresumable:false };
 }
 
+/* MC-053: Continue is offered when EITHER the primary or the backup
+ * holds a resumable, not-yet-consumed save. A candidate must parse,
+ * pass the deep validator, and not match the consumed tombstone — a
+ * present-but-corrupt key alone never offers Continue. */
 function hasSuspendedRun(){
   try{
-    if(typeof storageGet === "function" && typeof SUSPEND_KEY !== "undefined")
-      return storageGet(SUSPEND_KEY) !== null;
+    if(typeof storageGet !== "function" || typeof SUSPEND_KEY === "undefined") return false;
+    var tomb = null;
+    try{ tomb = _readTombstone(); }catch(e){ tomb = null; }
+    var primary = null;
+    try{ primary = storageGet(SUSPEND_KEY); }catch(e){ primary = null; }
+    if(primary !== null && primary !== undefined && _candidateResumable(primary, tomb)) return true;
+    if(SUSPEND_BACKUP_KEY){
+      var backup = null;
+      try{ backup = storageGet(SUSPEND_BACKUP_KEY); }catch(e){ backup = null; }
+      if(backup !== null && backup !== undefined && _candidateResumable(backup, tomb)) return true;
+    }
   }catch(e){}
   return false;
 }

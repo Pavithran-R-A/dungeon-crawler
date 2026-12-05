@@ -1,6 +1,6 @@
 /*
  * src/core/turn-engine.js
- * Defines: tryMove, drinkPotion, descend, endTurn
+ * Defines: tryMove, tryAttack, drinkPotion, descend, endTurn
  * Uses: gameState, player, items, stairs, floorNum, gold, turnCount,
  *   totalPotionsDrunk, WEAPONS, LAST_FLOOR (config.js), audio, sfx
  *   (presentation/audio.js), enemyAt, itemAt, isFloor (state.js),
@@ -15,6 +15,17 @@
  *   (below), bumpStat, fireAchievementEvent (core/serialization.js)
  * Source: app/index.html lines 555-613 at c01e2a1 (Phase 2).
  * Extracted verbatim from app/index.html lines 555-613 at c01e2a1 (Phase 2). No logic changes.
+ *
+ * MC-078 (input contract): a MOVE input steps, bumps an adjacent enemy,
+ * opens the merchant, or descends — it NEVER attacks at range. The
+ * Ranger's 2-tile shot and reach-weapon 2-tile strike used to fire
+ * implicitly from tryMove, so a hero trying to step forward past a foe
+ * 2 tiles away attacked instead of repositioning, with no input that
+ * could just move. Ranged / reach attacks now require the explicit
+ * ATTACK input (tryAttack): Shift+direction on keyboard, Y+direction
+ * on gamepad, the ATK toggle + D-pad on touch. The adjacent
+ * bump-to-attack convention is deliberate and unchanged: bumping an
+ * adjacent enemy (by move OR by attack) hits it.
  */
 "use strict";
 function tryMove(dx, dy){
@@ -22,16 +33,12 @@ function tryMove(dx, dy){
   audio();
   var nx = player.x + dx, ny = player.y + dy;
   var e = enemyAt(nx, ny);
+  // Adjacent bump-to-attack: the deliberate convention (unchanged).
   if(e){ playerAttack(e); endTurn(); return; }
-  // Phase 3 WS-2: Ranger 2-tile shot (combat.js tryRangedAttack). A shot
-  // spends the turn, exactly like a bump attack.
-  if(tryRangedAttack(dx, dy)){ endTurn(); return; }
-  // WS-4 reach: a reach weapon strikes an enemy two tiles away in the
-  // stepped direction (through a floor tile) instead of moving.
-  if(WEAPONS[player.weaponIdx].special === "reach" && isFloor(nx, ny)){
-    var re = enemyAt(nx + dx, ny + dy);
-    if(re){ playerAttack(re); endTurn(); return; }
-  }
+  // MC-078: NO implicit ranged / reach attack here any more. A move
+  // input steps; the 2-tile shot / strike lives in tryAttack (explicit
+  // attack input) so the hero can always reposition past a foe 2 tiles
+  // away. (The old tryRangedAttack / reach blocks sat here.)
   // WS-5: bumping the merchant opens the shop (no turn, no move).
   var merch = (typeof merchantAt === "function") ? merchantAt(nx, ny) : null;
   if(merch){ if(typeof openMerchant === "function") openMerchant(); return; }
@@ -98,6 +105,35 @@ function tryMove(dx, dy){
   // Stairs — descending costs a turn: the dungeon acts while you climb down
   if(stairs && nx === stairs.x && ny === stairs.y && gameState === "playing"){ descend(); endTurn(); return; }
   endTurn();
+}
+
+// MC-078: the EXPLICIT attack input (dispatchAction "attack";
+// Shift+direction on keyboard, Y+direction on gamepad, ATK toggle +
+// D-pad on touch). Attacks in the given direction and NOTHING else:
+//   - an adjacent enemy is bump-attacked (the same deliberate
+//     convention as a move bump, same damage, same turn cost);
+//   - otherwise a Ranger shoots an enemy exactly 2 tiles away
+//     (tryRangedAttack: -1 damage, floor tile between), or a reach
+//     weapon strikes an enemy exactly 2 tiles away;
+//   - otherwise nothing happens and NO turn is spent (like bumping a
+//     wall). A move input can therefore never attack by accident, and
+//     an attack input can never move the hero by accident.
+function tryAttack(dx, dy){
+  if(gameState !== "playing") return;
+  audio();
+  var nx = player.x + dx, ny = player.y + dy;
+  var e = enemyAt(nx, ny);
+  if(e){ playerAttack(e); endTurn(); return; }
+  // Phase 3 WS-2: Ranger 2-tile shot (combat.js tryRangedAttack). A shot
+  // spends the turn, exactly like a bump attack.
+  if(tryRangedAttack(dx, dy)){ endTurn(); return; }
+  // WS-4 reach: a reach weapon strikes an enemy two tiles away in the
+  // attacked direction (through a floor tile).
+  if(WEAPONS[player.weaponIdx].special === "reach" && isFloor(nx, ny)){
+    var re = enemyAt(nx + dx, ny + dy);
+    if(re){ playerAttack(re); endTurn(); return; }
+  }
+  logMsg("Nothing to attack there.");
 }
 
 function drinkPotion(){

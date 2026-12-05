@@ -64,7 +64,7 @@ function resetRun(classId, seedOverride){
              classAtkBonus:classBonusAtk(classId), classCritBonus:classCritChance(classId),
              classDodgeBonus:classDodgeChance(classId),
              relics:[], bonusMaxHp:0, bonusAtk:0, potionBonus:0, goldMult:1,
-             critChance:0, dodgeChance:0, lifesteal:0, thorns:0,
+             critChance:0, dodgeChance:0, lifesteal:0, thorns:0, relicDeltas:{},
              consumables:{bomb:1, bandage:1, smoke:0} };
   gameState = "playing";
   if(typeof resetRunStats === "function") resetRunStats();
@@ -89,6 +89,20 @@ function resetRun(classId, seedOverride){
   // logged (above) so the boon line survives in the log, and BEFORE
   // updateHUD() so the HUD shows the boon-adjusted HP / potions.
   if(typeof applyStartingBoon === "function") applyStartingBoon(player);
+  // MC-076: record which boon (if any) this run started with, so the
+  // run summary carries it and recordDailyResult() can validate the
+  // daily's fixed config (no starting boon). A run with no boon
+  // records "none" — never undefined — so the check is strict.
+  if(typeof runStats !== "undefined" && runStats){
+    var boonId = "none";
+    try{
+      if(player && player.boonApplied && typeof getSelectedBoon === "function"){
+        var sel = getSelectedBoon();
+        if(typeof sel === "string" && sel) boonId = sel;
+      }
+    }catch(e){}
+    runStats.startingBoonId = boonId;
+  }
   updateHUD();
 }
 
@@ -97,4 +111,12 @@ function resetRun(classId, seedOverride){
 function enemyAt(x,y){ for(var i=0;i<enemies.length;i++) if(enemies[i].x===x && enemies[i].y===y) return enemies[i]; return null; }
 function itemAt(x,y){ for(var i=0;i<items.length;i++) if(items[i].x===x && items[i].y===y) return items[i]; return null; }
 function isFloor(x,y){ return x>=0 && y>=0 && x<COLS && y<ROWS && grid[y][x]===TILE_FLOOR; }
-function freeTile(x,y){ return isFloor(x,y) && !enemyAt(x,y) && !(player.x===x && player.y===y) && !(stairs && stairs.x===x && stairs.y===y); }
+/* MC-077: a free tile is also never the merchant's tile — the merchant
+ * is a reserved NPC tile (the hero can never step onto it either:
+ * bumping it opens the shop). Every enemy-movement helper routes
+ * through freeTile (wander, burrow, blink, retreat, summon, splitter
+ * children), so this one exclusion covers them all; stepToward's BFS
+ * has its own inline checks and excludes it separately. Guarded: the
+ * merchant lives in features.js, which loads after state.js, and a
+ * partial harness boot may not have it at all. */
+function freeTile(x,y){ return isFloor(x,y) && !enemyAt(x,y) && !(player.x===x && player.y===y) && !(stairs && stairs.x===x && stairs.y===y) && !(typeof merchantAt === "function" && merchantAt(x, y)); }

@@ -115,7 +115,20 @@ function newRunStats(){
     nightmareWins:0,
     damageDealt:0, damageTaken:0, dodges:0, overheal:0,
     lastDamageSource:null,
-    classWins:{ knight:0, rogue:0, acolyte:0, ranger:0 }
+    classWins:{ knight:0, rogue:0, acolyte:0, ranger:0 },
+    // MC-075/076: explicit daily-run identity + the run's starting
+    // boon. isDaily is stamped true only by startDailyRun(); every
+    // other run leaves it false. startingBoonId is set by resetRun()
+    // ("none" when no boon was applied). dailyDateKey is deliberately
+    // NOT defaulted here: it stays undefined until startDailyRun()
+    // stamps it (D-7.2) — mc-phase7-ws2 I8 asserts a non-daily
+    // runStats carries no dailyDateKey stamp (=== undefined), and a
+    // null default would fail it. runSummary() carries all three into
+    // the end-of-run summary for recordDailyResult(). These fields sit
+    // AFTER classWins on purpose: the mc-phase4-ws1 harness applies a
+    // spec patch anchored on "lastDamageSource:null,\n    classWins"
+    // and that adjacency must stay intact.
+    isDaily:false, startingBoonId:"none"
   };
 }
 

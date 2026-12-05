@@ -4,7 +4,7 @@
  *   setDifficulty, cycleDifficulty, difficultyLabel, enemyHpMult,
  *   enemyAtkMult, potionDropMult, goldMult, startingPotions,
  *   applyDifficultyToEnemy
- * Uses: (none at load time; helpers read difficultyId only)
+ * Uses: (none at load time; helpers read effectiveDifficultyId())
  * Phase 3 (WS-1): 3 difficulties, selected on the start screen with D
  * (default Wanderer). Difficulty is part of the run seed record:
  * resetRun copies difficultyId into runDifficulty.
@@ -69,12 +69,41 @@ function cycleDifficulty(){
   return getDifficulty(difficultyId);
 }
 
-function difficultyLabel(){ return getDifficulty(difficultyId).name; }
-function enemyHpMult(){ return getDifficulty(difficultyId).enemyHpMult; }
-function enemyAtkMult(){ return getDifficulty(difficultyId).enemyAtkMult; }
-function potionDropMult(){ return getDifficulty(difficultyId).potionDropMult; }
-function goldMult(){ return getDifficulty(difficultyId).goldMult; }
-function startingPotions(){ return getDifficulty(difficultyId).startingPotions; }
+/* The ONE authoritative run-difficulty contract (MC-047/048).
+ *
+ * Two different difficulties exist and they must never be confused:
+ *   difficultyId  — the START-SCREEN SELECTION (what the next new run
+ *                   will use; changed by D / cycleDifficulty).
+ *   runDifficulty — the difficulty of the RUN IN PROGRESS (set by
+ *                   resetRun from the selection, and by restoreRun from
+ *                   the save). This is the only difficulty that may
+ *                   scale a live run.
+ *
+ * Every multiplier / label helper below reads the EFFECTIVE difficulty:
+ * the run's difficulty while a run is in progress, the selection when
+ * no run is in progress (start / end screens). Before this fix the
+ * helpers read difficultyId unconditionally, so a resumed Nightmare
+ * run played under Wanderer scaling whenever another difficulty was
+ * selected on the start screen — wrong enemy HP/ATK, potion drops,
+ * gold, starting potions and displayed difficulty.
+ *
+ * gameState is guarded with typeof: in a partial harness boot without
+ * state.js it may be undefined, and the helpers must still work
+ * (they fall back to the selection, which is the pre-fix behaviour). */
+function effectiveDifficultyId(){
+  try{
+    if(typeof gameState !== "undefined" && gameState === "playing" &&
+       typeof runDifficulty === "string" && runDifficulty) return runDifficulty;
+  }catch(e){}
+  return difficultyId;
+}
+
+function difficultyLabel(){ return getDifficulty(effectiveDifficultyId()).name; }
+function enemyHpMult(){ return getDifficulty(effectiveDifficultyId()).enemyHpMult; }
+function enemyAtkMult(){ return getDifficulty(effectiveDifficultyId()).enemyAtkMult; }
+function potionDropMult(){ return getDifficulty(effectiveDifficultyId()).potionDropMult; }
+function goldMult(){ return getDifficulty(effectiveDifficultyId()).goldMult; }
+function startingPotions(){ return getDifficulty(effectiveDifficultyId()).startingPotions; }
 
 /* Scales a freshly made enemy to the current difficulty. Bosses scale
    too (a Nightmare Bone King has 1.3x hp/atk). Returns the same object
