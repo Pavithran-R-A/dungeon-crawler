@@ -212,18 +212,22 @@ function onEliteKilled(e){
 }
 
 // Shared damage path for consumable (and future) sources: applies damage,
-// floats, and the full kill sequence (loot, potion drop, elite hook,
-// boss win) without duplicating playerAttack's kill block.
-// Phase 8 WS-5 (D-8.3, decision (a)): a bomb kill runs through the SAME
+// floats, and the full kill sequence through resolveKill (combat.js) —
+// the one authoritative death-resolution pipeline (MC-069). Previously
+// this function inlined its own copy of the kill sequence (35% potion
+// drops, no Acolyte heal); it now delegates, so bomb kills pay exactly
+// what bump / pierce / blast kills pay.
+// Phase 8 WS-5 (D-8.3a): a bomb kill runs through the SAME
 // onEnemyDeath death-effect pipeline as a bump/pierce kill — the bomb
 // path previously skipped it, so a bomb-killed Volatile Wisp never
 // exploded and a bomb-killed Brood Slime never split, while bump-killed
 // ones did (verified on the 31286b3 base: wisp-bomb left the hero at
-// full HP, splitter-bomb left 0 enemies). The call sits right after the
-// splice, exactly where playerAttack puts it, and the same two guards
-// follow it: a blast inside onEnemyDeath may have descended/won the run
-// (blast-killed boss) or killed the hero (blast vs a low-HP hero), so
-// nothing further is paid or descended in that case.
+// full HP, splitter-bomb left 0 enemies). The call sits inside
+// resolveKill, right after the splice, exactly where playerAttack puts
+// it, and the same two guards follow it: a blast inside onEnemyDeath
+// may have descended/won the run (blast-killed boss) or killed the hero
+// (blast vs a low-HP hero), so nothing further is paid or descended in
+// that case.
 function damageEnemy(e, dmg, label){
   if(!e || enemies.indexOf(e) === -1) return false;
   if(gameState !== "playing") return false;
@@ -235,20 +239,29 @@ function damageEnemy(e, dmg, label){
     logMsg(label + " (" + e.hp + "/" + e.maxhp + " HP left)");
     return false;
   }
+  // MC-069: the whole kill sequence lives in resolveKill (combat.js)
+  // — one pipeline for every kill path. The bomb path previously paid
+  // 35% potion drops and no Acolyte heal; it now pays the unified 40%
+  // + heal + kill cue. A bomb finishing a boss must descend (floors
+  // 5/10/15/20) or win (floor 25) like a bump kill — winGame() here
+  // would wrongly end the run on every boss floor.
+  if(typeof resolveKill === "function"){
+    var dk = resolveKill(e, e.x, e.y, {killText:label + " — the " + e.name + " is slain!"});
+    if(dk.ended) return true;
+    if(dk.bossKilled){
+      if(typeof onBossKilled === "function") onBossKilled();
+      else winGame();
+    }
+    return true;
+  }
+  // Partial harness boot without combat.js: the enemy is dead
+  // regardless — remove it and count the kill, but no rewards can be
+  // paid without the pipeline.
   var dropX = e.x, dropY = e.y;
   enemies.splice(enemies.indexOf(e), 1);
   kills++;
-  // Phase 8 WS-5 (D-8.3a): death effects through the shared pipeline.
   if(typeof onEnemyDeath === "function") onEnemyDeath(e, dropX, dropY);
-  // Phase 8 WS-5: a blast inside onEnemyDeath may have descended / won
-  // (blast-killed boss) or killed the hero (blast vs a low-HP hero) —
-  // the floor (and the run) is gone, so nothing further to process here.
-  // (Mirrors the post-onEnemyDeath guard in playerAttack, combat.js.)
   if(floorNum !== floorAtStart || gameState !== "playing") return true;
-  // Phase 3 integration: bomb kills pay the same scaled loot as bump
-  // kills (difficulty x relic gold), with the same achievement hooks.
-  // Guarded so the WS-5 harness sandbox (no difficulty/relic modules)
-  // still sees the original unscaled numbers.
   var dmgLoot = rnd(2, 9);
   if(typeof goldMult === "function") dmgLoot = Math.round(dmgLoot * goldMult());
   if(typeof getGoldMult === "function") dmgLoot = Math.round(dmgLoot * getGoldMult());
@@ -267,9 +280,6 @@ function damageEnemy(e, dmg, label){
     if(typeof bumpStat === "function") bumpStat("eliteKills", 1);
     if(typeof fireAchievementEvent === "function") fireAchievementEvent("eliteKill");
   }
-  // Phase 3 integration: a bomb finishing a boss must descend (floors
-  // 5/10/15/20) or win (floor 25) like a bump kill — winGame() here
-  // would wrongly end the run on every boss floor.
   if(e.boss){
     if(typeof bumpStat === "function") bumpStat("bossesSlain", 1);
     if(typeof fireAchievementEvent === "function") fireAchievementEvent("bossKill");
@@ -311,11 +321,29 @@ function placeMerchant(rooms, floorNumArg){
     }
     return null;
   }
+  // MC9 Step 1 (P3): prefer the stairs room — the bot (and a beelining
+  // human) always ends the floor at the stairs, so a merchant there is
+  // actually encountered (v1.0 reached it in only 27/136 F3 visits
+  // when it sat in a random room). Prefer a tile adjacent to the
+  // stairs itself, then any free tile in the stairs room; fall back
+  // to the old random-room behaviour below.
+  var placed = null;
+  var stairsRoom = null;
+  if(typeof stairs !== "undefined" && stairs){
+    for(var ri = 0; ri < rooms.length; ri++){
+      var rr = rooms[ri];
+      if(stairs.x >= rr.x && stairs.x < rr.x + rr.w && stairs.y >= rr.y && stairs.y < rr.y + rr.h){ stairsRoom = rr; break; }
+    }
+  }
+  if(stairsRoom){
+    var adj = [{x:stairs.x+1,y:stairs.y},{x:stairs.x-1,y:stairs.y},{x:stairs.x,y:stairs.y+1},{x:stairs.x,y:stairs.y-1}];
+    for(var ai = 0; ai < adj.length; ai++) if(merchantTileOk(adj[ai].x, adj[ai].y)){ placed = adj[ai]; break; }
+    if(!placed) placed = scanRoom(stairsRoom);
+  }
   // Try every candidate room (seeded order), not a single chosen room:
   // on crowded deep floors the one picked room can be full while free
   // tiles exist elsewhere — WS-2 found the merchant missing on 27/2000
   // merchant-floor cases despite 21+ free tiles on the floor.
-  var placed = null;
   var remaining = candidates.slice();
   while(!placed && remaining.length){
     var ridx = Math.floor(RNG.next() * remaining.length);

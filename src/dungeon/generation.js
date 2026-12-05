@@ -206,6 +206,36 @@ function genFloorAttempt(){
     return null;
   }
 
+  // MC9 Step 1 (P3): a free tile on the 1-wide L-shaped corridor
+  // between two consecutive room centres — the corridor builder's
+  // exact geometry (horizontal leg, then vertical leg) — nearest the
+  // middle of the path. The rooms[0]->rooms[1] corridor is the only
+  // exit from the start room, so every tile on it is stepped on by
+  // any player heading for the stairs. Returns null when no tile on
+  // the corridor is free (enemy/item on it, or too close to spawn).
+  function corridorSpot(a, b){
+    var path = [];
+    var x = a.cx, y = a.cy;
+    while(x !== b.cx){ path.push({x:x, y:y}); x += Math.sign(b.cx - x); }
+    while(y !== b.cy){ path.push({x:x, y:y}); y += Math.sign(b.cy - y); }
+    path.push({x:x, y:y});
+    var order = [];
+    var mid = Math.floor(path.length / 2);
+    for(var d = 0; d < path.length; d++){
+      if(mid + d < path.length) order.push(path[mid + d]);
+      if(d > 0 && mid - d >= 0) order.push(path[mid - d]);
+    }
+    for(var i = 0; i < order.length; i++){
+      var t = order[i];
+      if(!isFloor(t.x, t.y)) continue;
+      if(dist(t.x, t.y, player.x, player.y) < 2) continue;
+      if(stairs && t.x === stairs.x && t.y === stairs.y) continue;
+      if(enemyAt(t.x, t.y) || itemAt(t.x, t.y)) continue;
+      return t;
+    }
+    return null;
+  }
+
   // Enemies — numbers and strength rise each floor
   // WS-3: biome id for spawn weights (WS-1 getBiomeForFloor). The short
   // id is the spawn-table key in enemies.js (weights are keyed
@@ -232,16 +262,27 @@ function genFloorAttempt(){
     var nBoss = 3;
     for(var b2=0;b2<nBoss;b2++){ var bp = scatter(3); if(bp) enemies.push(applyDifficultyToEnemy(makeEnemy(pickSpawnType(biomeId, floorNum), bp.x, bp.y))); }
   } else {
-    var base = 2 + floorNum*2; // 4,6,8,10 at full strength
-    var n = floorNum <= 2 ? Math.max(2, Math.round(base*0.75)) : base; // gentler floors 1–2: 3,5,8,10
-    for(var e=0;e<n;e++){
-      var p = scatter(3); if(!p) continue;
+    // MC9 Step 1 (P1): gentler early count curve — F1 3, F2 5, F3 6,
+    // F4 8, then +2/floor from F6 (F6 12, F7 14, ...) — replacing the
+    // old 2+2f line (F3 8, F4 10, F6 14). F3 AND F4 are trimmed
+    // together: the count6 arm proved F3-only trimming displaces
+    // deaths to F4. F5 is a boss floor (boss + 3 adds, above).
+    // MC9 Step 1 (P2): a swarmer group consumes 2 scatter points
+    // instead of 1, so nominal counts are honest — the old code let
+    // one point spawn 3-5 rats, turning nominal 8 into ~13 actual
+    // enemies on F3. Non-group spawns still cost 1 point.
+    var n = (floorNum === 1) ? 3 : (floorNum === 2) ? 5
+      : (floorNum === 3) ? 6 : (floorNum === 4) ? 8 : 2 * floorNum;
+    var budget = n;
+    while(budget > 0){
       // WS-3: biome-weighted pick (full 20-type table with minFloor);
       // swarmers arrive in groups of 3–5 (each group member gets its
       // own scatter so validateFloor's no-overlap invariant still
       // holds). WS-1: every spawn is difficulty-scaled.
       var type = pickSpawnType(biomeId, floorNum);
       var group = spawnGroupSize(type);
+      budget -= (group > 1) ? 2 : 1;
+      var p = scatter(3); if(!p) continue;
       enemies.push(applyDifficultyToEnemy(makeEnemy(type, p.x, p.y)));
       for(var g2=1;g2<group;g2++){
         var gp3 = scatter(3); if(!gp3) break;
@@ -270,7 +311,15 @@ function genFloorAttempt(){
     // weapon-due check (genWeaponDueIdx) is unchanged and still green.
     genWeaponDueIdx = weaponIdxForFloor(floorNum);
     if(genWeaponDueIdx <= player.weaponIdx) genWeaponDueIdx = player.weaponIdx + 1;
-    var wp = placeEssential(2);
+    // MC9 Step 1 (P3): on floors 1-2 the due weapon goes on the
+    // stairs-route corridor out of the start room, so a beelining
+    // player still finds it (60% of runs entered F3 on a tier-1
+    // weapon because the old random scatter was easy to miss).
+    // Falls back to the old random scatter when the corridor has no
+    // free tile (or there is only one room); floors 3+ unchanged.
+    var wp = null;
+    if(floorNum <= 2 && rooms.length >= 2) wp = corridorSpot(rooms[0], rooms[1]);
+    if(!wp) wp = placeEssential(2);
     if(wp) items.push({kind:"weapon", x:wp.x, y:wp.y, idx:genWeaponDueIdx});
   }
   if(isBossFloor(floorNum)){

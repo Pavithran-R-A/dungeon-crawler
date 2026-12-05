@@ -20,11 +20,13 @@ function stepToward(e){
   // BFS pathfinding (G01): one step along the shortest route to the
   // nearest tile adjacent to the player. Deterministic neighbour order
   // (up, left, right, down) so equal-length routes always resolve the
-  // same way. Blocked: walls, the stairs tile, the player's tile, and
-  // tiles occupied by other enemies (dynamic occupancy — positions are
-  // read live, so an enemy that already moved this turn blocks its new
-  // tile and a vacated tile is free again). If no route exists the enemy
-  // waits in place instead of stalling against a wall forever.
+  // same way. Blocked: walls, the stairs tile, the merchant tile
+  // (MC-077: reserved NPC tile — an enemy must never path onto it),
+  // the player's tile, and tiles occupied by other enemies (dynamic
+  // occupancy — positions are read live, so an enemy that already moved
+  // this turn blocks its new tile and a vacated tile is free again).
+  // If no route exists the enemy waits in place instead of stalling
+  // against a wall forever.
   // Replaces the old greedy Manhattan step, which stalled at U-walls and
   // could mirror a sidestepping hero forever (equal-distance tie-breaks
   // preferred horizontal moves, so a chaser never closed the gap — the
@@ -43,6 +45,11 @@ function stepToward(e){
       if(prev.hasOwnProperty(key)) continue;
       if(!isFloor(nx, ny)) continue;
       if(stairs && nx === stairs.x && ny === stairs.y) continue;
+      // MC-077: the merchant tile is reserved — an enemy must never
+      // path onto it (the hero can never step there either: bumping it
+      // opens the shop). Guarded like freeTile: features.js may be
+      // absent in a partial harness boot.
+      if(typeof merchantAt === "function" && merchantAt(nx, ny)) continue;
       if(nx === player.x && ny === player.y) continue;
       if(enemyAt(nx, ny)) continue;
       prev[key] = cur;
