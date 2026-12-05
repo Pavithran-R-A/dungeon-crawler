@@ -1,0 +1,142 @@
+'use strict';
+// MC9-F3 E0 — generation census (diagnostic only, no game-code changes).
+// For seeds 1..100, drive floors 1..4 from a fresh knight run and record
+// what genFloor actually places: enemy counts (nominal n vs actual incl.
+// swarmer groups), type histograms, elites, potions, gold, traps,
+// merchant presence, weapon-due idx, floor-tile count, spawn distances.
+// Run: node tests/harness/mc9-f3-gen.cjs  (from the ws-mc9-f3 worktree)
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const { gameScript } = require('./load-game.cjs');
+
+const ROOT = path.join(__dirname, '..', '..');
+const script = gameScript();
+
+// Boot stub copied from tests/harness/mc-phase8-integration.cjs (stub DOM).
+function makeEl(id, opts) {
+  const el = {
+    id, textContent: '', innerHTML: '', style: {}, children: [], value: '',
+    clientWidth: 1280, clientHeight: 652, scrollTop: 0, scrollHeight: 90,
+    _cls: new Set(), _handlers: {},
+    classList: { add: (c) => el._cls.add(c), remove: (c) => el._cls.delete(c), contains: (c) => el._cls.has(c) },
+    addEventListener: (t, fn) => { (el._handlers[t] = el._handlers[t] || []).push(fn); },
+    getBoundingClientRect: () => ({ x: 0, y: 0, top: 0, left: 0, width: 100, height: 40, bottom: 40, right: 100 }),
+    getContext: () => (opts && opts.nullCtx ? null : ctxStub),
+    querySelector: () => null, querySelectorAll: () => [], focus: () => {},
+  };
+  return el;
+}
+const gradStub = { addColorStop: () => {} };
+const ctxStub = new Proxy({}, {
+  get: (t, p) => {
+    if (p === 'createRadialGradient' || p === 'createLinearGradient') return () => gradStub;
+    if (p === 'getImageData') return () => ({ data: [0, 0, 0, 255] });
+    if (p === 'measureText') return () => ({ width: 10 });
+    if (typeof p === 'string') return (...a) => undefined;
+    return undefined;
+  },
+  set: () => true,
+});
+function boot(sc) {
+  const elements = {};
+  const ids = ['game', 'log', 'hud', 'stage', 'startScreen', 'endScreen', 'startBtn', 'againBtn',
+    'drinkBtn', 'hpnum', 'hpfill', 'floorNum', 'goldNum', 'killNum', 'weapName',
+    'atkNum', 'potNum', 'endTitle', 'endSub', 'sumFloor', 'sumKills', 'sumGold',
+    'sumTurns', 'runSummaryLine', 'newAchievementsLine', 'buildSummaryLine',
+    'deathRecapLine', 'competenceLine', 'personalBestsLine', 'objectiveLine',
+    'boonLine', 'dailyInfo', 'seedInput', 'dailyBtn', 'touch',
+    'muteBtn', 'canvasError', 'canvasErrorDetail', 'canvasRetryBtn', 'canvasContinueBtn',
+    'diffName', 'classSelect', 'consBomb', 'consBandage', 'consSmoke',
+    'merchantOverlay', 'merchantGold', 'merchantStock', 'merchantBuy0', 'merchantBuy1',
+    'merchantBuy2', 'merchantRerollBtn', 'merchantCloseBtn'];
+  ids.forEach((id) => { elements[id] = makeEl(id, {}); });
+  elements.endScreen._cls.add('hidden');
+  elements.merchantOverlay._cls.add('hidden');
+  elements.canvasError._cls.add('hidden');
+  const docHandlers = {};
+  const documentStub = {
+    getElementById: (id) => elements[id] || makeEl(id, {}),
+    querySelector: () => null, querySelectorAll: () => [],
+    addEventListener: (t, fn) => { (docHandlers[t] = docHandlers[t] || []).push(fn); },
+    createElement: () => makeEl('dyn', {}), title: 'The Mossy Crypt',
+  };
+  const sandbox = {
+    console, Math, JSON, parseInt, parseFloat, isNaN, isFinite,
+    setTimeout, clearTimeout, setInterval, clearInterval,
+    performance: { now: () => 0 }, document: documentStub,
+    navigator: { getGamepads: () => [] }, window: null,
+    addEventListener: () => {}, requestAnimationFrame: () => 1,
+    cancelAnimationFrame: () => {}, AudioContext: undefined,
+    innerWidth: 1280, innerHeight: 800, devicePixelRatio: 1,
+  };
+  sandbox.window = sandbox; sandbox.globalThis = sandbox;
+  vm.createContext(sandbox);
+  vm.runInContext(sc, sandbox, { filename: 'mc9-f3-gen' });
+  return sandbox;
+}
+
+function floorNeighbours(G, x, y) {
+  let n = 0;
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (G.isFloor(x + dx, y + dy)) n++;
+  return n;
+}
+
+const rows = [];
+for (const diff of ['wanderer', 'nightmare']) {
+  for (let seed = 1; seed <= 100; seed++) {
+    const G = boot(script);
+    G.setDifficulty(diff);
+    G.resetRun('knight');
+    G.RNG.setSeed(seed);
+    for (let f = 1; f <= 4; f++) {
+      G.floorNum = f;
+      G.genFloor();
+      let floorTiles = 0;
+      for (let y = 0; y < G.ROWS; y++) for (let x = 0; x < G.COLS; x++) if (G.grid[y][x] === G.TILE_FLOOR) floorTiles++;
+      const types = {};
+      let elites = 0, within12 = 0, minD = 99, corridorEnemies = 0;
+      for (const e of G.enemies) {
+        types[e.type] = (types[e.type] || 0) + 1;
+        if (e.elite) elites++;
+        const d = G.dist(e.x, e.y, G.player.x, G.player.y);
+        if (d <= 12) within12++;
+        if (d < minD) minD = d;
+        if (floorNeighbours(G, e.x, e.y) <= 2) corridorEnemies++;
+      }
+      const potions = G.items.filter((i) => i.kind === 'potion').length;
+      const goldPiles = G.items.filter((i) => i.kind === 'gold');
+      const weapons = G.items.filter((i) => i.kind === 'weapon');
+      rows.push({
+        diff, seed, floor: f,
+        enemies: G.enemies.length, types, elites,
+        within12, minSpawnDist: minD, corridorEnemies,
+        floorTiles, potions, goldPiles: goldPiles.length,
+        goldTotal: goldPiles.reduce((a, g) => a + g.amt, 0),
+        traps: (G.traps || []).length,
+        merchant: !!G.merchant,
+        weaponDueIdx: G.genWeaponDueIdx,
+        weaponPlaced: weapons.map((w) => w.idx),
+        genAttempts: G.lastGenAttempts,
+      });
+    }
+  }
+}
+
+const outDir = path.join(ROOT, 'verify', 'mc9-f3');
+fs.mkdirSync(outDir, { recursive: true });
+fs.writeFileSync(path.join(outDir, 'gen-census.json'), JSON.stringify(rows, null, 1));
+
+// Summarise.
+for (const diff of ['wanderer', 'nightmare']) {
+  for (let f = 1; f <= 4; f++) {
+    const sub = rows.filter((r) => r.diff === diff && r.floor === f);
+    const mean = (k) => (sub.reduce((a, r) => a + r[k], 0) / sub.length).toFixed(2);
+    const dist = {};
+    for (const r of sub) dist[r.enemies] = (dist[r.enemies] || 0) + 1;
+    const typeTotals = {};
+    for (const r of sub) for (const t in r.types) typeTotals[t] = (typeTotals[t] || 0) + r.types[t];
+    console.log(`${diff} F${f}: enemies mean ${mean('enemies')} dist ${JSON.stringify(dist)} | elites mean ${mean('elites')} | within12 mean ${mean('within12')} | minSpawnDist mean ${mean('minSpawnDist')} | corridorEnemies mean ${mean('corridorEnemies')} | floorTiles mean ${mean('floorTiles')} | potions mean ${mean('potions')} | goldTotal mean ${mean('goldTotal')} | traps mean ${mean('traps')} | merchant ${sub.filter((r) => r.merchant).length}/100 | weaponDue ${JSON.stringify([...new Set(sub.map((r) => r.weaponDueIdx))])} | types ${JSON.stringify(typeTotals)}`);
+  }
+}
+console.log('rows=' + rows.length + ' -> verify/mc9-f3/gen-census.json');
