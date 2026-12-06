@@ -55,7 +55,14 @@ var SHRINES = [
     effectText:"a strange, unidentified relic",
     canPay:function(p){ return (p.potions || 0) >= 1; },
     pay:function(p){ p.potions -= 1; },
-    refund:function(p){ p.potions += 1; },
+    // MC-098: the refund restores a potion the shrine already took, so
+    // it can never exceed the pre-payment count — but clamp to
+    // POTION_MAX anyway, so a refund can never manufacture an
+    // unsavable state.
+    refund:function(p){
+      var cap = (typeof POTION_MAX === "number") ? POTION_MAX : 99;
+      p.potions = Math.min(cap, (p.potions || 0) + 1);
+    },
     // Nothing left to grant once the player carries every relic.
     available:function(p){
       return (typeof RELICS !== "undefined") && ((p.relics || []).length < RELICS.length);
