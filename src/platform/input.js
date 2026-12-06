@@ -249,6 +249,33 @@ document.addEventListener("keydown", function(ev){
   var action = BINDINGS[key] || BINDINGS[key.toLowerCase()];
   if(!action) return;
   if(action === "start"){
+    // W-PLAY (MC9 play audit, 2026-12-06, revised after a live probe):
+    // Enter / Space while focus sits on an informational start-screen
+    // button (How to Play / Achievements / Run Statistics / Credits)
+    // must activate THAT button. The old dispatch below starts the run
+    // instead — a keyboard-only player could never open the tutorial
+    // (verified live: focus on tutorialBtn + Enter started a run).
+    // Activate the button EXPLICITLY with el.click(), not via its
+    // native Enter/Space activation: the live probe showed the native
+    // click does NOT fire for a dispatched Enter keydown even with no
+    // preventDefault (Space's keyup activation does fire), and the
+    // Phase 2 fix already established that native activation cannot be
+    // relied on here. preventDefault cancels the native attempt so the
+    // button activates exactly once; held keys are edge-triggered like
+    // the rest of this handler. startBtn / dailyBtn / continueBtn keep
+    // the dispatch path: their clicks also start/resume, and the
+    // type-a-seed, Tab, Enter flow depends on Enter dispatching start
+    // while dailyBtn is focused.
+    if(gameState === "start" && typeof document !== "undefined" && !ev.repeat){
+      var _ae = document.activeElement;
+      if(_ae && _ae.tagName === "BUTTON" &&
+         (_ae.id === "tutorialBtn" || _ae.id === "achievementsBtn" ||
+          _ae.id === "statsBtn" || _ae.id === "creditsBtn")){
+        if(ev.preventDefault) ev.preventDefault();
+        if(typeof _ae.click === "function") _ae.click();
+        return;
+      }
+    }
     // As before: Enter / Space preventDefault on the start screen only;
     // Enter on the death / win screens starts without preventing.
     if(gameState === "start") ev.preventDefault();

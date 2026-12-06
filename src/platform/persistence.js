@@ -231,12 +231,16 @@ function _sanitizeMeta(raw){
       }
     }
   }
-  // Phase 4 WS-2: daily bests, keyed by "YYYYMMDD". Only well-formed
+  // Phase 4 WS-2: daily bests, keyed by "YYYYMMDD" (legacy) or
+  // "YYYYMMDD|COLSxROWS" (MC-101 layout categories). Only well-formed
   // entries survive (numeric floors/kills, boolean won); a mistyped
   // entry is dropped, never trusted. MC-076: the fixed-config fields
   // (classId/difficultyId/boonId) survive when they are well-formed
   // strings; entries written before the fix carry none and stay
   // valid without them (getDailyBest reports the config unknown).
+  // MC-101: the layout survives when it is a well-formed "WxH"
+  // string (from the entry, else from the key); the stored `date`
+  // is always the pure date part, never the full key.
   if(raw.dailyBest && typeof raw.dailyBest === "object" && !Array.isArray(raw.dailyBest)){
     for(var dk in raw.dailyBest){
       var de = raw.dailyBest[dk];
@@ -244,7 +248,15 @@ function _sanitizeMeta(raw){
          && typeof de.floorsReached === "number" && !isNaN(de.floorsReached)
          && typeof de.kills === "number" && !isNaN(de.kills)
          && typeof de.won === "boolean"){
-        var kept = { date:dk, floorsReached:de.floorsReached, kills:de.kills, won:de.won };
+        var datePart = dk, layoutFromKey = null;
+        var pipeAt = dk.indexOf("|");
+        if(pipeAt !== -1){
+          datePart = dk.slice(0, pipeAt);
+          layoutFromKey = dk.slice(pipeAt + 1);
+        }
+        var kept = { date:datePart, floorsReached:de.floorsReached, kills:de.kills, won:de.won };
+        if(typeof de.layout === "string" && /^\d+x\d+$/.test(de.layout)) kept.layout = de.layout;
+        else if(typeof layoutFromKey === "string" && /^\d+x\d+$/.test(layoutFromKey)) kept.layout = layoutFromKey;
         if(typeof de.classId === "string") kept.classId = de.classId;
         if(typeof de.difficultyId === "string") kept.difficultyId = de.difficultyId;
         if(typeof de.boonId === "string") kept.boonId = de.boonId;
