@@ -14,8 +14,12 @@
 "use strict";
 
 /* ================= Audio (WebAudio) ================= */
-// G14: mute state lives in memory only (no save system yet — Phase 7 will
-// persist settings; Phase 6 WS-4 adds settings.audio to persistence).
+// G14 (corrected 2026-12-06, MC-090): mute/volume settings ARE
+// persisted now — Phase 7 persists settings.audio to localStorage
+// (persistence.js setAudioSettings, called from setMuted below and
+// from the settings UI; boot.js loads them at startup). The in-memory
+// `muted` flag below is the live value; the stored copy is the
+// cross-session one.
 // tone() is the single choke point for every SFX, so gating it here
 // silences all sound effects; it also avoids creating or resuming an
 // AudioContext at all while muted. A failed/absent AudioContext still

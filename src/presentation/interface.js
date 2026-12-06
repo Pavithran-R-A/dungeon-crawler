@@ -240,6 +240,16 @@ function bossTelegraphText(){
   }catch(e){ return { text:"", live:false }; }
 }
 
+/* W-SEC-PERF (§19): escape text interpolated into innerHTML. Both
+   innerHTML sites in this module build markup from strings; the values
+   are static game data today, but escaping at the seam means a future
+   dynamic value (or a hostile string reaching a log line from a loaded
+   save) can never break out into markup. Escapes & first, so an input
+   like "&lt;script&gt;" renders as text, not a tag. */
+function _escapeHtml(s){
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
 /* Phase 3 WS-2: start-screen class list. Rebuilds the #classSelect rows
    (added to app/index.html, §8) and marks the selected class with a star;
    called at boot and on every 1-4 selection (selectClass calls it).
@@ -249,7 +259,7 @@ function updateClassDisplay(){
   if(!el) return;
   el.innerHTML = CLASSES.map(function(c){
     var sel = (c.id === selectedClassId) ? " ★" : "";
-    return "<div>" + c.key + " — <b>" + c.name + "</b>: " + c.desc + sel + "</div>";
+    return "<div>" + _escapeHtml(c.key) + " — <b>" + _escapeHtml(c.name) + "</b>: " + _escapeHtml(c.desc) + sel + "</div>";
   }).join("");
 }
 /* Phase 7 WS-4: accessible status announcements (D-7.7).
@@ -281,7 +291,7 @@ function logMsg(msg){
   if(messages.length > 4) messages.pop();
   var logEl = document.getElementById("log");
   logEl.innerHTML = messages.map(function(m){
-    return "<div>" + m.replace(/</g,"&lt;") + "</div>";
+    return "<div>" + _escapeHtml(m) + "</div>";
   }).join("");
   logEl.scrollTop = 0; // newest message sits at the top — keep it in view
 }
@@ -296,9 +306,11 @@ function updateDailyDisplay(){
   // no starting boon) — stated here so the player knows the terms
   // before pressing Y. The class/difficulty/boon names are the
   // fixed-config values, not the player's current selections.
-  if(seed !== null) text = "Daily run — Knight, Wanderer, no starting boon — seed " + seed + ". The same dungeon for every player today.";
+  // MC-101: the daily is one dungeon per layout, not one dungeon for
+  // every player — the shown best is named with its layout category.
+  if(seed !== null) text = "Daily run — Knight, Wanderer, no starting boon — seed " + seed + ". The same dungeon for every player on this layout today.";
   if(best){
-    text += " Today's best: Floor " + best.floorsReached + " · " + best.kills + " kills"
+    text += " Today's best" + (best.layout ? " (" + best.layout + " layout)" : "") + ": Floor " + best.floorsReached + " · " + best.kills + " kills"
       + (best.won ? " · Won!" : "") + ".";
   } else if(seed !== null){
     text += " No daily run recorded yet today.";

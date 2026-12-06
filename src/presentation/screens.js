@@ -98,6 +98,19 @@ function _focus(el){
 }
 function _focusCanvas(){ _focus(_el("game")); }
 function _focusStartBtn(){ _focus(_el("startBtn")); }
+/* W-PLAY (MC9 play audit, 2026-12-06): focusing startBtn scrolls the
+   tall start card to its bottom (the button sits near the card's end),
+   so at 800px-high windows the title and class picker are above the
+   viewport at load (measured: card scrollTop 603 = max, h1 577px above
+   the viewport). The card is scrollable; show its top. Focus stays on
+   startBtn — Tab still works from there. Called at boot and whenever
+   the start screen regains focus after an overlay closes. */
+function _scrollStartCardToTop(){
+  try{
+    var c = document.querySelector("#startScreen .card");
+    if(c) c.scrollTop = 0;
+  }catch(e){}
+}
 /* Clear a container's rendered rows (textContent="" drops children in
  * a real DOM; the vm stub mirrors that). */
 function _clearEl(el){
@@ -127,6 +140,7 @@ function _refocusAfterClose(){
     if(typeof gameState !== "undefined" && gameState === "playing") _focusCanvas();
     else {
       _focusStartBtn();
+      _scrollStartCardToTop();
       try{
         var s = _el("startScreen");
         if(s && typeof trapFocus === "function") trapFocus(s);
@@ -287,14 +301,23 @@ function suspendAndQuit(){
       durability: (result && result.durability) ? result.durability : "failed" };
   }
   _returnToStartScreen();
+  // MC-100: abandoning the run restores the player's own menu
+  // selections at once. A suspended daily's run state lives in the
+  // suspend (runDifficulty, class, boon), so the menu selections
+  // never affect a later resume — the menu simply stops showing the
+  // daily's fixed config as if it were the player's own.
+  try{ if(typeof restoreDailySelections === "function") restoreDailySelections(); }catch(e){}
   return { ok:true, durability: result.durability || "durable", backup: result.backup || "unknown" };
 }
 
 /* ---- Quit to Menu: discards the live run. No auto-suspend, and any
- * suspend stored by an EARLIER run is left alone (still resumable). ---- */
+ * suspend stored by an EARLIER run is left alone (still resumable).
+ * MC-100: quitting also restores the player's own menu selections
+ * when the abandoned run was a daily (see suspendAndQuit). ---- */
 function quitToMenu(){
   try{ if(typeof logMsg === "function") logMsg("Run abandoned. The crypt keeps what it was given."); }catch(e){}
   _returnToStartScreen();
+  try{ if(typeof restoreDailySelections === "function") restoreDailySelections(); }catch(e){}
   return true;
 }
 
@@ -463,14 +486,16 @@ function refreshContinueButton(){
 /* Continue click: resume the suspended run. On success the start
  * screen hides and the board takes focus (restoreRun already set
  * gameState to "playing" and refreshed the HUD). When the resume
- * consumed the save only via the tombstone (or could not record the
- * consumption at all), the run is live but the old suspend may still
- * be on disk: say so in the log so the player re-suspends instead of
- * trusting a stale Continue. On failure the reason is logged; the
- * stored suspends are dropped ONLY when resumeRun reports them
- * unresumable (both candidates dead — corrupt or already consumed),
- * so a transient failure never destroys a recoverable run. Returns
- * true only on a successful resume. */
+ * consumed the save only via the tombstone, the run is live but the
+ * old suspend may still be on disk: say so in the log so the player
+ * re-suspends instead of trusting a stale Continue. (MC-085: a
+ * resume whose consumption could not be recorded at all no longer
+ * enters the run — resumeRun blocks it before mutating anything —
+ * so that case cannot reach the success branch.) On failure the
+ * reason is logged; the stored suspends are dropped ONLY when
+ * resumeRun reports them unresumable (both candidates dead — corrupt
+ * or already consumed), so a transient failure never destroys a
+ * recoverable run. Returns true only on a successful resume. */
 function handleContinueClick(){
   if(typeof resumeRun !== "function") return false;
   var result = null;
