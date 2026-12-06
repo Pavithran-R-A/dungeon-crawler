@@ -4,6 +4,13 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
+<!-- W-SEC-PERF (§19): Content-Security-Policy. Local file only: scripts
+     are the app's own files (script-src 'self'); the page has NO inline
+     scripts, NO network fetches, NO media/frames/workers (connect/media/
+     frame/worker 'none'); the single inline <style> block and the
+     style="" attributes need style-src 'unsafe-inline'; the data: favicon
+     needs img-src data:. object/base-uri/form-action 'none'. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'; connect-src 'none'" />
 <link rel="icon" href="data:," />
 <title>The Mossy Crypt</title>
 <style>
@@ -105,6 +112,17 @@
     box-shadow:0 10px 40px rgba(0,0,0,.6);
     max-height:calc(100dvh - 32px); overflow-y:auto;
   }
+  /* W-PLAY (MC9 play audit, 2026-12-06): .card sizes to the VIEWPORT
+     (100dvh) but lives inside #stage (viewport minus HUD minus log).
+     At 1280x800 the card is 768 tall in a 628-tall overlay, so its
+     bottom row is clipped below the stage/log boundary and unclickable
+     — the start screen's How to Play / Achievements / Run Statistics /
+     Credits buttons sit at y 714-752 while the overlay ends at 708, and
+     elementFromPoint there returns #log. Cap overlay cards to the
+     OVERLAY height instead, so every card's bottom stays inside the
+     visible stage. The base .card rule above is untouched (harnesses
+     assert its 100dvh value). */
+  .overlay .card{ max-height:calc(100% - 32px); }
   /* Phase 7 WS-1 (F4): at short viewports the start card compacts so
      its title never clips — smaller heading and tighter spacing. The
      .card max-height above keeps it scrollable instead of clipped. */
@@ -168,7 +186,7 @@
     <div class="card">
       <h1><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 2l4 4-9 9-4-4 9-9z" fill="#cfd8dc" stroke="#5a5e62" stroke-width="1"/><path d="M5 14l5 5-1.5 1.5L3.5 15.5 5 14z" fill="#e9c46a"/><path d="M4 16l3 3-2 2-3-3 2-2z" fill="#6d4c1f"/></svg> The Mossy Crypt</h1>
       <h2>A torch-lit roguelike — twenty-five floors down, one way out</h2>
-      <p>Choose a class below, then descend through twenty-five floors of crypts, halls and cathedrals. Slay the bosses of floors <b>5</b>, <b>10</b>, <b>15</b> and <b>20</b> to descend further, and on <b>Floor 25</b> defeat the <b style="color:var(--gold)">Crypt Sovereign</b> to win. Death is permanent — there are no continues.</p>
+      <p>Choose a class below, then descend through twenty-five floors of crypts, halls and cathedrals. Slay the bosses of floors <b>5</b>, <b>10</b>, <b>15</b> and <b>20</b> to descend further, and on <b>Floor 25</b> defeat the <b style="color:var(--gold)">Crypt Sovereign</b> to win. Death is permanent — a dead run cannot be continued. (A live run can be suspended from the pause menu and resumed with Continue.)</p>
       <div class="controls">
         <div><b>Move / Attack</b> — Arrow keys or WASD (bump an enemy to hit it). <b>Ranged attack</b> — Shift + direction shoots from 2 tiles (Ranger / reach weapons); Y + direction on gamepad, ATK + D-pad on touch.</div>
         <div><b>Drink potion</b> — Q &nbsp;·&nbsp; <b>Stairs</b> — walk onto them to descend</div>
@@ -268,7 +286,7 @@
     <div class="card">
       <h1 id="tutorialTitle">How to Play</h1>
       <div class="controls" style="text-align:left;display:block">
-        <div><b>Goal</b> — Descend all 25 floors. Bosses guard floors <b>5</b>, <b>10</b>, <b>15</b> and <b>20</b>; defeat the <b>Crypt Sovereign</b> on floor 25 to win. Death is permanent — there are no continues.</div>
+        <div><b>Goal</b> — Descend all 25 floors. Bosses guard floors <b>5</b>, <b>10</b>, <b>15</b> and <b>20</b>; defeat the <b>Crypt Sovereign</b> on floor 25 to win. Death is permanent — a dead run cannot be continued. (A live run can be suspended from the pause menu and resumed with Continue.)</div>
         <div><b>Move / Attack</b> — Arrow keys or WASD. Bump an enemy to hit it. Walk onto the stairs to descend. <b>Ranged attack</b> — Shift + direction shoots from 2 tiles (Ranger / reach weapons); Y + direction on gamepad, ATK + D-pad on touch. A plain move never attacks at range, so you can always step past a foe.</div>
         <div><b>Potion</b> — Q drinks a potion and heals 16 HP (relics can raise this). Walk over potions on the floor to pick them up.</div>
         <div><b>Consumables</b> — B throws a bomb (8 damage to every adjacent enemy) · N uses a bandage (+8 HP) · V throws a smoke bomb (nearby alerted enemies lose track of you).</div>
