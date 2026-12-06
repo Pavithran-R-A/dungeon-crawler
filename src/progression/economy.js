@@ -76,6 +76,20 @@ function buyItem(playerArg, slot){
     if(typeof sfx !== "undefined" && sfx.bump) sfx.bump();
     return false;
   }
+  // MC-098: the potion pouch caps at POTION_MAX (config.js) — the same
+  // cap the save validator enforces. Refuse BEFORE deducting gold, so
+  // a full pouch never pays for potions it cannot carry (and a bundle
+  // that would overflow is refused whole, not half-bought).
+  if(entry.type === "potion"){
+    var buyQty = (typeof entry.qty === "number" && entry.qty > 1) ? entry.qty : 1;
+    var potionCap = (typeof POTION_MAX === "number") ? POTION_MAX : 99;
+    if(((p.potions || 0) + buyQty) > potionCap){
+      logMsg("Your potion pouch is full (" + potionCap + " max) — no room for " +
+        (buyQty > 1 ? "a potion bundle" : "a potion") + ".");
+      if(typeof sfx !== "undefined" && sfx.bump) sfx.bump();
+      return false;
+    }
+  }
   gold -= entry.price;
   if(entry.type === "potion"){
     // MC-073: a rerolled stock may offer a bundle (qty 2); the base

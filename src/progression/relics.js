@@ -106,27 +106,66 @@ function _relicEffectDelta(id){
 }
 
 /* _removeRelicEffect(p, id) — reverse exactly the bonus a relic
- * application added (MC-074). Prefers the apply-time receipt in
- * p.relicDeltas; falls back to the table-derived delta. Clamps keep
- * the removal safe: max HP never below 1, current HP clamped to
- * [1, maxhp] so a retirement can never kill the hero (a hero who took
- * damage after gaining +8 max HP loses that bonus HP, not their life).
- * Returns true when an effect was removed. */
+ * application added (MC-074), hardened (MC-099): the apply-time
+ * receipt is NEVER trusted blindly. The table-derived delta is the
+ * authority for every field — a receipt that disagrees with the table
+ * is corruption, not data. The receipt is consulted ONLY for the HP
+ * fields, where the _loseMaxHp clamp makes the true change depend on
+ * the hero's HP at grant time, and even there the receipt value is
+ * clamped into the legitimate interval ([tableDelta, 0] for a loss,
+ * exactly tableDelta otherwise). A receipt naming fields outside
+ * RELIC_EFFECT_FIELDS (gold, weaponIdx, ...) is ignored outright.
+ * When no table delta exists (unknown id — defensive; a carried relic
+ * is always known) the receipt is clamped to the per-field
+ * single-relic envelope. Clamps keep the removal safe: max HP never
+ * below 1, current HP clamped to [1, maxhp] so a retirement can never
+ * kill the hero (a hero who took damage after gaining +8 max HP loses
+ * that bonus HP, not their life). Returns true when an effect was
+ * removed. */
 function _removeRelicEffect(p, id){
   if(!p || !id) return false;
-  var delta = (p.relicDeltas && p.relicDeltas[id]) || _relicEffectDelta(id);
-  if(!delta) return false;
+  var table = _relicEffectDelta(id);
+  var receipt = (p.relicDeltas && p.relicDeltas[id]) || null;
+  if(!table && !receipt) return false;
   var FIELDS = ["bonusMaxHp", "bonusAtk", "potionBonus", "goldMult",
     "critChance", "dodgeChance", "lifesteal", "thorns"];
+  // MC-099: per-field single-relic envelope, used only when the table
+  // delta is unavailable. Bounds are the largest single application
+  // of each field by any relic in the table.
+  var ENVELOPE = { bonusMaxHp: [-10, 14], bonusAtk: [0, 5], potionBonus: [0, 10],
+    goldMult: [0, 0.75], critChance: [0, 0.15], dodgeChance: [-0.15, 0.15],
+    lifesteal: [0, 0.20], thorns: [0, 5], maxhp: [-10, 14], hp: [-10, 14] };
+  function _sanitizedDelta(f){
+    var tv = (table && typeof table[f] === "number") ? table[f] : null;
+    var rv = (receipt && typeof receipt[f] === "number") ? receipt[f] : null;
+    if(tv !== null){
+      if(f === "hp" || f === "maxhp"){
+        // HP fields: the receipt records the true (possibly clamped)
+        // change; trust it only inside the legitimate interval.
+        if(tv >= 0) return tv;
+        if(rv === null) return tv;
+        if(rv < tv) return tv;
+        if(rv > 0) return 0;
+        return rv;
+      }
+      return tv; // non-HP fields: the table is exact, the receipt is ignored
+    }
+    if(rv === null) return 0;
+    var env = ENVELOPE[f];
+    if(!env) return 0;
+    if(rv < env[0]) return env[0];
+    if(rv > env[1]) return env[1];
+    return rv;
+  }
   for(var i=0;i<FIELDS.length;i++){
     var f = FIELDS[i];
-    if(typeof delta[f] === "number" && typeof p[f] === "number") p[f] -= delta[f];
+    if(typeof p[f] === "number") p[f] -= _sanitizedDelta(f);
   }
-  if(typeof delta.maxhp === "number" && typeof p.maxhp === "number"){
-    p.maxhp = Math.max(1, p.maxhp - delta.maxhp);
+  if(typeof p.maxhp === "number"){
+    p.maxhp = Math.max(1, p.maxhp - _sanitizedDelta("maxhp"));
   }
-  if(typeof delta.hp === "number" && typeof p.hp === "number"){
-    p.hp -= delta.hp;
+  if(typeof p.hp === "number"){
+    p.hp -= _sanitizedDelta("hp");
     if(p.hp > p.maxhp) p.hp = p.maxhp;
     if(p.hp < 1) p.hp = 1;
   }
