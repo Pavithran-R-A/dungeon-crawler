@@ -34,11 +34,25 @@
  * config is stated on the start screen (updateDailyDisplay) and in
  * the help text, and recorded on every stored daily entry.
  *
+ * MC-100: the selections are ALSO restored when a daily is abandoned
+ * or suspended (restoreDailySelections called from quitToMenu and from
+ * the success path of suspendAndQuit in presentation/screens.js) —
+ * endRun never fires on those paths, so they needed their own restore.
+ * MC-101: the dungeon grid (COLS x ROWS) depends on the viewport
+ * orientation, so the same daily seed makes a different dungeon per
+ * layout. Dailies are therefore compared per layout category, not per
+ * date alone: bests are keyed "YYYYMMDD|COLSxROWS" (recordDailyResult),
+ * the run summary records its layout, and getDailyBest is layout-scoped
+ * with a legacy plain-date fallback. The start screen says so.
+ *
  * No deceptive patterns: the daily seed and the player's seed are shown
  * truthfully (start-screen #dailyInfo, end-screen run summary line, and
  * the log line a daily run writes). A daily run is the same dungeon for
- * every player that day because the seed is a pure function of the UTC
- * date — nothing about it is faked, hidden, or randomised per player.
+ * every player on the same layout that day because the seed is a pure
+ * function of the UTC date — nothing about it is faked, hidden, or
+ * randomised per player. (MC-101: per layout, not per day — the grid
+ * dimensions differ by orientation, so the layout is part of the
+ * comparison category and is shown wherever the best is shown.)
  * All seeded paths go through the single seam resetRun(classId,
  * seedOverride); this module only supplies the seed.
  */
@@ -60,6 +74,21 @@ var DAILY_FIXED_CONFIG = { classId:"knight", difficultyId:"wanderer", boonId:"no
  * endRun can restore them (restoreDailySelections). Null outside a
  * daily run. Session state only — never persisted. */
 var _savedDailySelections = null;
+
+/* MC-101 — the dungeon layout category for the live run ("26x17"
+ * landscape, "15x24" portrait). The daily seed is a pure function of
+ * the date, but the dungeon dimensions come from the viewport
+ * (boot.js: portrait 15x24, landscape 26x17), so the same daily seed
+ * generates a different dungeon on a different layout — the layout is
+ * part of the daily config, and daily bests compare only within one
+ * layout. */
+function dailyLayoutForRun(){
+  try{
+    if(typeof COLS === "number" && typeof ROWS === "number" && COLS > 0 && ROWS > 0)
+      return COLS + "x" + ROWS;
+  }catch(e){}
+  return "unknown";
+}
 
 /* ---- Daily seed: UTC date as a YYYYMMDD integer ----
  * Pure function of the date: the same UTC date gives the same seed for
@@ -143,12 +172,19 @@ function startDailyRun(){
     // daily config. The class is a resetRun argument (the global is
     // untouched); difficulty + boon are live globals, so they are set
     // here and restored when the run ends.
+    // MC-100: save ONLY when nothing is already pending. A previous
+    // daily may have been suspended and then abandoned in favour of
+    // this one — its ORIGINAL selections are still pending, and
+    // overwriting them with the fixed config the menu currently
+    // shows would lose the player's own selections for good.
     try{
-      _savedDailySelections = {
-        classId:(typeof selectedClassId === "string") ? selectedClassId : "knight",
-        difficultyId:(typeof difficultyId === "string") ? difficultyId : "wanderer",
-        boonId:(typeof selectedBoonId === "string") ? selectedBoonId : "none"
-      };
+      if(!_savedDailySelections){
+        _savedDailySelections = {
+          classId:(typeof selectedClassId === "string") ? selectedClassId : "knight",
+          difficultyId:(typeof difficultyId === "string") ? difficultyId : "wanderer",
+          boonId:(typeof selectedBoonId === "string") ? selectedBoonId : "none"
+        };
+      }
     }catch(e){ _savedDailySelections = null; }
     try{
       if(typeof setDifficulty === "function") setDifficulty(DAILY_FIXED_CONFIG.difficultyId);
@@ -181,7 +217,7 @@ function startDailyRun(){
       }
     }catch(e){}
     if(typeof logMsg === "function")
-      logMsg("Daily run — Knight, Wanderer, no starting boon — seed " + seed + ". The same dungeon for every player today.");
+      logMsg("Daily run — Knight, Wanderer, no starting boon — seed " + seed + ", layout " + dailyLayoutForRun() + ". The same dungeon for every player on this layout today.");
     // Phase 7 WS-3 (D-7.6): a daily run also leaves the start/end
     // overlay — release its focus trap (startGame does the same).
     if(typeof releaseFocus === "function"){ try{ releaseFocus(); }catch(e){} }
@@ -195,13 +231,17 @@ function startDailyRun(){
 /* Restore the start-screen selections saved by startDailyRun(), so a
  * finished daily run leaves the player's own class/difficulty/boon
  * exactly as they were. Called from endRun() (serialization.js) for
- * every run end; a no-op when no daily selections were saved (a
- * non-daily run, or a daily whose save failed). Never throws. The
- * one edge: a daily abandoned mid-run without ending (window closed,
- * suspend then a fresh run instead of a resume) keeps the fixed
- * config on the start screen until the next run ends or a fresh boot
- * resets the session defaults — the start screen always displays the
- * current selections, so this is visible, never silent. */
+ * every run end, and from the abandonment paths — quitToMenu() and
+ * suspendAndQuit() (screens.js) — so the menu shows the player's own
+ * selections as soon as a daily is abandoned, not only when one ends.
+ * A no-op when no daily selections were saved (a non-daily run, or a
+ * daily whose save failed). Never throws. The one remaining edge is a
+ * window closed mid-daily: the saved selections are session state and
+ * die with the session (they are not persisted by design), so a fresh
+ * boot shows the defaults — the same as any other session-only
+ * selection. Restoring at abandonment is safe for a suspended daily:
+ * the suspend carries everything the run needs (runDifficulty, class,
+ * boon in the save), so the menu selections never affect a resume. */
 function restoreDailySelections(){
   try{
     if(!_savedDailySelections) return false;
@@ -287,32 +327,48 @@ function recordDailyResult(summary){
       key = dailyDateKey(new Date());
     var expectedSeed = parseInt(key, 10);
     if(summary.seed !== expectedSeed) return false;
+    // MC-101: the dungeon layout this run played on (runSummary
+    // records it; fall back to the live dimensions). The daily best is
+    // stored under date + "|" + layout, so portrait and landscape
+    // runs are separate comparison categories — the same seed makes a
+    // different dungeon on each layout, and one shared best would
+    // compare unlike runs.
+    var layout = null;
+    if(typeof summary.layout === "string" && /^\d+x\d+$/.test(summary.layout))
+      layout = summary.layout;
+    else
+      layout = dailyLayoutForRun();
+    var storeKey = key + "|" + layout;
     var floors = (typeof summary.floorsReached === "number") ? summary.floorsReached : 0;
     var kills = (typeof summary.kills === "number") ? summary.kills : 0;
-    var entry = { date:key, floorsReached:floors, kills:kills, won:!!summary.wins,
+    var entry = { date:key, layout:layout, floorsReached:floors, kills:kills, won:!!summary.wins,
       classId:DAILY_FIXED_CONFIG.classId,
       difficultyId:DAILY_FIXED_CONFIG.difficultyId,
       boonId:DAILY_FIXED_CONFIG.boonId };
     var meta = loadMeta();
     if(!meta || typeof meta !== "object") return false;
     if(!meta.dailyBest || typeof meta.dailyBest !== "object") meta.dailyBest = {};
-    var prev = meta.dailyBest[key];
+    var prev = meta.dailyBest[storeKey];
     if(prev && !_dailyBestIsBetter(entry, prev)) return false;
-    meta.dailyBest[key] = entry;
+    meta.dailyBest[storeKey] = entry;
     saveMeta(meta);
     return true;
   }catch(e){ return false; }
 }
 
-/* The stored best for a date: {date, floorsReached, kills, won,
+/* The stored best for a date: {date, layout, floorsReached, kills, won,
  * classId, difficultyId, boonId}, or null when none was recorded.
  * `date` may be a Date, a "YYYYMMDD" string, or a YYYYMMDD number;
- * omitted means today (UTC). Returns a copy, so callers can never
- * mutate the stored entry. Never throws. MC-076: the config fields
- * say what the best was achieved with; entries written before the
- * fix carry none, and are reported with nulls (unknown) rather than
- * mislabelled with the fixed config. */
-function getDailyBest(date){
+ * omitted means today (UTC). `layout` may be a "COLSxROWS" category
+ * ("26x17", "15x24"); omitted means the live layout. A pre-fix entry
+ * stored under the plain date key (no layout) is the fallback when no
+ * entry exists for the requested layout. Returns a copy, so callers
+ * can never mutate the stored entry. Never throws. MC-076: the config
+ * fields say what the best was achieved with; entries written before
+ * the fix carry none, and are reported with nulls (unknown) rather
+ * than mislabelled with the fixed config. MC-101: `layout` is null
+ * for those legacy entries (unknown category). */
+function getDailyBest(date, layout){
   try{
     var key = null;
     if(date === undefined || date === null){
@@ -325,11 +381,16 @@ function getDailyBest(date){
       key = dailyDateKey(date);
     }
     if(!key || typeof loadMeta !== "function") return null;
+    // MC-101: layout-scoped lookup (see recordDailyResult).
+    var lay = null;
+    if(typeof layout === "string" && /^\d+x\d+$/.test(layout)) lay = layout;
+    else lay = dailyLayoutForRun();
     var meta = loadMeta();
     if(!meta || !meta.dailyBest) return null;
-    var e = meta.dailyBest[key];
+    var e = meta.dailyBest[key + "|" + lay] || meta.dailyBest[key];
     if(!e || typeof e !== "object") return null;
     return { date:key,
+      layout:(typeof e.layout === "string") ? e.layout : null,
       floorsReached:(typeof e.floorsReached === "number") ? e.floorsReached : 0,
       kills:(typeof e.kills === "number") ? e.kills : 0,
       won:!!e.won,

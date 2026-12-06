@@ -109,6 +109,13 @@ function runSummary(){
   try{ if(typeof gold === "number") summary.gold = gold; }catch(e){}
   try{ if(typeof turnCount === "number") summary.turns = turnCount; }catch(e){}
   try{ if(typeof totalPotionsDrunk === "number") summary.potionsDrunk = totalPotionsDrunk; }catch(e){}
+  // MC-101: the dungeon layout (cols x rows) this run played on.
+  // recordDailyResult() keys the daily best by date + layout, so a
+  // portrait daily never competes with a landscape one.
+  try{
+    if(typeof COLS === "number" && typeof ROWS === "number")
+      summary.layout = COLS + "x" + ROWS;
+  }catch(e){}
   try{
     if(player && typeof player === "object"){
       if(typeof player.classId === "string") summary.classId = player.classId;
@@ -236,6 +243,13 @@ function _vInt(v, min, max){
   return typeof v === "number" && isFinite(v) && Math.floor(v) === v && v >= min && v <= max;
 }
 function _vNum(v, min){ return typeof v === "number" && isFinite(v) && v >= min; }
+/* Float-tolerant range check (MC-094): relic bonuses are decimal
+ * sums (0.10 + 0.15 ...), so exact == comparisons would false-reject
+ * legitimate values over float dust. */
+var _EPS = 1e-9;
+function _vRange(v, min, max){
+  return typeof v === "number" && isFinite(v) && v >= min - _EPS && v <= max + _EPS;
+}
 function _vBool(v){ return typeof v === "boolean"; }
 
 /* Per-suspend id (MC-052). CONTENT-DERIVED, not random: a djb2 hash
@@ -314,23 +328,13 @@ function _deleteSuspendKeyVerified(key){
     return left === null || left === undefined;
   }catch(e){ return false; }
 }
-/* Consume the save whose fingerprint is fp. Order is deliberate:
- * tombstone FIRST (so a crash after this point can never duplicate
- * the run), then verified deletion of both keys. Returns
- * "deleted" (both keys verifiably gone), "tombstone" (keys may remain
- * but the tombstone blocks any re-resume — progress is protected
- * because the run is live in the engine and can be re-suspended), or
- * "failed" (neither recorded — the caller must surface this). */
-function _consumeSave(fp){
-  var tombOk = false;
-  try{ tombOk = _writeTombstone(fp); }catch(e){ tombOk = false; }
-  var delP = false, delB = false;
-  try{ delP = _deleteSuspendKeyVerified(SUSPEND_KEY); }catch(e){ delP = false; }
-  try{ delB = _deleteSuspendKeyVerified(SUSPEND_BACKUP_KEY); }catch(e){ delB = false; }
-  if(delP && delB) return "deleted";
-  if(tombOk) return "tombstone";
-  return "failed";
-}
+/* MC-085: the old _consumeSave() helper (tombstone + deletes, called
+ * AFTER restoreRun) is deleted. Its "failed" result was merely
+ * reported while the resume still returned ok:true — the run was
+ * live with the keys on disk and no tombstone, so the same save
+ * could be resumed again. Consumption is now recorded in
+ * _tryCandidate BEFORE restoreRun mutates anything (see there); the
+ * deletion half lives there too, after the restore. */
 /* Is this stored JSON a resumable, not-yet-consumed save? Used by
  * hasSuspendedRun (MC-053): a candidate must parse, validate, and
  * not match the consumed tombstone. */
@@ -443,6 +447,84 @@ function serializeRun(){
   try{ return JSON.stringify(save); }catch(e){ return null; }
 }
 
+/* MC-099 — validate the relic retirement receipts (player.relicDeltas)
+ * against the carried relics and the relic table. A receipt is the
+ * apply-time record of exactly what one relic application added, so a
+ * legitimate receipt obeys three rules:
+ *   1. Its key is a relic the player actually carries (a receipt for
+ *      a relic that is not carried can only be corruption — or a
+ *      stale entry for a retired relic, which applyRelic deletes).
+ *   2. Its fields are relic effect fields only (RELIC_EFFECT_FIELDS).
+ *      A receipt naming gold, weaponIdx or any other stat can never
+ *      be legitimate — _removeRelicEffect ignores such fields, but
+ *      the save is still corrupt and must fail here, not silently.
+ *   3. Its deltas match the relic's table-derived effect. The
+ *      non-HP fields always equal the table delta exactly (a relic
+ *      apply() is plain += / -= on those fields). The HP fields may
+ *      deviate ONLY by the _loseMaxHp clamp: a cursed relic taken
+ *      while hurt loses less current HP than the full-health table
+ *      delta (e.g. Blood Pact at 5 HP: hp delta 0, table -10), so a
+ *      negative HP delta must lie in [tableDelta, 0] and a
+ *      non-negative one must equal the table delta.
+ * A missing receipts map is a pre-fix save (allowed; retirement falls
+ * back to the table delta). When the table helpers are absent (partial
+ * harness boot) the check degrades to rules 1+2 plus a per-relic
+ * envelope on each delta (the largest single application of that
+ * field by any relic) — never to a false rejection. Returns null when
+ * valid, else a reason. */
+var _RECEIPT_FIELD_ENVELOPE = {
+  bonusMaxHp: [-10, 14], maxhp: [-10, 14], hp: [-10, 14],
+  bonusAtk: [0, 5], potionBonus: [0, 10], goldMult: [0, 0.75],
+  critChance: [0, 0.15], dodgeChance: [-0.15, 0.15],
+  lifesteal: [0, 0.20], thorns: [0, 5]
+};
+function _validateRelicDeltas(p){
+  var map = p.relicDeltas;
+  if(!map || typeof map !== "object" || Array.isArray(map)) return "invalid player relicDeltas";
+  var carried = Array.isArray(p.relics) ? p.relics : [];
+  var effectFields = (typeof RELIC_EFFECT_FIELDS !== "undefined" && RELIC_EFFECT_FIELDS) ?
+    RELIC_EFFECT_FIELDS :
+    ["bonusMaxHp", "maxhp", "hp", "bonusAtk", "potionBonus", "goldMult",
+     "critChance", "dodgeChance", "lifesteal", "thorns"];
+  for(var id in map){
+    if(carried.indexOf(id) === -1) return "relic receipt for a relic not carried: " + id;
+    var receipt = map[id];
+    if(!receipt || typeof receipt !== "object" || Array.isArray(receipt))
+      return "invalid relic receipt for " + id;
+    var table = null;
+    try{
+      if(typeof _relicEffectDelta === "function") table = _relicEffectDelta(id);
+    }catch(e){ table = null; }
+    for(var f in receipt){
+      if(effectFields.indexOf(f) === -1)
+        return "relic receipt for " + id + " modifies unrelated stat: " + f;
+      var dv = receipt[f];
+      if(typeof dv !== "number" || !isFinite(dv))
+        return "invalid relic receipt delta for " + id + "." + f + ": " + dv;
+      if(table){
+        var tv = table[f];
+        if(typeof tv !== "number") tv = 0;
+        if(f === "hp" || f === "maxhp"){
+          // HP fields: the clamp may shrink a loss, never grow it.
+          if(tv >= 0){
+            if(Math.abs(dv - tv) > _EPS)
+              return "relic receipt for " + id + " has wrong " + f + " delta: " + dv + " (table: " + tv + ")";
+          } else if(dv < tv - _EPS || dv > 0 + _EPS){
+            return "relic receipt for " + id + " has impossible " + f + " delta: " + dv + " (table: " + tv + ")";
+          }
+        } else if(Math.abs(dv - tv) > _EPS){
+          return "relic receipt for " + id + " has wrong " + f + " delta: " + dv + " (table: " + tv + ")";
+        }
+      } else {
+        var env = _RECEIPT_FIELD_ENVELOPE[f];
+        if(env && !_vRange(dv, env[0], env[1]))
+          return "relic receipt for " + id + " has out-of-range " + f + " delta: " + dv;
+      }
+    }
+  }
+  return null;
+}
+
 /* Validate a parsed save object without touching game state. Returns
    null when valid, else a human-readable reason. Accepts version 1
    (migration: the v2 fields are optional and default on restore) and
@@ -454,16 +536,37 @@ function serializeRun(){
    save validates in a landscape boot), and the dungeon's internal
    consistency is checked: player/stairs/merchant on floor tiles,
    stairs null exactly on boss floors, and every floor tile
-   reachable from the player. Occupancy checks (enemy-on-item etc.)
-   are deliberately NOT ported from validateFloor(): enemies move
-   mid-run, so a mid-run save can legitimately hold an enemy on an
-   item tile — and the potion/weapon accounting formulae are
+   reachable from the player. Occupancy IS enforced (MC-096): every
+   enemy and item on a floor tile, no overlap with the player / stairs
+   / merchant / each other — except enemy-on-item, which stays legal
+   because enemies move through freeTile(), which does not exclude
+   items, so a mid-run save can legitimately hold an enemy standing
+   on a potion or weapon. The potion/weapon accounting formulae are
    generation-time invariants that legitimate mid-run saves can
    violate (shrine potion payments bypass totalPotionsDrunk), so
    they stay enforced at generation only (see the note at the end
    of this function).
    Unknown registries (partial harness boot without enemies.js etc.)
-   degrade to type-only checks — never to a false rejection. */
+   degrade to type-only checks — never to a false rejection.
+   MC-094..097 (Dec 6 addendum): the bonus fields use domain-specific
+   ranges (cursed relics may be negative); boss floors must hold
+   exactly one boss of the floor's type with exactly the scaled table
+   stats; enemy/item occupancy is enforced (floor tile, no overlap
+   with the player / stairs / merchant / each other) EXCEPT enemy-on-
+   item, which stays legal: enemies move through freeTile(), which
+   does not exclude items, so a mid-run save can legitimately hold an
+   enemy standing on a potion or weapon. Merchant stock is checked
+   against the builders' exact contracts (slot types, bundle qty,
+   price formulae, sold-entry shape). The potion-accounting and
+   due-weapon checks from validateFloor() are still NOT repeated here:
+   they are generation-time invariants, and legitimate mid-run saves
+   can violate them (a shrine payment consumes a potion WITHOUT
+   incrementing totalPotionsDrunk, so placed != on-floor +
+   carried-delta + drunk-delta after any shrine purchase — and the
+   Phase 7 regression fixtures stage saves with cleared items while
+   genWeaponDueIdx persists). Re-checking those formulae at restore
+   would reject real saves. Accounting stays enforced at generation
+   by validateFloor(). */
 function _validateSave(save){
   try{
     if(!save || typeof save !== "object" || Array.isArray(save)) return "save is not an object";
@@ -520,7 +623,10 @@ function _validateSave(save){
         return "invalid player weaponIdx: " + p.weaponIdx;
       else if(!_vInt(p.weaponIdx, 0, 999)) return "invalid player weaponIdx: " + p.weaponIdx;
     }
-    if(p.potions !== undefined && !_vInt(p.potions, 0, 99)) return "invalid player potions: " + p.potions;
+    // MC-098: potions are capped by the single canonical POTION_MAX
+    // (config.js) — the same cap every acquisition site enforces.
+    var potionMax = (typeof POTION_MAX === "number") ? POTION_MAX : 99;
+    if(p.potions !== undefined && !_vInt(p.potions, 0, potionMax)) return "invalid player potions: " + p.potions;
     if(p.classId !== undefined && typeof getClass === "function" && !getClass(p.classId))
       return "invalid player classId: " + p.classId;
     if(save.classId !== undefined && p.classId !== undefined && p.classId !== save.classId)
@@ -556,16 +662,90 @@ function _validateSave(save){
       var cons = p.consumables;
       if(!cons || typeof cons !== "object") return "invalid player consumables";
       var ckeys = ["bomb", "bandage", "smoke"];
+      // MC-098: the single canonical CONSUMABLE_MAX (config.js).
+      var consumableMax = (typeof CONSUMABLE_MAX === "number") ? CONSUMABLE_MAX : 99;
       for(var ci = 0; ci < ckeys.length; ci++)
-        if(!_vInt(cons[ckeys[ci]], 0, 99)) return "invalid consumable " + ckeys[ci] + ": " + cons[ckeys[ci]];
+        if(!_vInt(cons[ckeys[ci]], 0, consumableMax)) return "invalid consumable " + ckeys[ci] + ": " + cons[ckeys[ci]];
     }
     if(p.flash !== undefined && !_vNum(p.flash, 0)) return "invalid player flash";
-    var bonusKeys = ["bonusMaxHp", "bonusAtk", "potionBonus", "goldMult", "critChance",
-      "dodgeChance", "lifesteal", "thorns", "classAtkBonus", "classCritBonus", "classDodgeBonus"];
-    for(var bi = 0; bi < bonusKeys.length; bi++)
-      if(p[bonusKeys[bi]] !== undefined && !_vNum(p[bonusKeys[bi]], 0))
-        return "invalid player " + bonusKeys[bi] + ": " + p[bonusKeys[bi]];
-    // ---- stairs: null exactly on boss floors, else a floor tile ----
+    /* MC-094 — DOMAIN-SPECIFIC bonus validation. The old universal
+     * nonnegative rule rejected legitimate cursed relics (Blood Pact
+     * -10 max HP, Idol of Greed -10% dodge, Brittle Charm -6 max HP,
+     * Heavy Crown -15% dodge). Each field is now checked against the
+     * exact envelope its own effect sources can produce:
+     *   Relic-only extremes, summed over the 36-relic table
+     *   (harness J6 recomputes them live from RELICS):
+     *     bonusMaxHp [-16, 62]  bonusAtk [0, 18]  potionBonus [0, 34]
+     *     goldMult [1, 3.4]     critChance [0, 0.55]
+     *     dodgeChance [-0.25, 0.45]  lifesteal [0, 0.57]  thorns [0, 14]
+     *   Non-relic modifiers (frozen design) widen three envelopes:
+     *     Iron Constitution boon: +4 bonusMaxHp, once per run.
+     *     Ember Shrine: +2 bonusAtk per use, at most one shrine per
+     *       floor, so at most floorNum uses.
+     *     Blood Shrine: -8 bonusMaxHp and +0.10 lifesteal per use,
+     *       likewise at most floorNum uses.
+     *   No effect ever takes a field outside its envelope, so a value
+     * outside it is corruption, not gameplay. Shrine-use history is
+     * not recorded in the save, so the shrine allowance is per-floor
+     * (the tightest bound the save can prove); the relic part stays
+     * exact. Class fields are not relic fields at all: they must equal
+     * the class's own values (resetRun is their only writer). */
+    var shrineUses = save.floorNum; // at most one shrine per floor visited
+    var bonusRanges = {
+      bonusMaxHp: [-16 - 8 * shrineUses, 62 + 4],
+      bonusAtk: [0, 18 + 2 * shrineUses],
+      potionBonus: [0, 34],
+      goldMult: [1, 3.4],
+      critChance: [0, 0.55],
+      dodgeChance: [-0.25, 0.45],
+      lifesteal: [0, 0.57 + 0.10 * shrineUses],
+      thorns: [0, 14]
+    };
+    for(var bk in bonusRanges){
+      if(p[bk] !== undefined && !_vRange(p[bk], bonusRanges[bk][0], bonusRanges[bk][1]))
+        return "invalid player " + bk + ": " + p[bk];
+    }
+    // Class bonuses must be exactly the class's values (their only
+    // writer is resetRun). With no class table (partial boot) fall
+    // back to the per-class ranges: atk [0,2], crit [0,0.20],
+    // dodge [0,0.10].
+    var classRanges = { classAtkBonus: [0, 2], classCritBonus: [0, 0.20], classDodgeBonus: [0, 0.10] };
+    for(var ck in classRanges){
+      if(p[ck] === undefined) continue;
+      var classVal = null;
+      try{
+        if(typeof getClass === "function" && p.classId !== undefined && getClass(p.classId)){
+          if(ck === "classAtkBonus" && typeof classBonusAtk === "function")
+            classVal = classBonusAtk(p.classId);
+          else if(ck === "classCritBonus" && typeof classCritChance === "function")
+            classVal = classCritChance(p.classId);
+          else if(ck === "classDodgeBonus" && typeof classDodgeChance === "function")
+            classVal = classDodgeChance(p.classId);
+        }
+      }catch(e){ classVal = null; }
+      if(classVal !== null){
+        if(!_vRange(p[ck], classVal, classVal))
+          return "invalid player " + ck + ": " + p[ck] + " (class " + p.classId + " grants " + classVal + ")";
+      } else if(!_vRange(p[ck], classRanges[ck][0], classRanges[ck][1])){
+        return "invalid player " + ck + ": " + p[ck];
+      }
+    }
+    // MC-099: relic retirement receipts (player.relicDeltas) are
+    // validated against the carried relics and the relic table — see
+    // _validateRelicDeltas below. A missing map is a pre-fix save
+    // (retirement falls back to the table delta); a present map must
+    // be exact. */
+    if(p.relicDeltas !== undefined){
+      var rdErr = _validateRelicDeltas(p);
+      if(rdErr) return rdErr;
+    }
+    // ---- player: reserved tiles (MC-096) ----
+    // The hero can never stand on the stairs (stepping there descends
+    // synchronously) or on the merchant tile (bumping it opens the
+    // shop instead of moving), so a save with the player on either is
+    // corrupt, not mid-step.
+    if(save.stairs && p.x === save.stairs.x && p.y === save.stairs.y) return "player is on the stairs tile";
+    if(save.merchant && p.x === save.merchant.x && p.y === save.merchant.y) return "player is on the merchant tile";
     var isBoss = false;
     try{
       if(typeof BOSS_FLOORS !== "undefined" && BOSS_FLOORS) isBoss = BOSS_FLOORS.indexOf(save.floorNum) !== -1;
@@ -584,6 +764,15 @@ function _validateSave(save){
       if(typeof BOSS_TABLE !== "undefined" && BOSS_TABLE)
         for(var bk in BOSS_TABLE) if(BOSS_TABLE[bk] && BOSS_TABLE[bk].type) bossTypes[BOSS_TABLE[bk].type] = true;
     }catch(e){}
+    // MC-096: enemy occupancy. Every enemy move in the game routes
+    // through freeTile() / stepToward() / scatter(), which all exclude
+    // walls, the player, the stairs, the merchant tile and other
+    // enemies — so a mid-run save can never legitimately hold an
+    // enemy on any of those. (Enemy-on-ITEM is the one deliberate
+    // exception: freeTile does not exclude items, so an enemy can
+    // wander onto a potion or weapon lying on the floor; that overlap
+    // stays legal. See the note at the end of this function.)
+    var enemyTiles = {};
     for(var ei = 0; ei < save.enemies.length; ei++){
       var e = save.enemies[ei];
       if(!e || typeof e !== "object") return "invalid enemy #" + ei;
@@ -594,6 +783,13 @@ function _validateSave(save){
       if(e.boss === true && !isBossType) return "enemy #" + ei + " (" + e.type + ") flagged boss but is not a boss type";
       if(isBossType && e.boss !== true) return "enemy #" + ei + " (" + e.type + ") is a boss type but not flagged boss";
       if(!_inBounds(e.x, e.y)) return "enemy #" + ei + " out of bounds: " + e.x + "," + e.y;
+      if(!_isFloorTile(e.x, e.y)) return "enemy #" + ei + " not on a floor tile";
+      if(e.x === p.x && e.y === p.y) return "enemy #" + ei + " on the player tile";
+      if(save.stairs && e.x === save.stairs.x && e.y === save.stairs.y) return "enemy #" + ei + " on the stairs tile";
+      if(save.merchant && e.x === save.merchant.x && e.y === save.merchant.y) return "enemy #" + ei + " on the merchant tile";
+      var ekey = e.x + "," + e.y;
+      if(enemyTiles[ekey]) return "two enemies on " + ekey;
+      enemyTiles[ekey] = true;
       if(!_vInt(e.hp, 1, 5000) || !_vInt(e.maxhp, 1, 5000)) return "invalid enemy #" + ei + " hp/maxhp";
       if(e.hp > e.maxhp) return "enemy #" + ei + " hp exceeds maxhp";
       if(!_vInt(e.atk, 1, 999)) return "invalid enemy #" + ei + " atk: " + e.atk;
@@ -602,14 +798,82 @@ function _validateSave(save){
       if(e.telegraph !== undefined && !_vBool(e.telegraph)) return "invalid enemy #" + ei + " telegraph flag";
       if(e.alerted !== undefined && !_vBool(e.alerted)) return "invalid enemy #" + ei + " alerted flag";
     }
+    // ---- MC-095: mandatory boss presence + identity ----
+    // A boss floor is only ever left by killing its boss, and the kill
+    // descends synchronously (onBossKilled) — so at every suspendable
+    // moment a boss floor holds exactly one boss, of that floor's type,
+    // and a non-boss floor holds none. A boss's maxhp/atk are set once
+    // at spawn (table base x difficulty multipliers) and nothing ever
+    // changes them mid-run, so they are checked exactly when the
+    // difficulty and the tables are available.
+    var bossCount = 0, bossEnemy = null;
+    for(var bci = 0; bci < save.enemies.length; bci++){
+      if(save.enemies[bci].boss === true){ bossCount++; bossEnemy = save.enemies[bci]; }
+    }
+    if(isBoss){
+      if(bossCount !== 1) return "boss floor " + save.floorNum + " has " + bossCount + " bosses (exactly 1 required)";
+      var expectedType = null, baseHp = null, baseAtk = null;
+      if(save.floorNum === 5){
+        expectedType = "king";
+        try{
+          if(typeof ENEMY_TYPES !== "undefined" && ENEMY_TYPES && ENEMY_TYPES.king){
+            baseHp = ENEMY_TYPES.king.hp(save.floorNum);
+            baseAtk = ENEMY_TYPES.king.atk(save.floorNum);
+          }
+        }catch(e){}
+        if(baseHp === null || baseHp === undefined){ baseHp = 50; baseAtk = 6; }
+      } else {
+        try{
+          if(typeof BOSS_TABLE !== "undefined" && BOSS_TABLE && BOSS_TABLE[save.floorNum]){
+            expectedType = BOSS_TABLE[save.floorNum].type;
+            baseHp = BOSS_TABLE[save.floorNum].hp;
+            baseAtk = BOSS_TABLE[save.floorNum].atk;
+          }
+        }catch(e){}
+      }
+      if(expectedType !== null && bossEnemy.type !== expectedType)
+        return "boss floor " + save.floorNum + " has the wrong boss: " + bossEnemy.type + " (expected " + expectedType + ")";
+      if(bossEnemy.elite === true) return "boss on floor " + save.floorNum + " is flagged elite (bosses are never elites)";
+      if(baseHp !== null && baseHp !== undefined && baseAtk !== null && baseAtk !== undefined){
+        var bossDiff = save.difficultyId;
+        if(bossDiff === undefined && save.stats && typeof save.stats.difficultyId === "string")
+          bossDiff = save.stats.difficultyId;
+        if(typeof bossDiff === "string" && typeof getDifficulty === "function"){
+          var bd = getDifficulty(bossDiff);
+          if(bd && typeof bd.enemyHpMult === "number" && typeof bd.enemyAtkMult === "number"){
+            var expBossHp = Math.max(1, Math.round(baseHp * bd.enemyHpMult));
+            var expBossAtk = Math.max(1, Math.round(baseAtk * bd.enemyAtkMult));
+            if(bossEnemy.maxhp !== expBossHp)
+              return "boss maxhp mismatch on floor " + save.floorNum + ": " + bossEnemy.maxhp + " (expected " + expBossHp + " for " + bossDiff + ")";
+            if(bossEnemy.atk !== expBossAtk)
+              return "boss atk mismatch on floor " + save.floorNum + ": " + bossEnemy.atk + " (expected " + expBossAtk + " for " + bossDiff + ")";
+          }
+        }
+      }
+    } else {
+      if(bossCount !== 0) return "boss present on non-boss floor " + save.floorNum;
+    }
     // ---- items ----
     if(!Array.isArray(save.items)) return "missing/invalid items";
     var itemKinds = { gold: true, potion: true, weapon: true, consumable: true, relic: true };
+    // MC-096: item occupancy. Items are placed only on free tiles
+    // (never the player, stairs, merchant, an enemy or another item),
+    // kill drops land on the dead enemy's tile (never the player's),
+    // and the player picks an item up the moment they step on it — so
+    // a mid-run save can never legitimately hold an item on the
+    // player, the stairs, the merchant, or another item.
+    var itemTiles = {};
     for(var ii = 0; ii < save.items.length; ii++){
       var it = save.items[ii];
       if(!it || typeof it !== "object") return "invalid item #" + ii;
       if(typeof it.kind !== "string" || !itemKinds[it.kind]) return "unknown item kind: " + it.kind;
       if(!_isFloorTile(it.x, it.y)) return "item #" + ii + " not on a floor tile";
+      if(it.x === p.x && it.y === p.y) return "item #" + ii + " on the player tile";
+      if(save.stairs && it.x === save.stairs.x && it.y === save.stairs.y) return "item #" + ii + " on the stairs tile";
+      if(save.merchant && it.x === save.merchant.x && it.y === save.merchant.y) return "item #" + ii + " on the merchant tile";
+      var ikey = it.x + "," + it.y;
+      if(itemTiles[ikey]) return "two items on " + ikey;
+      itemTiles[ikey] = true;
       if(it.kind === "gold" && !_vInt(it.amt, 0, 99999)) return "invalid gold item amt: " + it.amt;
       if(it.kind === "weapon"){
         if(typeof WEAPONS !== "undefined" && WEAPONS && !_vInt(it.idx, 0, WEAPONS.length - 1))
@@ -630,6 +894,7 @@ function _validateSave(save){
         var tr = save.traps[ti];
         if(!tr || typeof tr !== "object") return "invalid trap #" + ti;
         if(!_inBounds(tr.x, tr.y)) return "trap #" + ti + " out of bounds";
+        if(!_isFloorTile(tr.x, tr.y)) return "trap #" + ti + " not on a floor tile";
         if(typeof tr.kind !== "string") return "trap #" + ti + " has no kind";
         if(typeof TRAP_KINDS !== "undefined" && TRAP_KINDS && TRAP_KINDS.indexOf(tr.kind) === -1)
           return "unknown trap kind: " + tr.kind;
@@ -657,6 +922,7 @@ function _validateSave(save){
         var sh = save.shrines[si];
         if(!sh || typeof sh !== "object") return "invalid shrine #" + si;
         if(!_inBounds(sh.x, sh.y)) return "shrine #" + si + " out of bounds";
+        if(!_isFloorTile(sh.x, sh.y)) return "shrine #" + si + " not on a floor tile";
         // Two shapes exist in the wild and both are legitimate: the
         // live game writes {x, y, shrineId, spent, offered}
         // (mysteries.js placeShrine) while the Phase 7 regression
@@ -680,6 +946,10 @@ function _validateSave(save){
         // looted}. Geometry and relic are validated only when present.
         if(!_vInt(va.x, 0, cols - 1) || !_vInt(va.y, 0, rows - 1))
           return "vault #" + vi + " out of bounds";
+        // MC-096: a vault is a generated room — its origin and centre are floor tiles.
+        if(!_isFloorTile(va.x, va.y)) return "vault #" + vi + " not on a floor tile";
+        if(va.cx !== undefined && va.cy !== undefined && !_isFloorTile(va.cx, va.cy))
+          return "vault #" + vi + " centre not on a floor tile";
         if(va.w !== undefined && (!_vInt(va.w, 1, cols) || va.x + va.w > cols))
           return "vault #" + vi + " w out of bounds";
         if(va.h !== undefined && (!_vInt(va.h, 1, rows) || va.y + va.h > rows))
@@ -701,30 +971,101 @@ function _validateSave(save){
         var fo = save.fountains[fi];
         if(!fo || typeof fo !== "object") return "invalid fountain #" + fi;
         if(!_inBounds(fo.x, fo.y)) return "fountain #" + fi + " out of bounds";
+        if(!_isFloorTile(fo.x, fo.y)) return "fountain #" + fi + " not on a floor tile";
         if(fo.used !== undefined && !_vBool(fo.used)) return "invalid fountain #" + fi + " used flag";
       }
     }
-    // ---- MC-070: merchant ----
+    // ---- MC-070 + MC-097: merchant ----
+    // MC-097: the stock is validated against the builders' exact
+    // contracts (economy.js), not just shape. Both builders fix the
+    // 3-slot shape (0 potion / 1 weapon / 2 relic); the only quantity
+    // that exists is the rerolled 2-potion bundle (qty 2); prices are
+    // deterministic functions of the floor (and, for weapons, the
+    // weapon's atk) except the relic's 0.75x–1.25x reroll band; and a
+    // sold entry is exactly what buyItem() writes (slot/type/name/
+    // price/desc/sold — the idx and qty are dropped on sale). A price
+    // or quantity outside those contracts is not a bargain — it is a
+    // corrupted save that would let a purchase mint potions or buy a
+    // weapon for 1 gold. The price-formula checks degrade to the loose
+    // 0..99999 range when the weapon table is absent (partial boot).
     if(save.merchant !== undefined && save.merchant !== null){
       var mo = save.merchant;
       if(typeof mo !== "object" || Array.isArray(mo)) return "invalid merchant";
       if(!_isFloorTile(mo.x, mo.y)) return "merchant not on a floor tile";
+      if(save.stairs && mo.x === save.stairs.x && mo.y === save.stairs.y) return "merchant on the stairs tile";
       if(typeof MERCHANT_FLOORS !== "undefined" && MERCHANT_FLOORS &&
          MERCHANT_FLOORS.indexOf(save.floorNum) === -1)
         return "merchant present on non-merchant floor " + save.floorNum;
       if(!Array.isArray(mo.stock) || mo.stock.length !== 3) return "invalid merchant stock";
+      var mf = save.floorNum;
+      var singlePotionPrice = 15 + mf * 3;
+      var bundlePotionPrice = Math.round(singlePotionPrice * 1.8);
+      var relicBase = 40 + mf * 10;
+      var relicPrices = {};
+      [0.75, 0.9, 1.0, 1.15, 1.25].forEach(function(mult){
+        relicPrices[Math.round(relicBase * mult)] = true;
+      });
+      var slotTypes = ["potion", "weapon", "relic"];
       for(var mi = 0; mi < 3; mi++){
         var me = mo.stock[mi];
         if(!me || typeof me !== "object") return "invalid merchant stock entry #" + mi;
         if(me.slot !== mi) return "merchant stock entry #" + mi + " has wrong slot: " + me.slot;
-        if(["potion", "weapon", "relic"].indexOf(me.type) === -1) return "unknown merchant stock type: " + me.type;
+        if(me.type !== slotTypes[mi]) return "merchant stock entry #" + mi + " has wrong type: " + me.type + " (slot " + mi + " is " + slotTypes[mi] + ")";
         if(typeof me.name !== "string" || !me.name) return "merchant stock entry #" + mi + " has no name";
         if(!_vInt(me.price, 0, 99999)) return "invalid merchant stock price: " + me.price;
         if(me.sold !== undefined && !_vBool(me.sold)) return "invalid merchant stock sold flag";
-        if(me.type === "weapon" && !me.sold){
-          if(typeof WEAPONS !== "undefined" && WEAPONS && !_vInt(me.idx, 0, WEAPONS.length - 1))
-            return "invalid merchant weapon idx: " + me.idx;
-          else if(!_vInt(me.idx, 0, 999)) return "invalid merchant weapon idx: " + me.idx;
+        if(typeof me.desc !== "string" || !me.desc) return "merchant stock entry #" + mi + " has no desc";
+        var isSold = (me.sold === true);
+        if(me.type === "potion"){
+          if(me.idx !== undefined) return "merchant potion entry #" + mi + " carries a weapon idx";
+          if(isSold && me.qty !== undefined) return "merchant sold potion entry #" + mi + " still carries a qty (buyItem drops it)";
+          if(!isSold){
+            if(me.qty === undefined){
+              if(me.name !== "Potion") return "merchant potion entry #" + mi + " has wrong name: " + me.name;
+              if(me.price !== singlePotionPrice) return "merchant potion price mismatch: " + me.price + " (expected " + singlePotionPrice + " on floor " + mf + ")";
+            } else if(me.qty === 2){
+              if(me.name !== "Potion Bundle (x2)") return "merchant potion bundle #" + mi + " has wrong name: " + me.name;
+              if(me.price !== bundlePotionPrice) return "merchant potion bundle price mismatch: " + me.price + " (expected " + bundlePotionPrice + " on floor " + mf + ")";
+            } else {
+              return "invalid merchant potion qty: " + me.qty + " (only 1 — no qty field — or a 2-bundle exist)";
+            }
+          } else {
+            if(me.name !== "Potion" && me.name !== "Potion Bundle (x2)")
+              return "merchant sold potion entry #" + mi + " has wrong name: " + me.name;
+            if(me.price !== singlePotionPrice && me.price !== bundlePotionPrice)
+              return "merchant sold potion price mismatch: " + me.price;
+          }
+        } else if(me.type === "weapon"){
+          if(me.qty !== undefined) return "merchant weapon entry #" + mi + " carries a qty";
+          if(isSold){
+            if(me.idx !== undefined) return "merchant sold weapon entry #" + mi + " still carries an idx (buyItem drops it)";
+            // The idx is gone, but the price must still be one a real
+            // weapon could have cost on this floor (25 + atk*4 + 2f).
+            if(typeof WEAPONS !== "undefined" && WEAPONS){
+              var legalSoldPrices = {};
+              for(var wi = 0; wi < WEAPONS.length; wi++)
+                legalSoldPrices[25 + WEAPONS[wi].atk * 4 + mf * 2] = true;
+              if(!legalSoldPrices[me.price])
+                return "merchant sold weapon price mismatch: " + me.price + " (no weapon costs that on floor " + mf + ")";
+            }
+          } else {
+            if(typeof WEAPONS !== "undefined" && WEAPONS){
+              if(!_vInt(me.idx, 0, WEAPONS.length - 1))
+                return "invalid merchant weapon idx: " + me.idx;
+              if(me.name !== WEAPONS[me.idx].name)
+                return "merchant weapon name mismatch: " + me.name + " (idx " + me.idx + " is " + WEAPONS[me.idx].name + ")";
+              var expWeaponPrice = 25 + WEAPONS[me.idx].atk * 4 + mf * 2;
+              if(me.price !== expWeaponPrice)
+                return "merchant weapon price mismatch: " + me.price + " (expected " + expWeaponPrice + " for idx " + me.idx + " on floor " + mf + ")";
+            } else if(!_vInt(me.idx, 0, 999)){
+              return "invalid merchant weapon idx: " + me.idx;
+            }
+          }
+        } else if(me.type === "relic"){
+          if(me.qty !== undefined) return "merchant relic entry #" + mi + " carries a qty";
+          if(me.idx !== undefined) return "merchant relic entry #" + mi + " carries a weapon idx";
+          if(me.name !== "Mystery Relic") return "merchant relic entry #" + mi + " has wrong name: " + me.name;
+          if(!relicPrices[me.price]) return "merchant relic price mismatch: " + me.price + " (expected one of the 0.75x-1.25x band around " + relicBase + " on floor " + mf + ")";
         }
       }
     }
@@ -738,6 +1079,8 @@ function _validateSave(save){
         return "secretRoom rect out of bounds";
       if(!_vInt(sr.cx, sr.x, sr.x + sr.w - 1) || !_vInt(sr.cy, sr.y, sr.y + sr.h - 1))
         return "secretRoom centre outside rect";
+      // MC-096: a secret room is a generated room — its centre is a floor tile.
+      if(!_isFloorTile(sr.cx, sr.cy)) return "secretRoom centre not on a floor tile";
       if(typeof sr.found !== "boolean") return "secretRoom found flag missing/invalid";
     }
     // ---- run statistics / counters ----
@@ -965,14 +1308,17 @@ function restoreRun(json){
  * resumeRun() reads the primary; when it is corrupt or unreadable it
  * falls back to the backup. A successful resume CONSUMES the save
  * through the tombstone protocol (MC-052): the consumed fingerprint
- * is recorded BEFORE the keys are deleted, and deletion is verified
- * by read-back, so a deletion failure can never silently allow a
- * duplicate resume — the result reports consumed "deleted" /
- * "tombstone" / "failed". A failed resume deletes nothing and leaves
- * the live run untouched (restoreRun validates before mutating). The
+ * is recorded BEFORE the restore mutates live state (MC-085 — a
+ * resume whose consumption cannot be recorded durably is BLOCKED,
+ * never entered), and the keys are deleted after the restore with
+ * deletion verified by read-back, so a deletion failure can never
+ * silently allow a duplicate resume — the result reports consumed
+ * "deleted" / "tombstone". A failed resume deletes nothing and leaves
+ * the live run untouched (restoreRun validates before mutating; a
+ * consumption-blocked resume mutates nothing at all). The
  * result carries unresumable:true when every stored candidate is
  * dead (corrupt or already consumed), so the UI may drop the stale
- * keys; a transient read failure never sets it.
+ * keys; a transient failure never sets it.
  *
  * suspendRun() (MC-051) writes through storageSetDetailed and
  * refuses a primary write that lands only in session memory: a
@@ -1079,9 +1425,39 @@ function resumeRun(){
     try{ fp = _saveFingerprint(json, parsed); }catch(e){ fp = null; }
     if(tomb && fp && fp === tomb)
       return { ok:false, reason:"suspended run was already resumed", dead:true, consumed:true };
+    // MC-085: record the consumption BEFORE restoreRun mutates live
+    // state. The old order restored first and consumed after, so a
+    // tombstone-write failure AND a delete failure left the resume
+    // reporting ok:true with consumed:"failed" — the keys stayed on
+    // disk with no tombstone and the same save could be resumed again
+    // (duplicate run, double-counted totals). If the marker cannot
+    // be recorded durably, the resume must NOT proceed: nothing has
+    // been mutated yet, so the intact save stays available for a
+    // retry. A missing fingerprint cannot happen for parsed JSON
+    // (_saveFingerprint cannot throw on it), but it is blocked the
+    // same way rather than trusted.
+    if(!fp)
+      return { ok:false, reason:"could not identify the suspended run (" + source + "): no save fingerprint — resume blocked", dead:false };
+    var tombOk = false;
+    try{ tombOk = _writeTombstone(fp); }catch(e){ tombOk = false; }
+    if(!tombOk)
+      return { ok:false, reason:"could not record save consumption (" + source + "): storage refused the consumed-save marker — resume blocked to prevent a duplicate run", dead:false };
     var result = restoreRun(parsed);
-    if(!result.ok) return { ok:false, reason:result.reason, dead:true };
-    result.consumed = _consumeSave(fp);
+    if(!result.ok){
+      // The save was marked consumed but never entered: release the
+      // marker (best effort) so the intact save can be retried from
+      // its backup. A restore failure after validation is a copy
+      // failure and is not expected; leaving the marker in place
+      // would destroy a recoverable run.
+      try{ _clearTombstone(); }catch(e){}
+      return { ok:false, reason:result.reason, dead:true };
+    }
+    // The tombstone written above already blocks any re-resume even
+    // if a delete fails; the deletes only decide the reported state.
+    var delP = false, delB = false;
+    try{ delP = _deleteSuspendKeyVerified(SUSPEND_KEY); }catch(e){ delP = false; }
+    try{ delB = _deleteSuspendKeyVerified(SUSPEND_BACKUP_KEY); }catch(e){ delB = false; }
+    result.consumed = (delP && delB) ? "deleted" : "tombstone";
     return result;
   }
   var primaryJson = null, primaryReadFailed = false;
@@ -1107,20 +1483,24 @@ function resumeRun(){
   if(backupResult && backupResult.ok) return backupResult;
   // Neither candidate resumed. Say exactly what is left, so the UI
   // knows whether the stored suspends are dead (safe to drop) or the
-  // failure was transient (keep them for a retry).
+  // failure was transient (keep them for a retry). The prefix is
+  // neutral on purpose: the detail after it says WHY (corrupt,
+  // already consumed, or — MC-085 — consumption blocked), and
+  // calling a blocked-consumption failure "corrupt" would mislead
+  // the player into dropping a recoverable run.
   var pDead = !!(primaryResult && primaryResult.dead);
   var bDead = !!(backupResult && backupResult.dead);
   var pConsumed = !!(primaryResult && primaryResult.consumed);
   var bConsumed = !!(backupResult && backupResult.consumed);
   if(primaryResult && backupResult)
     return { ok:false,
-      reason:"suspended run is corrupt (primary and backup): " + backupResult.reason,
+      reason:"suspended run could not be resumed (primary and backup): " + backupResult.reason,
       unresumable: pDead && bDead, consumed: pConsumed && bConsumed };
   if(primaryResult)
-    return { ok:false, reason:"suspended run is corrupt: " + primaryResult.reason,
+    return { ok:false, reason:"suspended run could not be resumed: " + primaryResult.reason,
       unresumable: pDead, consumed: pConsumed };
   if(backupResult)
-    return { ok:false, reason:"suspended run is corrupt (backup): " + backupResult.reason,
+    return { ok:false, reason:"suspended run could not be resumed (backup): " + backupResult.reason,
       unresumable: bDead, consumed: bConsumed };
   if(primaryReadFailed || backupReadFailed)
     return { ok:false, reason:"suspended run is unreadable: storage read failed", unresumable:false };

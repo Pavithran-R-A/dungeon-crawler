@@ -100,5 +100,11 @@ focusEl(document.getElementById("startBtn")); // G14: start screen owns focus at
 // cannot be drawn the (topmost) error overlay's trap replaces it, and
 // dismissing the error re-traps the start screen (renderer.js).
 try{ if(typeof trapFocus === "function") trapFocus(document.getElementById("startScreen")); }catch(e){}
+// W-PLAY (MC9 play audit, 2026-12-06): the boot focus on startBtn above
+// scrolls the tall start card to its bottom, hiding the title and class
+// picker at 800px-high windows. Show the card's top instead; focus stays
+// on startBtn. Guarded like the other boot calls (screens.js may load
+// after boot.js, and the helper is a no-op without a real DOM).
+if(typeof _scrollStartCardToTop === "function"){ try{ _scrollStartCardToTop(); }catch(e){} }
 if(!ctx || !lctx) showCanvasError(!ctx ? "game board" : "lighting");
 requestAnimationFrame(function(){ resize(); requestAnimationFrame(draw); });
