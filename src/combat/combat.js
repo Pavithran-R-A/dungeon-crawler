@@ -48,12 +48,16 @@ var KILL_POTION_DROP_CHANCE = 0.40;
  * Order (the primary path's order, preserved exactly): splice + kills
  * -> death effects -> floor/run guard -> Acolyte heal -> scaled gold
  * loot -> kill achievement + cues -> elite hook + stat -> potion roll
- * -> boss stat/event. Returns {ended, bossKilled}: `ended` when a
- * death effect descended / won the run or killed the hero (caller must
- * stop processing); `bossKilled` when the dead enemy was a boss — the
- * CALLER runs onBossKilled() (descend / win), immediately for bump /
- * pierce / bomb kills, deferred until after its iteration for blast
- * kills (the blast loop must never descend mid-iteration).
+ * -> boss stat/event. Returns {ended, bossKilled, duplicate}:
+ * `ended` when a death effect descended / won the run or killed the
+ * hero (caller must stop processing); `bossKilled` when the dead
+ * enemy was a boss — the CALLER runs onBossKilled() (descend / win),
+ * immediately for bump / pierce / bomb kills, deferred until after
+ * its iteration for blast kills (the blast loop must never descend
+ * mid-iteration); `duplicate:true` (MC-086) when the enemy was
+ * already resolved — nothing is paid and no death is recorded, so
+ * one death can never pay twice no matter how many nested paths
+ * reach it.
  *
  * opts: { deathEffects: bool (default true), killText: string,
  *   payAfterDeath: bool (default false) }. A blast kill passes
@@ -76,8 +80,27 @@ function resolveKill(e, dropX, dropY, opts){
   var payAfterDeath = opts.payAfterDeath === true;
   var killText = opts.killText || ("You slew the " + e.name + "!");
   var floorAtStart = floorNum;
+  // MC-086: EXACTLY-ONCE death resolution. The live `enemies` array
+  // IS the set of unresolved enemies: an enemy that is no longer in
+  // it has already been resolved (its rewards were paid by the
+  // earlier resolution) or was never live. That happens in nested
+  // scenarios — a pierce kill detonates a Volatile Wisp adjacent to
+  // the original target, the blast kills the target (resolution #1,
+  // inside onEnemyDeath), and playerAttack then reaches its own
+  // `e.hp <= 0` check and would resolve the same corpse AGAIN
+  // (resolution #2: +1 kill, double gold, a second potion roll, a
+  // second Acolyte heal, a second elite/boss stat). The same
+  // double-resolution hit a target the direct hit had already
+  // killed, when the pierce blast re-damaged the corpse. Returning
+  // the duplicate marker pays nothing and tells the caller no death
+  // was resolved here (bossKilled:false, so no descend is ever
+  // triggered by a duplicate). Every live kill path passes an array
+  // member — bump/pierce (playerAttack), blast (onEnemyDeath's
+  // backward loop), bomb (damageEnemy guards membership first) — so
+  // no legitimate resolution is affected.
   var idx = enemies.indexOf(e);
-  if(idx !== -1) enemies.splice(idx, 1);
+  if(idx === -1) return {ended:false, bossKilled:false, duplicate:true};
+  enemies.splice(idx, 1);
   kills++;
   // WS-3 splitter / exploder death effects (src/combat/enemies.js).
   // Called AFTER the splice so the dead enemy's tile is free for
@@ -170,6 +193,19 @@ function playerAttack(e, dmgOverride){
     addFloat(player.x, player.y, "+"+healed, "#8be08b");
   }
   // WS-4 pierce: a second enemy adjacent to the target takes half damage.
+  // MC9-COMBAT2 (M2-25): a pierce-killed boss must NOT descend mid-swing.
+  // The old code called onBossKilled() inside this block, so the floor
+  // regenerated before the main target's own death was resolved — the
+  // main target's kill (splice + kills++ + loot + potion roll + Acolyte
+  // heal) was silently LOST, violating resolveKill's invariant that a
+  // death is always counted. The descend is therefore DEFERRED until
+  // the main target has been resolved below (mirroring the blastBoss
+  // deferral in onEnemyDeath, enemies.js); a dead run still never
+  // descends. A pierce victim's wisp-blast may still descend inside
+  // onEnemyDeath (that path resolves the main target itself, since the
+  // blast covers it) — this deferral covers only the direct
+  // pierce-victim boss kill.
+  var pierceBossKilled = false;
   if(WEAPONS[player.weaponIdx].special === "pierce"){
     for(var pi=0; pi<enemies.length; pi++){
       var pe = enemies[pi];
@@ -184,29 +220,37 @@ function playerAttack(e, dmgOverride){
           // MC-069: a pierce kill pays the full kill sequence through
           // the one pipeline — it previously paid gold only (no potion
           // roll, no Acolyte heal, no eliteKills stat, no kill cue).
-          // A pierce boss kill descends / wins here, at once, like the
-          // old code (guarded on still-playing so a blast that killed
-          // the hero inside onEnemyDeath does not also descend).
+          // A pierce boss kill is RECORDED here but its descend is
+          // deferred (see above) so the main target is resolved first.
           var pk = resolveKill(pe, pe.x, pe.y, {});
-          if(pk.bossKilled && gameState === "playing") onBossKilled();
+          if(pk.bossKilled) pierceBossKilled = true;
         }
         break;
       }
     }
   }
-  // A pierce boss kill may have descended / won the run: the floor (and
-  // the original target) is gone — nothing left to process here. (The
-  // same guard covers a pierce explosion killing the hero.)
+  // A pierce victim's wisp-blast may have descended / won the run
+  // inside onEnemyDeath (blast-killed boss): the floor (and the
+  // original target) is gone — nothing left to process here. (The
+  // same guard covers a pierce explosion killing the hero.) A direct
+  // pierce-victim boss kill no longer descends here — its descend is
+  // deferred to the main-target resolution below (M2-25).
   if(floorNum !== floorAtStart || gameState !== "playing") return;
   if(e.hp <= 0){
     // MC-069: the whole kill sequence lives in resolveKill (one
     // pipeline for every kill path); the boss descent stays here so
     // the call order matches the old code (rewards, then descend).
+    // MC9-COMBAT2 (M2-25): a pierce-killed boss's deferred descend
+    // runs here, AFTER the main target is resolved — never before.
     var kr = resolveKill(e, e.x, e.y, {});
     if(kr.ended) return;
     if(kr.bossKilled) onBossKilled();
+    else if(pierceBossKilled && gameState === "playing") onBossKilled();
   } else {
     logMsg((isCrit ? "Critical hit! " : "") + "You hit the " + e.name + " for " + dmg + ". (" + e.hp + "/" + e.maxhp + " HP left)");
+    // MC9-COMBAT2 (M2-25): the main target survived, but a pierce
+    // victim may have been a boss — its deferred descend still runs.
+    if(pierceBossKilled && gameState === "playing") onBossKilled();
   }
 }
 
@@ -315,7 +359,64 @@ function bossEscapeExists(e){
   return false;
 }
 
+/* MC-091: per-boss movement/behavior helpers for the WS-3 boss
+ * branch below. Each reuses an existing, already-fair enemy mechanic
+ * (charger advance, sporefiend aura, cultist summon, imp disengage)
+ * and none of them touches the telegraphed special's geometry or
+ * the escape-aware guards — the special still arms only when the
+ * hero has an escape and still strikes only inside specialRange.
+ *   bossStepToward(e): the Matriarch's relentless advance — two BFS
+ *     steps a turn (charger pattern) instead of one.
+ *   bossDisengage(e): the Duchess's tidal ebb — after landing a hit
+ *     she steps to the free adjacent tile farthest from the hero
+ *     (imp pattern, 8 directions; stays put if cornered). She deals
+ *     no extra damage; the player chases.
+ *   bossRaiseMite(e): the Sovereign's GRAVE CALL — raises one Slime
+ *     Mite on a free tile adjacent to the boss (cultist pattern,
+ *     capped at 24 enemies). The mite spawns adjacent to the BOSS,
+ *     so it can never occupy one of the hero's escape tiles (those
+ *     sit outside the special's range). */
+function bossStepToward(e){
+  stepToward(e);
+  if(e && e.type === "matriarch") stepToward(e);
+}
+function bossDisengage(e){
+  if(!e || e.type !== "duchess") return;
+  if(gameState !== "playing") return;
+  if(typeof freeTile !== "function" || typeof dist !== "function") return;
+  var idirs = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+  var best = null, bestD = 1;
+  for(var ii=0;ii<idirs.length;ii++){
+    var ix = e.x + idirs[ii][0], iy = e.y + idirs[ii][1];
+    if(freeTile(ix, iy) && dist(ix, iy, player.x, player.y) > bestD){
+      bestD = dist(ix, iy, player.x, player.y); best = [ix, iy];
+    }
+  }
+  if(best){ e.x = best[0]; e.y = best[1]; }
+}
+function bossRaiseMite(e){
+  if(!e || e.type !== "sovereign") return;
+  if(gameState !== "playing") return;
+  if(typeof makeEnemy !== "function" || typeof freeTile !== "function") return;
+  if(enemies.length >= 24) return;
+  var sdirs = [[1,0],[-1,0],[0,1],[0,-1]];
+  for(var si=0;si<4;si++){
+    var sx = e.x + sdirs[si][0], sy = e.y + sdirs[si][1];
+    if(freeTile(sx, sy)){
+      enemies.push(makeEnemy("mite", sx, sy));
+      logMsg("The Crypt Sovereign calls a Slime Mite from the dark!");
+      return;
+    }
+  }
+}
+
 function enemyTurn(){
+  // W-PERF-BFS-2: one distance-field BFS from the player for this whole
+  // turn (pathfinding.js). The player never moves mid-enemyTurn and the
+  // floor never regenerates mid-turn, so the field stays valid for every
+  // stepToward() call below; a missing/stale field falls back to the
+  // per-enemy BFS inside stepToward().
+  if(typeof beginEnemyTurnPathfinding === "function") beginEnemyTurnPathfinding();
   // iterate over a copy — enemies may die only on the player's turn, but be safe
   var list = enemies.slice();
   for(var i=0;i<list.length;i++){
@@ -539,17 +640,40 @@ function enemyTurn(){
       // of range, it fizzles and the boss closes in instead. On any other
       // turn the boss bites adjacent or closes in. Distinct from the Bone
       // King's BONE SHATTER (adjacent-only, fixed +4, 4-turn cycle).
+      // MC-091: the four WS-3 bosses now ALSO differ in behavior, each
+      // reusing an existing fair mechanic (helpers above): the Matriarch
+      // advances twice a turn (relentless — she cannot be kited); the
+      // Spore Mother chokes the hero for 2 at distance exactly 2 (area
+      // denial — range 3+ is safe, adjacent damage unchanged); the
+      // Sovereign raises one mite when GRAVE CALL arms (adds pressure
+      // to the final fight, mites are weak and never occupy an escape
+      // tile); the Duchess ebbs away after landing a hit (she deals no
+      // extra damage — the player chases). The Bone King stays the
+      // baseline (no extra behavior — the tutorial boss). None of
+      // these touches the special's geometry or the escape-aware
+      // guards, so every special stays dodgeable by the same one move.
       // MC9 Addendum Group A: the range checks below are bossSpecialHits
       // (bosses.js — the one shared damage geometry; the renderer draws
       // exactly the same set), and the telegraph only arms when the hero
       // has an escape (bossEscapeExists — MC-065 residual: a hemmed-in
       // hero in a corridor must never eat an unavoidable special).
+      // MC-091: the Spore Mother's spore aura — at distance exactly 2
+      // her spores choke the hero for 2 before she acts (sporefiend
+      // pattern). Adjacent damage is unchanged (her 11 melee), and
+      // range 3+ is safe: the counterplay is positioning, and the
+      // damage is small, logged, and never a burst. A hero killed by
+      // the aura stops the turn here, like the sporefiend branch.
+      if(e.type === "sporemother" && d === 2){
+        enemyDamagePlayer(e, 2, "The Spore Mother's spores choke you for 2.");
+        if(gameState !== "playing") return;
+      }
       if(e.telegraph){
         if(bossSpecialHits(e, player.x, player.y)){
           if(bossEscapeExists(e)){
             e.telegraph = false;
             e.lastSpecial = turnCount;
             enemyDamagePlayer(e, e.atk + e.specialBonus, e.name + " unleashes " + e.specialName + " for " + (e.atk + e.specialBonus) + "!");
+            bossDisengage(e); // MC-091: the Duchess ebbs away after a strike
           } else {
             // MC-065 strike-time guard: the hero's escape closed AFTER
             // the telegraph was announced (an add stepped onto the last
@@ -563,19 +687,22 @@ function enemyTurn(){
             e.telegraph = false;
             logMsg(e.name + "'s " + e.specialName + " falters — you have nowhere left to run!");
             enemyDamagePlayer(e, e.atk);
+            bossDisengage(e); // MC-091: the Duchess ebbs away after a strike
           }
         } else {
           e.telegraph = false;
           logMsg(e.name + "'s " + e.specialName + " fizzles — you slipped out of range!");
-          stepToward(e);
+          bossStepToward(e); // MC-091: the Matriarch closes twice as fast
         }
       } else if(bossSpecialHits(e, player.x, player.y) && turnCount % e.specialCycle === 0 && bossEscapeExists(e)){
         e.telegraph = true;
         logMsg(e.name + " gathers power — " + e.specialName + " is coming! Get out of range!");
+        bossRaiseMite(e); // MC-091: GRAVE CALL raises a mite as the Sovereign gathers power
       } else if(d === 1){
         enemyDamagePlayer(e, e.atk);
+        bossDisengage(e); // MC-091: the Duchess ebbs away after a bite
       } else {
-        stepToward(e);
+        bossStepToward(e); // MC-091: the Matriarch closes twice as fast
       }
     }
     else { // skeleton + Bone King chase
