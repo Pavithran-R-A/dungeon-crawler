@@ -231,7 +231,12 @@ function initLegacy(cls, diff, seed) { // (C) legacy sim pattern
   const retune = runCli([path.join(ROOT, 'verify', 'mc9-step1', 'sweep-retune.json')]);
   check('T5a band-check on committed Step 1 retune JSON exits 0 (all bands pass)', retune.status === 0, 'exit=' + retune.status + ' ' + (retune.stdout || '').split('\n').slice(-2).join(' '));
   const cap1200 = runCli([path.join(ROOT, 'verify', 'mc-phase8-ws6-cap1200-results.json')]);
-  check('T5b band-check on committed cap-1200 JSON exits 2 (bands fail, execution valid)', cap1200.status === 2, 'exit=' + cap1200.status);
+  // MC-088/089 (2026-12-06, Wave 1 integration): the hardened band-check
+  // exits 1 on this file — it was never stamped with a 40-hex gameCommit,
+  // so it is a validity error (missing provenance), not a band failure
+  // (exit 2). The old expectation (exit 2) asserted the pre-hardening
+  // tool contract; see MC9_MC84_93_EVIDENCE.md §MC-088/089.
+  check('T5b band-check on committed cap-1200 JSON exits 1 (no provenance — validity error, not a band failure)', cap1200.status === 1, 'exit=' + cap1200.status);
   const missing = runCli([path.join(ROOT, 'verify', 'does-not-exist.json')]);
   check('T5c band-check on a missing file exits 1 (input error, distinct from band failure)', missing.status === 1, 'exit=' + missing.status);
 })();

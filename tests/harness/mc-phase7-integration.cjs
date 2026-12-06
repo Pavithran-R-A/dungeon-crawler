@@ -346,10 +346,18 @@ function stage(G) {
 {
   const { G } = boot();
   stage(G);
-  // Give the floor real feature state to round-trip.
-  G.shrines = [{ id: 'ember-shrine', x: 3, y: 3, used: false }];
-  G.vaults = [{ x: 4, y: 4, guardSlain: false, looted: false }];
-  G.fountains = [{ x: 5, y: 5, used: true }];
+  // Give the floor real feature state to round-trip. Staged on REAL
+  // floor tiles (MC-096: the validator requires feature state on
+  // floor tiles, like the live game places it) — fixed coordinates
+  // like (2,2) are walls on some seeds and would stage an invalid save.
+  const floorTiles = [];
+  for (let fy = 0; fy < G.ROWS; fy++) for (let fx = 0; fx < G.COLS; fx++)
+    if (G.isFloor(fx, fy) && !(G.player.x === fx && G.player.y === fy) &&
+        !(G.stairs && G.stairs.x === fx && G.stairs.y === fy)) floorTiles.push({ x: fx, y: fy });
+  const ft = (i) => floorTiles[i % floorTiles.length];
+  G.shrines = [{ id: 'ember-shrine', x: ft(0).x, y: ft(0).y, used: false }];
+  G.vaults = [{ x: ft(1).x, y: ft(1).y, guardSlain: false, looted: false }];
+  G.fountains = [{ x: ft(2).x, y: ft(2).y, used: true }];
   G.lastReliefFloor = 2;
   G.floorNum = 3;
   G.gold = 77; G.kills = 9; G.turnCount = 120;
@@ -379,9 +387,14 @@ function stage(G) {
   const b3 = boot();
   const G3 = b3.G;
   stage(G3);
-  G3.shrines = [{ id: 'blood-shrine', x: 2, y: 2, used: true }];
-  G3.vaults = [{ x: 7, y: 7, guardSlain: true, looted: true }];
-  G3.fountains = [{ x: 8, y: 8, used: false }];
+  const floorTiles3 = [];
+  for (let fy = 0; fy < G3.ROWS; fy++) for (let fx = 0; fx < G3.COLS; fx++)
+    if (G3.isFloor(fx, fy) && !(G3.player.x === fx && G3.player.y === fy) &&
+        !(G3.stairs && G3.stairs.x === fx && G3.stairs.y === fy)) floorTiles3.push({ x: fx, y: fy });
+  const ft3 = (i) => floorTiles3[i % floorTiles3.length];
+  G3.shrines = [{ id: 'blood-shrine', x: ft3(0).x, y: ft3(0).y, used: true }];
+  G3.vaults = [{ x: ft3(1).x, y: ft3(1).y, guardSlain: true, looted: true }];
+  G3.fountains = [{ x: ft3(2).x, y: ft3(2).y, used: false }];
   G3.lastReliefFloor = 5;
   const susp = G3.suspendRun();
   check('D7 suspendRun ok while playing', susp.ok === true, susp.reason || '');
@@ -498,10 +511,13 @@ function stage(G) {
   G.endRun(false);
   const meta = G.loadMeta();
   check('G2 daily result recorded under the START date (Dec 4)',
-    meta.dailyBest && meta.dailyBest['20261204'] && meta.dailyBest['20261204'].floorsReached >= 1,
+    meta.dailyBest && meta.dailyBest['20261204|26x17'] &&
+    meta.dailyBest['20261204|26x17'].floorsReached >= 1 &&
+    meta.dailyBest['20261204|26x17'].date === '20261204' &&
+    meta.dailyBest['20261204|26x17'].layout === '26x17',
     JSON.stringify(meta.dailyBest));
   check('G3 nothing recorded under Dec 5',
-    !meta.dailyBest || !meta.dailyBest['20261205']);
+    !meta.dailyBest || !Object.keys(meta.dailyBest).some((k) => k.indexOf('20261205') === 0));
   // A non-daily run never touches daily bests.
   const before = JSON.stringify(G.loadMeta().dailyBest);
   const b2 = boot({ store: b.store });

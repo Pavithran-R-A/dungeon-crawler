@@ -453,6 +453,13 @@ function stepSkilledV12(G, ctx) {
   var ms = merchantSeekStepV12(G, ctx);
   if (ms && moveStep(G, ms)) return;
   var st = stepTowardStairsOrBoss(G);
+  // MC9-D3B: port of the MC-078 explicit-attack block from stepSkilledV10 —
+  // if the approach step faces an enemy 2 tiles away the hero can shoot,
+  // fire explicitly through the attack input (the same shot the old move
+  // input used to auto-fire, same turn cost). stepSkilledV11 is FROZEN
+  // and untouched; the merchant-seek step above is not shot-checked
+  // (no V10 analogue — V10 has no seek step).
+  if (st && rangedShotTarget(G, st)) { G.dispatchAction('attack', { dx: st[0], dy: st[1] }); return; }
   if (moveStep(G, st)) return;
   var f = firstOpenStep(G);
   if (moveStep(G, f)) return;

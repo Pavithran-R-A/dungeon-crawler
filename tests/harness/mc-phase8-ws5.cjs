@@ -7,19 +7,38 @@
 // (40 modules, load-order.json).
 //
 // THREE parts, reported as THREE separate tables (never merged):
-//   (A) Boss DPS re-measurement (D-8.4): damage per 4-turn cycle vs a
+//   (A) Boss DPS re-measurement (D-8.4): damage per cycle vs a
 //       stationary hero, for all 5 bosses x 3 difficulties, using the
 //       real enemyTurn() code. The hero never moves, never attacks, and
-//       cannot die (hp 100000); the only enemy in the arena is the
-//       boss, so every point of damageTaken is boss damage. Per-turn
-//       damage is sampled from runStats.damageTaken around each
-//       endTurn(). The G09 telegraph effect is quantified against the
-//       CURRENT cycle: the counterfactual is the same turn sequence
-//       with each telegraph turn dealing the boss's normal atk instead
-//       of 0 (the BALANCE-REPORT.md methodology: Bone King 22 vs 28).
-//       A second counterfactual (every turn a normal hit) is reported
-//       alongside for completeness. Sequences are asserted
-//       seed-independent and turnCount-offset-independent.
+//       cannot die (hp 100000); the arena starts with the boss alone,
+//       so every point of damageTaken is boss damage — EXCEPT on floor
+//       25, where the Sovereign's GRAVE CALL raises mites (MC-091),
+//       which then deal their own damage (see the MC-091 model below).
+//       Per-turn damage is sampled from runStats.damageTaken around
+//       each endTurn(), and the boss's telegraph flag, boss-hero
+//       distance and enemy count are recorded after each turn. The G09
+//       telegraph effect is quantified against the CURRENT cycle: the
+//       counterfactual is the same turn sequence with each telegraph
+//       turn dealing the boss's normal atk instead of 0 (the
+//       BALANCE-REPORT.md methodology: Bone King 22 vs 28). A second
+//       counterfactual (every turn a normal hit) is reported alongside
+//       for completeness. Sequences are asserted seed-independent and
+//       turnCount-offset-independent.
+//       MC-091 re-derived model (W-DPS, 2026-12-06; full derivation in
+//       ~/workspace/dungeon-crawler-release-mission/MC9_DPS_EVIDENCE.md):
+//       Duchess (ebb): every hit ebbs her to distance 3, so 2 closing
+//       turns follow each hit; the special phase-locks to every OTHER
+//       5-turn cycle, giving a 10-turn ebb period of 3*atk+bonus.
+//       Sovereign (mite): GRAVE CALL raises 1 mite per telegraph
+//       (turns 5/10/15/20); mites bite for 9 (floor-25 mite atk,
+//       1+floor(25/3), NOT difficulty-scaled) from turns 9/14/23, and
+//       from turn 23 three mites hold all 3 free escape tiles, so the
+//       escape-aware guard blocks every later telegraph and the fight
+//       locks at atk+27/turn. The boss's OWN cycle is unchanged
+//       (telegraph 0 / strike atk+bonus / bite atk); the mites are
+//       purely additive. Bone King / Matriarch / Spore Mother keep the
+//       original model (their MC-091 behaviors cannot fire while the
+//       hero stands adjacent: no distance to close, no distance-2 aura).
 //   (B) Boss encounter tests (D-8.4, D-8.8, D-8.9): repeated
 //       boss-specific encounters, Knight with starting gear only
 //       (Rusty Sword, 40 HP, 2 potions — a controlled-encounter
@@ -215,13 +234,19 @@ function dpsRun(diff, seed, floor, turnOffset) {
   const sp = bossSpecial(G, boss);
   G.turnCount = turnOffset;
   const seq = [];
+  const tele = []; // boss.telegraph AFTER each endTurn: true exactly on telegraph turns
+  const distAfter = []; // Manhattan boss-hero distance after each endTurn (ebb geometry)
+  const foes = []; // enemies.length after each endTurn (mite-raise schedule)
   for (let t = 0; t < DPS_TURNS; t++) {
     const before = G.runStats.damageTaken;
     G.endTurn();
     if (G.gameState !== 'playing') throw new Error('DPS run: hero died (hp 100000?) at turn ' + t);
     seq.push(G.runStats.damageTaken - before);
+    tele.push(!!boss.telegraph);
+    distAfter.push(Math.abs(boss.x - G.player.x) + Math.abs(boss.y - G.player.y));
+    foes.push(G.enemies.length);
   }
-  return { G, boss, atk, sp, seq };
+  return { G, boss, atk, sp, seq, tele, distAfter, foes };
 }
 
 // Split the per-turn sequence into aligned cycles: a cycle starts at
@@ -237,7 +262,84 @@ function alignedCycles(seq) {
   return cycles;
 }
 
+// ------------------------------------------------------------
+// MC-091 re-derived DPS models (W-DPS). Each closed form below is
+// derived from src/combat/combat.js + src/combat/bosses.js and was
+// verified turn-by-turn against the live code (probe logs in the
+// evidence log) — the numbers are NOT fitted to the harness output.
+// Window turns are 1-based; at turnOffset 0 window turn t == turnCount.
+//
+// DUCHESS (floor 10, specialCycle 5, bonus 6). bossDisengage() steps
+// her to the free adjacent tile farthest from the hero after EVERY
+// hit (bite or strike); in the open arena that is a diagonal at
+// distance 3, and stepToward() closes exactly 1/turn, so every hit
+// is followed by exactly 2 zero-damage closing turns (3 -> 2 -> 1).
+// The telegraph arms only when she is adjacent on a cycle turn
+// (turnCount % 5 === 0 AND bossSpecialHits, i.e. d <= 1): with the
+// 3-turn hit cadence she is adjacent on cycle turns only every
+// OTHER cycle, so at offset 0 telegraphs land on turnCount % 10
+// === 0 and strikes on % 10 === 1. One 10-turn ebb period holds
+// exactly 1 telegraph (0), 1 strike (atk+bonus) and 2 bites (atk):
+// 3*atk+bonus per period. The opening block (turns 1-10) is partial
+// — 3 bites, no strike yet (18 delver) — so the 120-turn window
+// total is 3*atk + 11*(3*atk+bonus) (282/354/426). At offsets 1-3
+// the telegraph phase shifts (tc % 10 === 5 at offsets 1-2, === 0
+// at offset 3) but the period total is phase-invariant, so the
+// window totals differ only by boundary composition, exactly:
+// off1 = total + bonus, off2 = total + atk, off3 = total + bonus.
+// (Off2's window holds 26 bites + 11 strikes vs 25 + 11 at off0;
+// off1/off3 hold 24 bites + 12 strikes — counted, not fitted.)
+//
+// SOVEREIGN (floor 25, specialCycle 5, bonus 6). bossRaiseMite()
+// raises exactly 1 Slime Mite on each telegraph turn (turnCount 5,
+// 10, 15, 20). A floor-25 mite has atk 1+floor(25/3) = 9 (enemies.js;
+// makeEnemy uses floorNum, and raised mites are NOT difficulty
+// scaled, so 9 on every difficulty). Mites spawn adjacent to the
+// BOSS at (13,10); the direct route to the hero passes through the
+// boss's own tile, so BFS detours: mite #1 bites from turn 9, #2
+// from turn 14, #3 from turn 23 (7 steps, detouring around #1/#2).
+// Only 3 tiles adjacent to the hero are free (the 4th is the boss),
+// so at most 3 mites ever bite; the 4th mite strands at (13,11).
+// From turn 23 the 3 biting mites occupy (11,9), (11,11), (10,10)
+// — every free escape tile — so bossEscapeExists() is false and no
+// telegraph ever arms again: the boss bites every turn and the
+// fight locks at atk+27/turn. Boss-only per-turn damage: 0 on
+// turnCount 5/10/15/20, atk+bonus on 6/11/16/21, atk otherwise.
+// 120-turn totals: 4037/4385/4733 (delver/wanderer/nightmare).
+// Offset drift is exactly +27 per offset step: each step drops one
+// leading atk-only turn and appends one trailing (atk+27) turn,
+// the boss's own total being unchanged (112 bites + 4 strikes at
+// every offset). The 24-enemy cap never binds (5 enemies max).
+// ------------------------------------------------------------
+const MITE_ATK_F25 = 9; // 1 + floor(25/3); raised mites are not difficulty-scaled
+const SOVEREIGN_LOCK_TURN = 23; // first turn dealing exactly atk+27
+function duchessExpected(atk, bonus, tc) { // tc = turnCount, 1-based
+  if (tc > 1 && tc % 10 === 1) return atk + bonus; // strike (telegraph was the turn before)
+  if (tc % 10 === 1 || tc % 10 === 4 || tc % 10 === 7) return atk; // bite
+  return 0; // telegraph (tc % 10 === 0) or a closing turn
+}
+function duchessDistAfter(tc) { // Manhattan boss-hero distance after the turn
+  if (tc % 10 === 1 || tc % 10 === 4 || tc % 10 === 7) return 3; // ebbed after a hit
+  if (tc % 10 === 2 || tc % 10 === 5 || tc % 10 === 8) return 2; // first closing step
+  return 1; // telegraph turn, or arrived adjacent after the second closing step
+}
+function sovereignBoss(atk, bonus, tc) { // the boss's OWN damage on turnCount tc
+  if (tc === 5 || tc === 10 || tc === 15 || tc === 20) return 0; // telegraph
+  if (tc === 6 || tc === 11 || tc === 16 || tc === 21) return atk + bonus; // strike
+  return atk; // bite (after turn 20 the telegraph is escape-blocked, so bite every turn)
+}
+function sovereignBiting(t) { // mites in biting position on window turn t (1-based)
+  if (t <= 8) return 0;
+  if (t <= 13) return 1; // mite #1 reaches the hero on turn 9
+  if (t <= 22) return 2; // mite #2 reaches the hero on turn 14
+  return 3; // mite #3 reaches the hero on turn 23; the 4th never can
+}
+function sovereignExpected(atk, bonus, t) {
+  return sovereignBoss(atk, bonus, t) + MITE_ATK_F25 * sovereignBiting(t);
+}
+
 const dpsRows = [];
+const dpsDetail = {}; // floor/diff -> offset-0 seed-1 per-turn detail, for the MC-091 regression pins
 let dpsSeqMismatches = 0;
 for (const floor of BOSS_FLOORS) {
   for (const diff of DIFFS) {
@@ -257,46 +359,147 @@ for (const floor of BOSS_FLOORS) {
     const r0 = runs[0];
     const seq = r0.seq;
     const total = baseTotal;
-    const cycles = alignedCycles(seq);
-    const cycleSums = cycles.map((c) => c.reduce((a, b) => a + b, 0));
-    const meanCycle = cycleSums.reduce((a, b) => a + b, 0) / cycleSums.length;
-    const cycleLen = cycles.length ? cycles[0].length : 0;
-    // Structural verification of every turn in the sequence:
-    // telegraph turns deal 0, the turn after a telegraph deals
-    // atk+bonus, every other turn deals exactly atk. No other values.
-    let structOk = true;
-    for (let i = 0; i < seq.length; i++) {
-      const prevTele = i > 0 && seq[i - 1] === 0;
-      const expect = seq[i] === 0 ? 0 : (prevTele ? r0.atk + r0.sp.bonus : r0.atk);
-      if (seq[i] !== expect) { structOk = false; break; }
-    }
-    // Counterfactual (i) — BALANCE-REPORT methodology, on the ALIGNED
-    // cycle: each aligned cycle holds exactly one telegraph turn, so
-    // the counterfactual cycle is meanCycle + atk (the special still
-    // fires). Counterfactual (ii): every turn a normal atk hit.
-    // The long-run per-4-turn columns below are measured over the
-    // 120-turn window and differ from the aligned-cycle numbers by a
-    // window-edge effect (the final cycle's strike falls outside the
-    // window); both are reported, the aligned cycle is the headline.
-    const teleCount = seq.filter((d) => d === 0).length;
+    // Telegraph turns are read from the boss's own flag, NOT inferred
+    // from 0-damage turns: the Duchess has 0-damage closing turns and
+    // the Sovereign's telegraph turns deal mite damage once mites
+    // exist, so a 0-turn is neither necessary nor sufficient for a
+    // telegraph under MC-091. (For the three unchanged bosses the two
+    // counts coincide, so their table values are unaffected.)
+    const teleCount = r0.tele.filter(Boolean).length;
     const cfTeleFree = total + teleCount * r0.atk;
     const cfAllNormal = DPS_TURNS * r0.atk;
-    const cfCycle = meanCycle + r0.atk;
     const per4 = (total / DPS_TURNS) * 4;
     const per4cf = (cfTeleFree / DPS_TURNS) * 4;
-    const g09pct = ((cfCycle - meanCycle) / cfCycle) * 100;
-    check('DPS ' + BOSS_NAMES[floor] + ' / ' + diff + ': per-turn sequence is exactly telegraph(0)/strike(atk+bonus)/normal(atk)',
-      structOk, 'atk=' + r0.atk + ' bonus=' + r0.sp.bonus + ' cycle=' + r0.sp.cycle);
-    check('DPS ' + BOSS_NAMES[floor] + ' / ' + diff + ': ' + cycles.length + ' complete aligned cycles, all length ' + r0.sp.cycle,
-      cycles.length >= 10 && cycles.every((c) => c.length === r0.sp.cycle),
-      'cycle sums ' + cycleSums.slice(0, 4).join(',') + (cycleSums.length > 4 ? ',…' : ''));
-    check('DPS ' + BOSS_NAMES[floor] + ' / ' + diff + ': long-run total stable at turnCount offsets 0-3 (within one strike — window edge)',
-      offsetTotals.every((t) => Math.abs(t - total) <= r0.atk + r0.sp.bonus),
-      'totals off0=' + total + ' off1-3=' + offsetTotals.join(','));
+    dpsDetail[floor + '/' + diff] = {
+      seq, tele: r0.tele, distAfter: r0.distAfter, foes: r0.foes,
+      atk: r0.atk, bonus: r0.sp.bonus, total,
+    };
+    let meanCycle; let cycleLen; let cycleCount; let cfCycle; let g09pct;
+    if (floor === 10) {
+      // ---- Duchess: the MC-091 ebb model (see the derivation above) ----
+      const expectedSeq = [];
+      for (let tc = 1; tc <= DPS_TURNS; tc++) expectedSeq.push(duchessExpected(r0.atk, r0.sp.bonus, tc));
+      const seqOk = JSON.stringify(seq) === JSON.stringify(expectedSeq);
+      check('DPS ' + BOSS_NAMES[floor] + ' / ' + diff + ': per-turn sequence is exactly the MC-091 ebb model (strike tc%10==1, bites tc%10 in {1,4,7}, 0 otherwise)',
+        seqOk, 'atk=' + r0.atk + ' bonus=' + r0.sp.bonus + ' total=' + total + ' expectedTotal=' + expectedSeq.reduce((a, b) => a + b, 0));
+      // Telegraphs phase-lock to every other cycle: exactly the
+      // tc % 10 === 0 turns (12 in 120). Closing 0-turns are not telegraphs.
+      const teleIdx = [];
+      for (let i = 0; i < r0.tele.length; i++) if (r0.tele[i]) teleIdx.push(i + 1);
+      const teleOk = teleCount === 12 && teleIdx.every((tc) => tc % 10 === 0);
+      check('DPS ' + BOSS_NAMES[floor] + ' / ' + diff + ': telegraph arms exactly on tc%10==0 turns (12 in 120) — the ebb phase-locks the special to every other cycle',
+        teleOk, 'teleTurns=' + teleIdx.join(','));
+      // Telegraph-to-telegraph ebb periods: 11 complete, length 10, sum 3*atk+bonus.
+      const periods = [];
+      for (let c = 0; c + 1 < teleIdx.length; c++) {
+        periods.push(seq.slice(teleIdx[c] - 1, teleIdx[c + 1] - 1));
+      }
+      const periodSums = periods.map((p) => p.reduce((a, b) => a + b, 0));
+      const periodOk = periods.length === 11 && periods.every((p) => p.length === 10)
+        && periodSums.every((s) => s === 3 * r0.atk + r0.sp.bonus);
+      check('DPS ' + BOSS_NAMES[floor] + ' / ' + diff + ': 11 complete 10-turn ebb periods (telegraph-to-telegraph), all summing to 3*atk+bonus=' + (3 * r0.atk + r0.sp.bonus),
+        periodOk, 'period sums ' + periodSums.slice(0, 4).join(',') + (periodSums.length > 4 ? ',…' : ''));
+      // Ebb geometry: every hit leaves the boss at distance 3, and the
+      // two closing turns step 3 -> 2 -> 1 (no damage on either).
+      let geomOk = true;
+      for (let tc = 1; tc <= DPS_TURNS; tc++) {
+        if (r0.distAfter[tc - 1] !== duchessDistAfter(tc)) { geomOk = false; break; }
+      }
+      check('DPS ' + BOSS_NAMES[floor] + ' / ' + diff + ': ebb geometry — every hit leaves the boss at distance 3, closing turns step 3->2->1',
+        geomOk, 'distAfter[0..9]=' + r0.distAfter.slice(0, 10).join(','));
+      // Offset totals are exact under the phase analysis (see above):
+      // off1/off3 shift the boundary by one strike-vs-bite (+bonus),
+      // off2's window holds one more bite and one fewer strike (+atk).
+      const offOk = offsetTotals[0] === total + r0.sp.bonus
+        && offsetTotals[1] === total + r0.atk
+        && offsetTotals[2] === total + r0.sp.bonus;
+      check('DPS ' + BOSS_NAMES[floor] + ' / ' + diff + ': long-run totals at turnCount offsets 1-3 are exactly total+bonus / total+atk / total+bonus (phase-locked boundary composition)',
+        offOk, 'totals off0=' + total + ' off1-3=' + offsetTotals.join(','));
+      meanCycle = 3 * r0.atk + r0.sp.bonus; cycleLen = 10; cycleCount = periods.length;
+    } else if (floor === 25) {
+      // ---- Sovereign: the MC-091 mite model (see the derivation above) ----
+      const expectedSeq = [];
+      for (let t = 1; t <= DPS_TURNS; t++) expectedSeq.push(sovereignExpected(r0.atk, r0.sp.bonus, t));
+      const seqOk = JSON.stringify(seq) === JSON.stringify(expectedSeq);
+      check('DPS ' + BOSS_NAMES[floor] + ' / ' + diff + ': per-turn total is exactly boss(tc) + 9*biting(t) (boss tele tc 5/10/15/20, strike next turn, bite else; mites biting 0/1/2/3 from turns 9/14/23)',
+        seqOk, 'atk=' + r0.atk + ' bonus=' + r0.sp.bonus + ' total=' + total + ' expectedTotal=' + expectedSeq.reduce((a, b) => a + b, 0));
+      // The telegraph arms exactly 4 times and then never again: from
+      // turn 23 the mites hold all 3 free escape tiles, so the
+      // escape-aware guard blocks it (bossEscapeExists() false).
+      const teleIdx = [];
+      for (let i = 0; i < r0.tele.length; i++) if (r0.tele[i]) teleIdx.push(i + 1);
+      const teleOk = teleCount === 4 && JSON.stringify(teleIdx) === JSON.stringify([5, 10, 15, 20]);
+      check('DPS ' + BOSS_NAMES[floor] + ' / ' + diff + ': telegraph arms exactly 4 times (turns 5,10,15,20) and never again — mites hold all 3 escape tiles from turn 23',
+        teleOk, 'teleTurns=' + teleIdx.join(','));
+      // Locked steady state: every turn from 23 on deals exactly atk+27.
+      let lockOk = true;
+      for (let t = SOVEREIGN_LOCK_TURN; t <= DPS_TURNS; t++) {
+        if (seq[t - 1] !== r0.atk + 3 * MITE_ATK_F25) { lockOk = false; break; }
+      }
+      check('DPS ' + BOSS_NAMES[floor] + ' / ' + diff + ': locked steady state from turn 23 — every turn deals exactly atk+27=' + (r0.atk + 27) + ' (boss bite + 3 mites)',
+        lockOk, 'turns 23-30: ' + seq.slice(22, 30).join(','));
+      // Offset drift is exactly +27 per step: each step drops one
+      // leading atk-only turn and appends one trailing (atk+27) turn.
+      const driftOk = offsetTotals[0] === total + 27
+        && offsetTotals[1] === total + 54 && offsetTotals[2] === total + 81;
+      check('DPS ' + BOSS_NAMES[floor] + ' / ' + diff + ': long-run total drifts exactly +27 per turnCount offset (one steady-state turn replaces one opening turn)',
+        driftOk, 'totals off0=' + total + ' off1-3=' + offsetTotals.join(','));
+      // Exactly one mite per telegraph: 2/3/4/5 enemies after turns
+      // 5/10/15/20, and none raised after lock-in (the 24-cap never binds).
+      let raiseOk = true;
+      for (let t = 1; t <= DPS_TURNS; t++) {
+        const telesSoFar = [5, 10, 15, 20].filter((x) => x <= t).length;
+        if (r0.foes[t - 1] !== 1 + telesSoFar) { raiseOk = false; break; }
+      }
+      check('DPS ' + BOSS_NAMES[floor] + ' / ' + diff + ': exactly 1 mite raised per telegraph (2/3/4/5 enemies after turns 5/10/15/20, none after lock-in)',
+        raiseOk, 'foes at t=5,10,15,20,120: ' + [5, 10, 15, 20, 120].map((t) => r0.foes[t - 1]).join(','));
+      // Table columns are the BOSS-ONLY cycle (the old methodology):
+      // 0 + (atk+bonus) + atk + atk + atk = 4*atk+bonus per 5 turns.
+      // The measured per-4-turn column still includes the mites.
+      meanCycle = 4 * r0.atk + r0.sp.bonus; cycleLen = 5; cycleCount = 3;
+    } else {
+      // ---- Unchanged bosses: the original model still holds. ----
+      const cycles = alignedCycles(seq);
+      const cycleSums = cycles.map((c) => c.reduce((a, b) => a + b, 0));
+      meanCycle = cycleSums.reduce((a, b) => a + b, 0) / cycleSums.length;
+      cycleLen = cycles.length ? cycles[0].length : 0;
+      cycleCount = cycles.length;
+      // Structural verification of every turn in the sequence:
+      // telegraph turns deal 0, the turn after a telegraph deals
+      // atk+bonus, every other turn deals exactly atk. No other values.
+      let structOk = true;
+      for (let i = 0; i < seq.length; i++) {
+        const prevTele = i > 0 && seq[i - 1] === 0;
+        const expect = seq[i] === 0 ? 0 : (prevTele ? r0.atk + r0.sp.bonus : r0.atk);
+        if (seq[i] !== expect) { structOk = false; break; }
+      }
+      check('DPS ' + BOSS_NAMES[floor] + ' / ' + diff + ': per-turn sequence is exactly telegraph(0)/strike(atk+bonus)/normal(atk)',
+        structOk, 'atk=' + r0.atk + ' bonus=' + r0.sp.bonus + ' cycle=' + r0.sp.cycle);
+      check('DPS ' + BOSS_NAMES[floor] + ' / ' + diff + ': ' + cycles.length + ' complete aligned cycles, all length ' + r0.sp.cycle,
+        cycles.length >= 10 && cycles.every((c) => c.length === r0.sp.cycle),
+        'cycle sums ' + cycleSums.slice(0, 4).join(',') + (cycleSums.length > 4 ? ',…' : ''));
+      check('DPS ' + BOSS_NAMES[floor] + ' / ' + diff + ': long-run total stable at turnCount offsets 0-3 (within one strike — window edge)',
+        offsetTotals.every((t) => Math.abs(t - total) <= r0.atk + r0.sp.bonus),
+        'totals off0=' + total + ' off1-3=' + offsetTotals.join(','));
+    }
+    // Counterfactual (i) — BALANCE-REPORT methodology, on the
+    // re-derived cycle: each cycle holds exactly one telegraph turn,
+    // so the counterfactual cycle is meanCycle + atk (the special
+    // still fires). Counterfactual (ii): every turn a normal atk hit.
+    // The long-run per-4-turn columns below are measured over the
+    // 120-turn window and differ from the cycle numbers by a
+    // window-edge effect; both are reported, the cycle is the headline.
+    // Duchess: the window's OPENING period is partial (3 bites, no
+    // strike yet), so per-4-turn (9.40 delver) sits just under the
+    // steady 9.60. Sovereign: the window total is dominated by the
+    // mite ramp (steady state only from turn 23); its cycle column is
+    // BOSS-ONLY (4*atk+bonus) while per-4-turn includes the mites.
+    cfCycle = meanCycle + r0.atk;
+    g09pct = ((cfCycle - meanCycle) / cfCycle) * 100;
     dpsRows.push({ floor, name: BOSS_NAMES[floor], diff, hp: r0.boss.hp, atk: r0.atk,
       special: r0.sp.name, cycle: r0.sp.cycle, range: r0.sp.range, bonus: r0.sp.bonus,
       total, per4, meanCycle, cycleLen, cfCycle, cfTeleFree, per4cf, cfAllNormal, g09pct,
-      teleCount, cycles: cycles.length });
+      teleCount, cycles: cycleCount });
   }
 }
 check('DPS sequences are seed-independent across seeds 1-5 (all 15 cells)', dpsSeqMismatches === 0, 'mismatches=' + dpsSeqMismatches);
@@ -309,11 +512,50 @@ check('DPS Bone King / Wanderer: counterfactual (telegraph turn = normal hit) is
   kingW && Math.abs((kingW.meanCycle + kingW.atk) - 28) < 1e-9,
   'cfPerCycle=' + (kingW && (kingW.meanCycle + kingW.atk)));
 
+// ------------------------------------------------------------
+// MC-091 regression pins (W-DPS) — delver, the reference
+// difficulty. These pin the two new behaviors in plain language,
+// on the offset-0 seed-1 runs already measured above:
+//   (a) the Duchess's ebb: every hit is followed by exactly two
+//       0-damage closing turns (3 -> 2 -> 1), never by another hit;
+//   (b) the Sovereign's mite damage on telegraph turns: once mites
+//       exist, a telegraph turn still deals damage (the mites'),
+//       and exactly one mite is raised per telegraph.
+// ------------------------------------------------------------
+const duchD = dpsDetail['10/delver'];
+const sovD = dpsDetail['25/delver'];
+let ebbCloseOk = true; // every damaging turn is followed by exactly two 0-damage closing turns
+for (let t = 1; t + 2 <= DPS_TURNS; t++) {
+  if (duchD.seq[t - 1] > 0) {
+    if (duchD.seq[t] !== 0 || duchD.seq[t + 1] !== 0
+      || duchD.distAfter[t - 1] !== 3 || duchD.distAfter[t] !== 2 || duchD.distAfter[t + 1] !== 1) {
+      ebbCloseOk = false; break;
+    }
+  }
+}
+check('MC-091 Duchess ebb (delver): every hit is followed by exactly two 0-damage closing turns stepping 3->2->1',
+  ebbCloseOk, 'first hits at turns 1,4,7,11 (dmg 6,6,6,12), each followed by 0,0');
+// Telegraph turns 10/15/20 still hurt once mites exist (9/18/18 —
+// the mites biting); only the very first telegraph (turn 5, no
+// mites yet) deals 0. The boss herself deals 0 on all four (tele).
+const miteTeleOk = sovD.tele[4] && sovD.seq[4] === 0
+  && sovD.tele[9] && sovD.seq[9] === 9
+  && sovD.tele[14] && sovD.seq[14] === 18
+  && sovD.tele[19] && sovD.seq[19] === 18;
+check('MC-091 Sovereign mite telegraph-turn damage (delver): telegraph turns 10/15/20 still deal 9/18/18 (the mites); only the first telegraph (turn 5) deals 0',
+  miteTeleOk, 'telegraph-turn totals t=5,10,15,20: ' + [5, 10, 15, 20].map((t) => sovD.seq[t - 1]).join(','));
+check('MC-091 Sovereign mite raises (delver): exactly 1 mite per telegraph, 4 mites total, none after lock-in',
+  sovD.foes[4] === 2 && sovD.foes[9] === 3 && sovD.foes[14] === 4 && sovD.foes[19] === 5 && sovD.foes[119] === 5,
+  'enemies at t=5,10,15,20,120: ' + [5, 10, 15, 20, 120].map((t) => sovD.foes[t - 1]).join(','));
+
 console.log('\n=== (A) BOSS DPS vs STATIONARY HERO — 120 enemy turns/run, seeds 1-5, Knight, no dodge/crit/relics ===');
 console.log('Boss damage is fully deterministic given difficulty + turnCount alignment (no RNG in the boss branch while adjacent).');
-console.log('per-4-turn = total damage over 120 enemy turns scaled to 4 turns. cycle = one aligned telegraph-to-telegraph cycle.');
-console.log('Window-edge note: the 120-turn per-4-turn and the aligned-cycle damage differ slightly — the final cycle in the window');
-console.log('is cut short (its strike falls on turn 121). The aligned cycle is the exact per-cycle figure; G09 % is computed on it.');
+console.log('per-4-turn = total damage over 120 enemy turns scaled to 4 turns. cycle = one aligned telegraph-to-telegraph cycle,');
+console.log('EXCEPT Duchess: cycle dmg is per 10-turn EBB period (2 special cycles, 3*atk+bonus); Sovereign: cycle dmg is BOSS-ONLY');
+console.log('per 5-turn cycle (4*atk+bonus) — its per-4-turn column includes the mites, steady state atk+27/turn from turn 23.');
+console.log('Window-edge note: the 120-turn per-4-turn and the cycle damage differ slightly — Duchess: the OPENING period is');
+console.log('partial (3 bites, no strike yet); Sovereign: the window total is dominated by the mite ramp (turns 1-22).');
+console.log('The cycle is the exact per-cycle figure; G09 % is computed on it.');
 console.log('cf(i) = same sequence with telegraph turns dealing normal atk (BALANCE-REPORT methodology). cf(ii) = every turn a normal hit.');
 console.log('');
 console.log('boss                  diff       hp  atk special       cyc rng bon | dmg/4turn  cf(i)/4  cf(ii)/4 | cycle dmg  cf(i) cyc | G09 effect');

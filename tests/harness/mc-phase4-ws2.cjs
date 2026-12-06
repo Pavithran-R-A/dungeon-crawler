@@ -485,16 +485,24 @@ check('I13 recordDailyResult refuses a stamped summary with a non-fixed config (
 // ============ J: meta round-trip + sanitize ============
 const storedJson = G.storageGet(G.META_KEY);
 const parsedMeta = JSON.parse(storedJson);
+// MC-101: the best is stored under "YYYYMMDD|COLSxROWS" (one result
+// category per layout) — resolve the entry by its date prefix.
+const dailyKey = Object.keys(parsedMeta.dailyBest || {}).find((k) => k.indexOf(todayKey) === 0);
+// NOTE: the `date` field on the raw entry is NOT asserted here — this
+// harness runtime-patches _sanitizeMeta with the pre-MC-101 Phase 4
+// spec version, which sets date to the full key (a known harness-world
+// artifact; see the I-section comment). The tree's own sanitizer keeps
+// `date` as the pure date and `layout` as the category, proven by
+// mc9-persist-94101 Q1–Q2.
 check('J1 stored meta JSON carries dailyBest for today',
-  parsedMeta.dailyBest && parsedMeta.dailyBest[todayKey]
-  && parsedMeta.dailyBest[todayKey].won === true);
+  dailyKey && parsedMeta.dailyBest[dailyKey].won === true);
 const sanitized = G._sanitizeMeta(parsedMeta);
 check('J2 _sanitizeMeta preserves a well-formed dailyBest',
   JSON.stringify(sanitized.dailyBest) === JSON.stringify(parsedMeta.dailyBest));
 const reloaded = G.loadMeta();
 check('J3 loadMeta round-trip keeps the daily best',
-  reloaded.dailyBest && reloaded.dailyBest[todayKey]
-  && reloaded.dailyBest[todayKey].floorsReached === 5);
+  reloaded.dailyBest && reloaded.dailyBest[dailyKey]
+  && reloaded.dailyBest[dailyKey].floorsReached === 5);
 const corrupt = { version: 1, dailyBest: {
   '20261204': { floorsReached: 'seven', kills: 1, won: false },
   '20261205': { floorsReached: 3, kills: 2, won: true },

@@ -806,8 +806,11 @@ function expectedScaled(G, type, floor, mult) {
       r3 && r3.ok === false, 'ok=' + (r3 && r3.ok) + ' reason=' + (r3 && r3.reason));
   })();
 
-  // D3: deletion silently no-ops AND the tombstone write fails — the
-  // worst case must be reported honestly (consumed:"failed"), never hidden.
+  // D3 (MC-085, 2026-12-06): deletion silently no-ops AND the tombstone
+  // write fails — the resume is now BLOCKED (tombstone-before-restore):
+  // nothing is mutated, the save stays intact for a retry, and a retry
+  // after the fault clears succeeds exactly once. The old expectation
+  // (ok:true with consumed:"failed") was the MC-085 defect and is gone.
   (function () {
     const store = {};
     const p1 = boot({ store });
@@ -817,10 +820,37 @@ function expectedScaled(G, type, floor, mult) {
     p2.faults.removeItem = 'noop';
     p2.faults.setItem = 'throw-consumed-only';
     const r = p2.G.resumeRun();
-    check('D3 resume succeeds even when consume cannot be recorded',
-      r && r.ok === true, 'ok=' + (r && r.ok));
-    check('D3 unrecorded consumption is flagged, not claimed deleted',
-      r && r.consumed === 'failed', 'consumed=' + (r && r.consumed));
+    check('D3 resume is BLOCKED when consumption cannot be recorded',
+      r && r.ok === false, 'ok=' + (r && r.ok) + ' reason=' + (r && r.reason));
+    // NOTE: resumeRun aggregates the primary+backup failures into one
+    // return that reports unresumability via `unresumable`, not the
+    // per-candidate `dead` field — so the "not unresumable" assertion
+    // reads `unresumable === false` here (the candidate-level
+    // `dead:false` is folded into it). See MC9_MC84_93_EVIDENCE.md §MC-085.
+    check('D3 blocked resume is NOT unresumable (save intact for retry)',
+      r && r.unresumable === false, 'unresumable=' + (r && r.unresumable));
+    check('D3 blocked resume does not enter the run',
+      p2.G.gameState !== 'playing', 'gameState=' + p2.G.gameState);
+    check('D3 suspend keys remain on disk and no tombstone is present',
+      store[p2.G.SUSPEND_KEY] !== undefined &&
+      store[p2.G.SUSPEND_BACKUP_KEY] !== undefined &&
+      store[p2.G.SUSPEND_CONSUMED_KEY] === undefined,
+      'primary=' + (store[p2.G.SUSPEND_KEY] !== undefined) +
+      ' backup=' + (store[p2.G.SUSPEND_BACKUP_KEY] !== undefined) +
+      ' tombstone=' + (store[p2.G.SUSPEND_CONSUMED_KEY] !== undefined));
+    check('D3 Continue is still offered for the intact save',
+      p2.G.hasSuspendedRun() === true,
+      'hasSuspendedRun=' + p2.G.hasSuspendedRun());
+    // Retry after the fault clears: succeeds exactly once.
+    p2.faults.removeItem = undefined;
+    p2.faults.setItem = undefined;
+    const r2 = p2.G.resumeRun();
+    check('D3 retry after the fault clears resumes exactly once',
+      r2 && r2.ok === true && (r2.consumed === 'deleted' || r2.consumed === 'tombstone'),
+      'ok=' + (r2 && r2.ok) + ' consumed=' + (r2 && r2.consumed));
+    const r3 = p2.G.resumeRun();
+    check('D3 second resume after a clean consume fails',
+      r3 && r3.ok === false, 'ok=' + (r3 && r3.ok));
   })();
 
   // D4: interrupted deletion — primary gone, backup delete fails.

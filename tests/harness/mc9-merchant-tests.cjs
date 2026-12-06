@@ -241,38 +241,71 @@ function placeHeroAdjacent(G) {
     'buys=' + (H.runStats.merchantBuys || 0) + ' gold=' + H.gold);
 }
 
-// ---------- M-13: v1.1 seeks the merchant in a real game; v1.0 walks past ----------
+// ---------- M-13: v1.2 seeks the merchant in a real game; v1.0 walks past ----------
+// HISTORY (W-COMBAT, 2026-12-06): the old M-13a/b failed 3/5 on pristine
+// a3d400e and on the integrated tree — pre-existing, NOT a Wave 1/2
+// regression. Root causes, diagnosed per seed (see
+// MC9_COMBAT2_EVIDENCE.md §M-13): (1) M-13a exercised stepSkilledV11,
+// which is FROZEN with the known MC-081 defect (its seek BFS routes
+// onto the stairs tile and descends without shopping — seed 3);
+// stepSkilledV12 fixes MC-081 and is the current policy, so M-13a now
+// exercises v1.2. (2) The old setup let the hero pick up floor weapons
+// en route, so the weapon offer was a legitimate downgrade the value
+// rule correctly refused (seed 1: Rune Sword atk 11 vs offer atk 5) —
+// the "buys all 3" expectation was wrong for that setup, so the setup
+// now clears floor items (deterministic Rusty Sword + 500 gold).
+// (3) M-13b's "v1.0 buys nothing" premise is false: P3b places the
+// merchant adjacent to the stairs, so v1.0's stair route passes within
+// 1 tile on seeds 2 and 5 and tradeAtMerchant fires incidentally. The
+// control is therefore restated as what v1.0 actually guarantees: it
+// never SEEKS — its BFS distance to the stairs decreases by exactly 1
+// on every move. No game merchant code was touched: buyItem /
+// openMerchant / shopNow all behave correctly (M-01..M-12 pass unchanged).
 {
   function setup13(seed) {
     const G = fresh(seed, 3);
     G.enemies = []; // no combat: isolate the shopping decision
+    G.items = []; // no floor pickups: deterministic weapon (Rusty Sword) + gold
     G.gold = 500; G.player.potions = 0;
     return G;
   }
-  let v11ok = 0, v10zero = 0;
+  let v12ok = 0, v10noDetour = 0;
+  const v10buys = {};
   for (let seed = 1; seed <= 5; seed++) {
     const G = setup13(seed);
     const ctx = { rng: bot.mulberry32(1), tradedFloor: 0 };
     let steps = 0;
     while (G.gameState === 'playing' && G.turnCount < 150 && steps < 200 && G.floorNum === 3) {
       steps++;
-      bot.stepSkilledV11(G, ctx);
+      bot.stepSkilledV12(G, ctx);
       if ((G.runStats.merchantBuys || 0) >= 1) break;
     }
-    if ((G.runStats.merchantBuys || 0) === 3 && (G.runStats.goldSpent || 0) === 145) v11ok++;
+    if ((G.runStats.merchantBuys || 0) === 3 && (G.runStats.goldSpent || 0) === 145) v12ok++;
     const H = setup13(seed);
     const ctx0 = { rng: bot.mulberry32(1), tradedFloor: 0 };
-    let steps0 = 0;
+    let steps0 = 0, detour = false;
     while (H.gameState === 'playing' && H.turnCount < 150 && steps0 < 200 && H.floorNum === 3) {
       steps0++;
+      const d0 = bot.bfsFirstStep(H, (x, y) => H.stairs && x === H.stairs.x && y === H.stairs.y);
+      const px = H.player.x, py = H.player.y;
       bot.stepSkilledV10(H, ctx0);
+      if (H.floorNum !== 3) break;
+      if (H.player.x !== px || H.player.y !== py) {
+        const d1 = bot.bfsFirstStep(H, (x, y) => H.stairs && x === H.stairs.x && y === H.stairs.y);
+        if (!d1 || !d0 || d1.dist !== d0.dist - 1) detour = true;
+      }
     }
-    if ((H.runStats.merchantBuys || 0) === 0) v10zero++;
+    if (!detour) v10noDetour++;
+    v10buys[seed] = H.runStats.merchantBuys || 0;
   }
-  check('M-13a v1.1 walks to the merchant and buys all 3 offers (5/5 seeds)',
-    v11ok === 5, v11ok + '/5');
-  check('M-13b v1.0 buys nothing on the same setups (5/5 seeds)',
-    v10zero === 5, v10zero + '/5');
+  check('M-13a v1.2 walks to the merchant and buys all 3 offers (5/5 seeds)',
+    v12ok === 5, v12ok + '/5');
+  check('M-13b v1.0 never detours toward the merchant (stairs BFS dist -1 every move, 5/5 seeds)',
+    v10noDetour === 5, v10noDetour + '/5');
+  // Informational: v1.0 buys only incidentally, when its stair route
+  // passes adjacent to the merchant (P3b placement) — seeds 2 and 5.
+  console.log('INFO | M-13b v1.0 incidental buys per seed: ' + JSON.stringify(v10buys)
+    + ' (0 on 1/3/4, 3 on 2/5 — stair route passes adjacent, not seeking)');
 }
 
 // ---------- Fake-game harness for decision-level policy tests ----------

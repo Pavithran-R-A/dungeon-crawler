@@ -978,13 +978,17 @@ function freshRun(G, cls, seed) {
   st.potionsDrunk = 5;
   G.checkUnlocks(st);
   const m1 = G.loadMeta();
-  const hasDaily = !!(m1.dailyBest && m1.dailyBest[G.dailyDateKey(new Date())]);
+  // MC-101: the best is stored under "YYYYMMDD|COLSxROWS" (one result
+  // category per layout) — resolve the entry by its date prefix.
+  const dk = G.dailyDateKey(new Date());
+  const dailyKeyOf = (m) => m.dailyBest && Object.keys(m.dailyBest).find((k) => k.indexOf(dk) === 0);
+  const hasDaily = !!dailyKeyOf(m1) && m1.dailyBest[dailyKeyOf(m1)].date === dk;
   const hasUnlock = !!(m1.unlocks && m1.unlocks['trail-rations']);
   G.saveMeta(G.loadMeta());
   const m2 = G.loadMeta();
   check('O2 meta round-trip preserves dailyBest + unlock flags',
     hasDaily && hasUnlock
-    && !!(m2.dailyBest && m2.dailyBest[G.dailyDateKey(new Date())])
+    && !!dailyKeyOf(m2) && m2.dailyBest[dailyKeyOf(m2)].date === dk
     && !!(m2.unlocks && m2.unlocks['trail-rations']),
     'daily=' + hasDaily + ' unlock=' + hasUnlock);
 }

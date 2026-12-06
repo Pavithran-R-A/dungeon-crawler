@@ -45,7 +45,30 @@ const HARD_CEILING = 3000;
 const NO_PROGRESS_CUT = 300; // terminate as bot-stalled after 300 idle turns
 const STALL_WINDOW = 100;    // detector firing interval
 const ITER_CAP = 10000;
-const GAME_COMMIT = '1df29760361adf09b6fb3c7e082760d4aed32a16';
+// MC9-BALANCE (Wave 2): GAME_COMMIT is resolved at runtime, never taken
+// from the hardcoded value alone. Precedence: `git rev-parse HEAD` in the
+// repo root, then an explicit --candidate=<40-hex-sha> flag, then the
+// GAME_COMMIT env var, then the hardcoded fallback below (kept only so
+// archive copies without git still run — it warns loudly, and the summary
+// records gameCommitSource so a stale stamp is visible, not silent).
+function resolveGameCommit(fallback) {
+  try {
+    const out = require('child_process').execSync('git rev-parse HEAD', { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    if (/^[0-9a-f]{40}$/.test(out)) return { commit: out, source: 'git' };
+  } catch (e) { /* not a git checkout — fall through */ }
+  const flag = process.argv.find((a) => a.indexOf('--candidate=') === 0);
+  if (flag) {
+    const v = flag.slice('--candidate='.length);
+    if (/^[0-9a-f]{40}$/.test(v)) return { commit: v, source: 'candidate-flag' };
+    console.error('WARNING: --candidate value is not a 40-hex commit SHA: ' + v);
+  }
+  if (process.env.GAME_COMMIT && /^[0-9a-f]{40}$/.test(process.env.GAME_COMMIT)) return { commit: process.env.GAME_COMMIT, source: 'env' };
+  console.error('WARNING: no git HEAD, no --candidate flag, no GAME_COMMIT env — falling back to hardcoded commit ' + fallback + ', which may be STALE. Verify provenance before citing this sweep.');
+  return { commit: fallback, source: 'hardcoded-fallback' };
+}
+const _gc = resolveGameCommit('1df29760361adf09b6fb3c7e082760d4aed32a16');
+const GAME_COMMIT = _gc.commit;
+const GAME_COMMIT_SOURCE = _gc.source;
 
 function floorNeighbours(G, x, y) {
   let n = 0;
@@ -452,6 +475,7 @@ summary.exceptions = exceptions;
 summary.invalidRuns = invalidRuns;
 summary.botVersion = bot.BOT_VERSION;
 summary.gameCommit = GAME_COMMIT;
+summary.gameCommitSource = GAME_COMMIT_SOURCE; // MC9-BALANCE: 'git' | 'candidate-flag' | 'env' | 'hardcoded-fallback'
 summary.baseCap = BASE_CAP;
 summary.hardCeiling = HARD_CEILING;
 summary.noProgressCutTurns = NO_PROGRESS_CUT;
