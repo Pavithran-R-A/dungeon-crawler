@@ -12,7 +12,8 @@
 Descend into The Mossy Crypt — a torch-lit roguelike dungeon crawler.
 Five floors down, one way out: slay skeletons, bats, and slimes, find
 stronger swords, and defeat the Bone King on floor 5 to escape. Death is
-permanent. There are no continues.
+permanent — a dead run cannot be continued, though a live run can be
+suspended and resumed.
 
 ## About this game
 
@@ -27,7 +28,10 @@ better weapon waits on most floors. Walk onto the stairs to descend.
 - **Torch-light darkness** — you can only clearly see the stone near your flame.
 - **Weapon upgrades** — Rusty Sword, Iron Sword, Knight's Blade, Rune Sword, Kingsbane.
 - **Potions and gold drops** — enemies sometimes drop a potion when they fall.
-- **No accounts, no saves, no ads, no in-app purchases.** A fresh run starts every time you launch the game. Nothing you do leaves your device.
+- **No accounts, no ads, no in-app purchases. Saves stay on your device.**
+  Suspend a run from the pause menu and resume it with Continue;
+  settings, achievements and run history are stored locally only
+  (corrected 2026-12-06, MC-090). Nothing you do leaves your device.
 
 ## Controls
 
