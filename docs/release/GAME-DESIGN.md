@@ -4,7 +4,12 @@ Identity to preserve: moss-covered ancient crypts, torch-lit exploration,
 claustrophobic underground atmosphere, tactical turn-based combat,
 procedural exploration, permanent death, the Bone King mythology.
 
-## Current game (baseline 00d9424)
+## Baseline game (00d9424 — Phase 0 snapshot, NOT the current game)
+
+> Correction 2026-12-06 (MC-090): this section is a Phase 0 snapshot.
+> The current game has 25 floors, 5 biomes, 4 classes, relics,
+> achievements, and a local-only save system (suspend/resume, settings,
+> achievements, statistics — on-device only, never transmitted).
 
 - 5 floors, 3 ordinary enemy types (Skeleton / Bat / Slime) + 1 boss
   (the Bone King, floor 5). Weapons: 5 tiers (Rusty → Kingsbane).

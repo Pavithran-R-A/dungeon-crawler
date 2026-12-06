@@ -51,7 +51,12 @@
   defects (difficulty-after-resume, save validation/transactional
   restore, false durability, consumed-save deletion, backup-only
   recovery) — see AUDIT-LEDGER.md. Test-suite rebuild required: 44
-  harnesses, 15 pass / 27 fail / 2 timeouts (owner brief §6).
+  harnesses, 15 pass / 27 fail / 2 timeouts (owner brief §6). MC-092
+  (2026-12-06): that figure predates the mc9 harnesses — the runner
+  excludes all 22 executable mc9 scripts, so the suite count itself
+  is stale. W-BASELINE 2026-12-06 measured the runner on `a3d400e`:
+  45 harnesses, 14 exit 0 / 27 exit 1 / 4 exit 124 (600 s timeout);
+  the runner exits 0 despite 31 non-zero (does not propagate failures).
 - **Next concrete action:** parent pushes Batch 1 (WS-6, 25 files) to
   remote `mc-phase8` via the website route, verifies per the manifest,
   then creates `release/mossy-crypt-commercial-v2` from the new tip and
@@ -201,3 +206,160 @@
   route (push manifest in the coordinator's report); then Phase 7 (UX,
   accessibility, persistence) begins. O-01 real-Windows execution still
   owner-only.
+
+## Wave 1 — MC9 persistent mission (2026-12-06, branch `ws-mc9-integrated-wave1`, base `a3d400e`)
+
+Integrated from `ws-mc9-persist-val` (MC-094–101) + `ws-mc9-mc84-93`
+(MC-084–093), both merged `--no-ff`, no conflicts. D3 in
+`tests/harness/mc9-persist.cjs` updated to the new MC-085 expectation
+(blocked resume, `dead:false`, intact save, retry succeeds exactly once).
+
+- MC-084 (P0): REVALIDATED-OPEN — abrupt-termination save loss confirmed;
+  fix is MC-051 Option B, BLOCKED (design only).
+- MC-085: FIXED — tombstone-before-restore; regression 22/22.
+  MC-052 fixed via MC-085.
+- MC-086: FIXED — exactly-once `resolveKill`; regression 14/14.
+- MC-087: OPEN — CONFIRMED mismatch, 16/25 floors outside nominal ±10%;
+  fix owned by W-MC102-110 (flag-blocked, B-7), NOT implemented.
+- MC-088/089: FIXED — band-check tool hardened (provenance + coverage +
+  execution validity); regression 33/33.
+- MC-090: FIXED — privacy policy + docs + in-app copy now LOCAL-only accurate.
+- MC-091: FIXED, verdict KEEP — boss differentiation (Matriarch double-step,
+  Spore aura, Sovereign mite-on-arming, Duchess ebb, Bone King unchanged);
+  behavior 16/16, boss-balance 8/8, arena EXPECTED/DODGE 1.000 all 5 bosses.
+  Watch: real-floor DODGE (n=10) Duchess 7→5, Spore Mother 7→4 — re-measure
+  at larger n, not a revert trigger.
+- MC-092: OPEN — REVALIDATED — runner excludes all 22 executable mc9
+  harnesses; Step 3 owns the rebuild (flag-blocked).
+- MC-093: FIXED — this docs/release sync.
+- MC-094–101: FIXED — persistence contract (cursed-relic validation, boss/
+  occupancy/merchant/inventory/receipt checks, daily leak + layout
+  categories); new harness `mc9-persist-94101.cjs` 191 pass / 0 fail /
+  1 pending (N4 floor-pickup-at-cap guard, W-MC102-110, flag-blocked).
+- W-LEDGER: 22 CONFIRMED-FIXED (G01–G15 + MC-047–050, 052, 053 — fix code
+  verified at `a3d400e`, live re-run owed); 1 STILL-OPEN (MC-051 PARTIAL);
+  42 UNVERIFIABLE (W01–W14, S01–S07, T01–T10, MC-054–MC-064 — no source
+  definition exists; parent decision pending).
+- W-BASELINE: runner on `a3d400e` — 45 harnesses, 14 exit 0 / 27 exit 1 /
+  4 exit 124 (600 s timeout); runner exits 0 despite 31 non-zero.
+- Still open: MC-051/MC-084 (P0), MC-087, MC-092, MC-098 N4, 42
+  unverifiable IDs; sweep-driver `GAME_COMMIT` hardcodes (Wave 2
+  measurement-infra item). Verdict remains **NOT RELEASE-QUALIFIED**.
+
+## Wave 2 — MC9 persistent mission (2026-12-06, branch `ws-mc9-integrated-wave2`, base `3a88148`)
+
+Six workstreams merged `--no-ff` in order (DPS, combat2, play,
+secperf, balance, store); zero merge conflicts — both known shared
+files (`app/index.html`, `main.js`) auto-merged with both sides
+verified present. Evidence: `MC9_WAVE2_INTEGRATED_EVIDENCE.md` +
+`MC9_WAVE2_INTEGRATED_PUSH_MANIFEST.md`.
+
+- **W-DPS:** DPS model re-derived for the MC-091 bosses
+  (`mc-phase8-ws5.cjs` 68/15 → **98/0**): Duchess ebb period 24/30/36,
+  G09 −20.0/−21.1/−21.7%; Sovereign boss-only cycle 46/58/70, steady
+  state atk+27/turn from turn 23, G09 −17.9/−18.3/−18.6%. DODGE
+  re-measured at n=60 (Duchess 36/60, Spore 33/60) — the n=10 dip was
+  small-n noise; MC-091 KEEP stands, watch item CLOSED. Boss-balance
+  8/8, counterplay probe exit 0, errors 0.
+- **W-COMBAT:** M2-25 lost-kill defect found + fixed at root cause
+  (pierce-killed boss descended mid-swing; descend now deferred until
+  the main target resolves). New 40-check combat/event integrity
+  matrix 37/40 → **40/40**. M-13a/b merchant-shopping failure
+  diagnosed (test-expectation + frozen v1.1 policy, not merchant
+  code) and fixed in the harness: merchant tests 39/2 → **41/41**.
+  Addendum harness 52/52, MC-086 14/14.
+- **W-PLAY:** start screen fixed as loaded at 1280×800 (F1 overlay-card
+  cap, F2 card-to-top, F3 Enter/Space explicit activation) — live
+  Electron verification, all overlays open by mouse/Enter/Space, exact
+  deterministic replay of the pre-fix run. New harness
+  `mc9-play-start-screen.cjs` **14/14**. Audit gaps remain open:
+  victory screen, Fungal Grotto, Bone Cathedral unobserved; Acolyte /
+  Ranger / Nightmare unplayed; B/N/V keys, merchant re-roll, daily run
+  untested.
+- **W-SEC-PERF:** Electron security audit vs the official 20-item
+  checklist — CSP, deny-all permission handler, webview denial,
+  exact-URL navigation allowlist, `_escapeHtml()` for both
+  `innerHTML` sites; new harness **46/46**. Electron 45.5.0 is one
+  patch behind 45.6.1 (owner packaging decision); `file://` accepted
+  as a tradeoff; fuses not flipped. Performance: enemy AI confirmed
+  the bottleneck (full-floor BFS per alerted enemy, p95 ~110–125 ms
+  on this VM); two behavior-identical pathfinding changes applied,
+  **no win claimed** — the real fix (distance-field BFS) is a Wave 3
+  follow-up.
+- **W-BALANCE:** **PROMOTION FAILED** — Delver 0/400, Wanderer 0/400,
+  Nightmare 0/400 on fresh seeds 101–200 (bot v1.2), Wilson CIs
+  [0.00%, 0.95%]. The 23.81% / 22.92% figures were never measured on
+  this code (53-commit lineage gap); they must no longer be presented
+  as the current figure. F6 17.3% (not a new spike); the break is the
+  F10–F14 stretch (conditional survival 57% → 7%). No retune applied
+  — diagnosis next: D-1 re-measure on seeds 13–24, D-2 bisect the
+  53-commit range, D-3 paired mechanism experiment. Measurement-infra
+  fix: sweep drivers now resolve `GAME_COMMIT` at runtime (new
+  `mc9-balance-sweep.cjs` driver + 3 legacy drivers).
+- **W-STORE:** packaging + Steam/Store prep (Linux-side only, prep not
+  a decision): exe renamed `TheMossyCrypt.exe`, window icon wired,
+  `NOTICES.md`, Inno script written (uncompiled), `pack:linux`, Linux
+  build smoke-tested (0 page errors); Windows build staged, never
+  executed. Commercial recommendation: $6.99 premium + free demo, no
+  IAP — owner decision owed. Store assets still depict the 5-floor
+  prototype (replacement needs a worktree where `store-assets/` is
+  checked out). MSIXVC open question (Electron + `runFullTrust` vs
+  GDK flow, unverified).
+- Still open: MC-051/MC-084 (P0), MC-087, MC-092, MC-098 N4,
+  MC-102–110 (B-7), 42 unverifiable IDs, D-1/D-2/D-3 balance
+  bisection (Wave 3), distance-field BFS (Wave 3), Electron 45.6.1
+  bump (owner), store-assets replacement, MSIXVC open question.
+  Verdict remains **NOT RELEASE-QUALIFIED**.
+
+## Wave 3 — MC9 persistent mission (2026-12-07, branch `ws-mc9-integrated-wave3`, base `240943f`)
+
+Three workstreams merged `--no-ff` in order (perfbfs, bisect, d3);
+zero merge conflicts — disjoint files. Evidence:
+`MC9_WAVE3_INTEGRATED_EVIDENCE.md` + `MC9_PERFBFS_EVIDENCE.md` +
+`MC9_BISECT_EVIDENCE.md` + `MC9_D3_EVIDENCE.md`.
+
+- **W-BISECT (D-1 + D-2):** **MC-074 CONFIRMED as the sole cause of
+  the balance collapse.** D-1 paired re-measurement on the old
+  held-out seeds 13–24 at the integrated candidate (144 runs, bot
+  v1.2): 0/48 on all three difficulties — candidate-driven, not
+  seed-driven. D-2 bisection of the 53-commit range (7 paired
+  probes, same seeds/bot): Delver 12/48 → 13/48 → 10/48 through
+  `1df2976` → `57182d4` → `409da73`, then **0/48 at `ffa6809`
+  (MC-074)** and every commit after. F10+ reach intact across the
+  boundary (24/48 → 24/48); conditional survival F10+→F15+
+  71% → 0%. MC-069, MC-077, MC-078, MC-091, MC-094–101 excluded by
+  the bisection. New sweep JSON committed:
+  `verify/mc9-balance/sweep-validate-seeds13-24.json`.
+- **W-D3 (D-3a + D-3b):** D-3a mechanism confirmation — restoring
+  ONLY pre-MC-074 retirement persistence (one line, `/tmp` copy
+  only, never committed) takes the candidate to Delver **9/48
+  (18.75%, in band)**, Wanderer **2/48 (4.17%, in band)**, F10+→F15+
+  **61%**; all 11 outcome flips dead→won, no cell diverges before
+  F7. D-3b — the V12 `rangedShotTarget` port (7 lines, V12 only,
+  V11 FROZEN untouched) is live: 42/144 cells diverge,
+  Ranger-dominated, but wins stay **0/48 — floor effect**; the bot
+  gap must be re-measured once the game is winnable again. **No
+  retune applied in Wave 3.**
+- **COORDINATOR DECISION (Wave 3): KEEP the honest MC-074 economy;
+  retune the deep game (F10–14) to restore win rates into band —
+  reverting MC-074 would reintroduce unbounded relic stacking, a
+  bug, not a design.** W-RETUNE is the next authorized work (queued,
+  bases on this integrated tip). Bands NOT lowered.
+- **W-PERF-BFS:** single distance-field BFS per enemy turn
+  (`src/dungeon/pathfinding.js` +138, `src/combat/combat.js` +6
+  hook). Behavior-identity proven: **0 divergences in 80 runs /
+  16,733 turns** (60 bot walks + 20 stationary sieges, SHA-256
+  fingerprints identical). **No win claimed** — VM contention noise
+  exceeds the effect size on every A/B leg. Pathfinding regression
+  harness exit 0; secperf 46/46.
+- Verification on the integrated tree: `run-suite.sh` 13/28/4
+  (identical to the Wave 2 baseline); mc9 harnesses all at expected
+  counts (persist 245/245, persist-94101 191/0/1, combat-pipeline
+  52/52, combat2-matrix 40/40, merchant 41/41, play-start-screen
+  14/14, secperf 46/46, boss-balance 8/8, phase8-ws5 98/0,
+  counterplay probe exit 0/errors 0, pathfinding-rng exit 0).
+- Still open: MC-051/MC-084 (P0), MC-087, MC-092, MC-098 N4,
+  MC-102–110 (B-7), 42 unverifiable IDs, D-3b bot-gap
+  re-measurement (after retune), Electron 45.6.1 bump (owner),
+  store-assets replacement, MSIXVC open question.
+  Verdict remains **NOT RELEASE-QUALIFIED**.

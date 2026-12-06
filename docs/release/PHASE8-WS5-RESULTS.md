@@ -50,6 +50,14 @@ turns deal 0, the turn after a telegraph deals atk+bonus, every other
 turn deals exactly atk — no other values occur. All 15 cells passed
 those checks, plus the seed-independence and offset-stability checks.
 
+> **Scope note 2026-12-06 (W-DPS):** the structural sentence above
+> holds for the three unchanged bosses (Bone King, Matriarch, Spore
+> Mother). Under MC-091 the Duchess has 0-damage *closing* turns that
+> are not telegraphs, and the Sovereign's telegraph turns deal mite
+> damage once mites exist — see the re-derived rows and note below.
+> Telegraphs are now counted from the boss's own `telegraph` flag,
+> not inferred from 0-damage turns.
+
 Definitions:
 
 - **dmg/4turn**: total damage over the 120-enemy-turn window, scaled
@@ -71,19 +79,48 @@ Definitions:
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | The Bone King | delver | 40 | 5 | BONE SHATTER | 4 | 1 | 4 | 18.87 | 23.87 | 20.00 | 19.00 | 24.00 | −20.8% |
 | The Bone King | wanderer | 50 | 6 | BONE SHATTER | 4 | 1 | 4 | 21.87 | 27.87 | 24.00 | 22.00 | 28.00 | −21.4% |
-| The Bone King | nightmare | 65 | 8 | BONE SHATTER | 4 | 1 | 4 | 27.87 | 35.87 | 32.00 | 28.00 | 36.00 | −22.2% |
-| The Drowned Duchess | delver | 72 | 6 | TIDAL SURGE | 5 | 3 | 6 | 23.80 | 28.60 | 24.00 | 30.00 | 36.00 | −16.7% |
-| The Drowned Duchess | wanderer | 90 | 8 | TIDAL SURGE | 5 | 3 | 6 | 30.20 | 36.60 | 32.00 | 38.00 | 46.00 | −17.4% |
-| The Drowned Duchess | nightmare | 117 | 10 | TIDAL SURGE | 5 | 3 | 6 | 36.60 | 44.60 | 40.00 | 46.00 | 56.00 | −17.9% |
+| The Bone King | nightmare | 65 | 7 | BONE SHATTER | 4 | 1 | 4 | 24.87 | 31.87 | 28.00 | 25.00 | 32.00 | −21.9% |
+| The Drowned Duchess | delver | 72 | 6 | TIDAL SURGE | 5 | 1 | 6 | 9.40 | 11.80 | 24.00 | 24.00 | 30.00 | −20.0% |
+| The Drowned Duchess | wanderer | 90 | 8 | TIDAL SURGE | 5 | 1 | 6 | 11.80 | 15.00 | 32.00 | 30.00 | 38.00 | −21.1% |
+| The Drowned Duchess | nightmare | 117 | 10 | TIDAL SURGE | 5 | 1 | 6 | 14.20 | 18.20 | 40.00 | 36.00 | 46.00 | −21.7% |
 | The Ember Matriarch | delver | 96 | 8 | EMBER NOVA | 4 | 2 | 6 | 29.80 | 37.80 | 32.00 | 30.00 | 38.00 | −21.1% |
 | The Ember Matriarch | wanderer | 120 | 10 | EMBER NOVA | 4 | 2 | 6 | 35.80 | 45.80 | 40.00 | 36.00 | 46.00 | −21.7% |
-| The Ember Matriarch | nightmare | 156 | 13 | EMBER NOVA | 4 | 2 | 6 | 44.80 | 57.80 | 52.00 | 45.00 | 58.00 | −22.4% |
+| The Ember Matriarch | nightmare | 156 | 12 | EMBER NOVA | 4 | 1 | 6 | 41.80 | 53.80 | 48.00 | 42.00 | 54.00 | −22.2% |
 | The Spore Mother | delver | 120 | 9 | SPORE BURST | 6 | 3 | 5 | 33.17 | 39.17 | 36.00 | 50.00 | 59.00 | −15.3% |
 | The Spore Mother | wanderer | 150 | 11 | SPORE BURST | 6 | 3 | 5 | 39.83 | 47.17 | 44.00 | 60.00 | 71.00 | −15.5% |
-| The Spore Mother | nightmare | 195 | 14 | SPORE BURST | 6 | 3 | 5 | 49.83 | 59.17 | 56.00 | 75.00 | 89.00 | −15.7% |
-| The Crypt Sovereign | delver | 160 | 10 | GRAVE CALL | 5 | 4 | 6 | 36.60 | 44.60 | 40.00 | 46.00 | 56.00 | −17.9% |
-| The Crypt Sovereign | wanderer | 200 | 13 | GRAVE CALL | 5 | 4 | 6 | 46.20 | 56.60 | 52.00 | 58.00 | 71.00 | −18.3% |
-| The Crypt Sovereign | nightmare | 260 | 17 | GRAVE CALL | 5 | 4 | 6 | 59.00 | 72.60 | 68.00 | 74.00 | 91.00 | −18.7% |
+| The Spore Mother | nightmare | 195 | 13 | SPORE BURST | 6 | 1 | 5 | 46.50 | 55.17 | 52.00 | 70.00 | 83.00 | −15.7% |
+| The Crypt Sovereign | delver | 144 | 10 | GRAVE CALL | 5 | 1 | 6 | 134.57 | 135.90 | 40.00 | 46.00 | 56.00 | −17.9% |
+| The Crypt Sovereign | wanderer | 180 | 13 | GRAVE CALL | 5 | 1 | 6 | 146.17 | 147.90 | 52.00 | 58.00 | 71.00 | −18.3% |
+| The Crypt Sovereign | nightmare | 234 | 16 | GRAVE CALL | 5 | 1 | 6 | 157.77 | 159.90 | 64.00 | 70.00 | 86.00 | −18.6% |
+
+> **Re-derived 2026-12-06 (W-DPS, Wave 2; `tests/harness/mc-phase8-ws5.cjs`
+> now 98/98).** The Duchess and Sovereign rows above replace the stale
+> pre-MC-091 model. The old model counted every 0-damage turn as a
+> telegraph and assumed the boss is the only damage source — both false
+> under MC-091. **Duchess:** every hit ebbs her to distance 3, so two
+> 0-damage closing turns follow each hit; one 10-turn ebb period holds
+> exactly 1 telegraph (0), 1 strike (atk+bonus) and 2 bites (atk) =
+> `3*atk+bonus` per period (24/30/36); 12 telegraphs in 120 turns (not
+> 84). The telegraph itself costs one `atk` per 10-turn period — G09
+> −20.0/−21.1/−21.7%; the ebb (closing turns) is what cuts her DPS vs
+> the old 5-turn model, and the ebb is intended MC-091 behavior, not a
+> defect. **Sovereign:** GRAVE CALL raises exactly 1 mite per telegraph
+> (turns 5/10/15/20, 4 total); mites bite for 9; from turn 23 the fight
+> locks at `atk+27`/turn (boss bite + 3 mites × 9). `cycle dmg` is
+> boss-only per 5-turn cycle (46/58/70); `dmg/4turn` is the measured
+> total including mites (134.57/146.17/157.77); telegraph turns deal
+> 9/18/18 once mites exist — only the first telegraph (turn 5) deals 0.
+> The `rng` column is 1 for both (boss special range is 1 for every
+> boss); the old 3/4 values were the pre-MC-091 table's. The Bone King,
+> Matriarch and Spore Mother rows are unchanged in model (their old
+> checks pass unmodified). Full derivation: `MC9_DPS_EVIDENCE.md` §2/§3.
+>
+> **Nightmare-atk correction (same 2026-12-06 harness run):** the
+> nightmare rows above now use the live Nightmare `enemyAtkMult`
+> 1.2 (R-3): Bone King atk 7, Matriarch 12, Spore Mother 13. The old
+> table's 8/13/14 were measured before R-3 cut the multiplier from
+> 1.3 to 1.2. Delver/Wanderer rows were already correct and are
+> unchanged.
 
 Findings:
 
@@ -93,7 +130,7 @@ Findings:
   the telegraph removes one normal hit per cycle, worth 15–22%
   depending on cycle length and bonus size. Longest cycle (Spore
   Mother, 6 turns) dilutes the effect the most (−15.3% to −15.7%);
-  4-turn cycles the most (−20.8% to −22.4%).
+  4-turn cycles the most (−20.8% to −22.2%).
 - **Difficulty scaling is atk-only.** `applyDifficultyToEnemy`
   scales boss hp/atk (Delver ×0.8, Nightmare ×1.3, rounded) but NOT
   `specialBonus` (+4/+6/+6/+5/+6 at every difficulty). So the special

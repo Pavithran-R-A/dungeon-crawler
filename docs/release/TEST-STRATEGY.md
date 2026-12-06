@@ -24,6 +24,17 @@ of that function (e.g. `playerAttack` kill → won).
 | `tests/harness/load-game.cjs` | Loader: concatenates `src/` modules in `src/load-order.json` order for the vm harnesses (not a harness itself) | — |
 | `~/workspace/dungeon-crawler-verify/*.mjs` | Prior live CDP drivers (headless Chrome, real dispatched input) | Prior loops green |
 
+> Update 2026-12-06 (MC-092): the table above lists only the
+> pre-MC9 harnesses. The runner (run-suite.sh) globs
+> tests/harness/mc-*.cjs and therefore excludes all 22 executable
+> mc9-* harnesses (mc9-persist, mc9-boss-balance,
+> mc9-counterplay-live-probe, mc9-band-check, mc9-mc85-consume,
+> mc9-mc86-double-kill, mc9-mc87-gen-budget,
+> mc9-mc91-boss-behavior, and the sweep/measure/merchant test
+> scripts). Any "full suite green" claim that cites only the runner
+> does not cover them. The authoritative runner rebuild (Step 3)
+> must include the mc9-* harnesses and propagate failures.
+
 ## Rules
 
 - Runtime exceptions fail the test. No silent `catch` in harnesses.
@@ -32,7 +43,8 @@ of that function (e.g. `playerAttack` kill → won).
   never merge their win rates into one statistic (see BALANCE-REPORT.md).
 - Every fix ships with its regression probe green.
 - Full suite (all 7 harnesses) must be green before
-  any workstream is called complete; the coordinator re-runs all after
+  any workstream is called complete (the "7 harnesses" count is stale — see the MC-092 note
+  above); the coordinator re-runs all after
   every integration. The live Electron driver
   (`verify/drive-verify.cjs`) must also pass end-to-end after any
   input/handler change.

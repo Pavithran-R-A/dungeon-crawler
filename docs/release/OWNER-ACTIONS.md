@@ -11,7 +11,7 @@ Do not present ordinary engineering as owner-only.
 | O-04 | Microsoft Store decision (only if Store is chosen) + Partner Center account + name reservation | Store submission (Phase 14) | Recommendation: Steam first; do not do both by default. |
 | O-05 | Code-signing certificate purchase (legal identity) + approval to sign | Signed exe/installer; SmartScreen | Self-signed is NOT a substitute. |
 | O-06 | Commercial decisions: price, publisher/developer name, legal entity, support contact | A-01 values, A-07 copy, A-08 policy | Do NOT invent any of these. |
-| O-07 | Privacy policy approval + publication at a stable public URL | Store submission | Draft exists (A-08); entity/contact from O-06. |
+| O-07 | Privacy policy approval + publication at a stable public URL | Store submission | Draft exists (A-08); entity/contact from O-06. Policy text corrected 2026-12-06 per MC-090 (now accurately describes local-only persistence; entity/contact still [TO SUPPLY]). |
 | O-08 | Human playtests (full run to victory + to death, on real Windows; fun/fairness notes) | Balance validation (Phase 8) | No human has played this game yet. |
 | O-09 | Sound by ear (real Windows, sound on) | Audio acceptance (Phase 6) | No human has heard the game. |
 | O-10 | Gamepad hardware test (real pad, real Windows, full run on pad alone) | "Gamepad supported" claim | Code exists + harness-verified; hardware untested. |

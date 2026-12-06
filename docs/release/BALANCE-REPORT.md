@@ -172,11 +172,16 @@ share 605/1,835 = 0.330; 91% of runs die, 85.2% to ordinary melee.
 stalled; mean floors Delver 10.1 / Wanderer 7.1 / Nightmare 3.6; 3/3
 deepest Delver seeds WON at raised caps (2500 turns) — the game is
 winnable; the cap-600 bot result is a floor metric, not a human proxy.
-**Bosses (WS-5):** G09 telegraph effect re-measured per boss:
-Bone King −20.8/−21.4/−22.2%, Drowned Duchess −16.7/−17.4/−17.9%,
-Ember Matriarch −21.1/−21.7/−22.4%, Spore Mother −15.3/−15.5/−15.7%,
-Crypt Sovereign −17.9/−18.3/−18.7% (Delver/Wanderer/Nightmare).
-Boss encounters (starting gear, 300 attempts): 41 slain, 258 dead —
+**Bosses (WS-5, re-derived 2026-12-06 by W-DPS — see
+PHASE8-WS5-RESULTS.md §1):** G09 telegraph effect per boss:
+Bone King −20.8/−21.4/−21.9%, Drowned Duchess −20.0/−21.1/−21.7%
+(ebb period 24/30/36 per 10 turns; the telegraph costs one `atk` per
+period, the ebb is intended MC-091 behavior), Ember Matriarch
+−21.1/−21.7/−22.2%, Spore Mother −15.3/−15.5/−15.7%, Crypt
+Sovereign −17.9/−18.3/−18.6% (boss-only cycle 46/58/70; steady state
+`atk+27`/turn from turn 23 once 3 mites bite). The pre-MC-091
+Duchess/Sovereign figures (−16.7/−17.4/−17.9% and −17.9/−18.3/−18.7%)
+are superseded. Boss encounters (starting gear, 300 attempts): 41 slain, 258 dead —
 Bone King 20/20 Delver and Wanderer, 0/20 Nightmare; the other four
 bosses 2/240, deaths overwhelmingly to telegraphed specials (197/258).
 
@@ -199,9 +204,194 @@ Wanderer 3–10% / Nightmare 0–5%, measured at the revised cap 1200
 the spike is dominated by the enemy count jump 5 → 8 at floor 3, not
 by the unlocks. The count-curve lever is identified for the next loop.
 
+> Update 2026-12-06 (MC-087): measured floor-3 mean is 8.50 enemies,
+> not the nominal 6 — the count-curve lever is bigger than stated.
+
 **Do NOT compare** the Phase 8 skilled-bot numbers (0/288, cap 600)
 against the historical 21/30 / 2/25 / 0/12 as if they were the same
 game or the same measurement: different floor count, weapon table,
 classes, difficulties, relics, boss structure — and a different bot
 policy and turn cap. Per D-8.1 the three historical statistics stay
 separate, forever.
+
+## Step 1 retune sweep (2026-12-05/06; full record in verify/mc9-step1/)
+
+**Measured (skilled bot, cap 1200, candidate 82c38984a669281b1a740e99cd32fe7da8bef0b2):**
+Delver 23.81% (in band 10–25%), Wanderer 4.76% (in band 3–10%),
+Nightmare 0.00% (in band 0–5%) — see `verify/mc9-step1/sweep-retune.json`,
+adjudicated by the hardened `mc9-band-check.cjs` (MC-088/089, exit 0).
+Balance targets MET on this candidate; the two-clean-cycles requirement
+(FINAL-ACCEPTANCE.md) is still unmet, so the Difficulty gate stays OPEN.
+
+**Caveat (MC-087, 2026-12-06):** the Step 1 retune was calibrated
+against NOMINAL generation budgets, but measured populations run
+1.29–1.66× nominal on 16 of 25 floors (F1 4.98 vs 3; F2 7.30 vs 5;
+F3 8.50 vs 6; F4 10.61 vs 8; F6–F9 1.29–1.36×; F16–F19 1.26–1.28×;
+F21–F24 1.18–1.19×) — swarmer groups cost 2 budget but spawn 3–5
+(mean 4), and vault elite guards add +1 on ~35% of floors. The
+retune's balance basis is therefore misstated until the generation
+budget is fixed (W-MC102-110) and the sweep re-measured against the
+corrected populations.
+
+## Wave 2 promotion validation — PROMOTION FAILED (2026-12-06; full record in `MC9_BALANCE_EVIDENCE.md`)
+
+**Measured on the integrated candidate `ws-mc9-integrated-wave1` @
+`3a88148` (game code; the sweep JSONs record `gameCommit`
+`aa11790`/`f398bc4`, each verified zero game-code difference from
+`3a88148`): skilled bot v1.2, fresh held-out seeds 101–200, 1200 runs
+(100 seeds × 4 classes × 3 difficulties), bounded-adaptive cap.
+Result: 0 wins.**
+
+| Difficulty | Wins (all-attempt) | Wilson 95% CI | Band | Verdict |
+|---|---|---|---|---|
+| Delver | **0/400 = 0.00%** | [0.00%, 0.95%] | 10–25% | **FAIL** |
+| Wanderer | **0/400 = 0.00%** | [0.00%, 0.95%] | 3–10% | **FAIL** |
+| Nightmare | **0/400 = 0.00%** | [0.00%, 0.95%] | 0–5% | PASS |
+
+**1200 runs, 0 wins, 1186 deaths, 14 stalled (all Group B looping, 0
+progressing), 0 exceptions, 0 invalid transitions.** Every batch
+(seeds 101–104, 105–124, 125–144, 145–164, 165–184, 185–200)
+independently fails the Delver and Wanderer bands. Mean floors:
+Delver 9.30, Wanderer 6.47, Nightmare 4.36; max floor 20; F10+
+237/1200 (19.8%), F15+ 17 (1.4%), F20+ 1 (0.08%), F25 0.
+
+**The 23.81% Delver figure above is NOT the current figure.** It was
+measured on the Step 1 retune candidate `82c38984` and was never
+measured on the integrated candidate. The 22.92% held-out figure
+(seeds 13–24, bot v1.1, base `1df2976`) likewise does NOT reproduce
+on the integrated candidate. Neither figure may be presented as the
+current balance state: the current measurement on the integrated
+candidate is **0/400 Delver, 0/400 Wanderer**.
+
+**Where the runs die:** F6 remains the top death floor, 205/1186 =
+0.1728 (Delver 0.1548, Wanderer 0.2146, Nightmare 0.1490) — same
+character as the retune baseline, not a new spike. The break is the
+F10–F14 stretch: conditional survival F10+ → F15+ fell from 57%
+(retune: 75/131) to **7%** (validation: 17/237); F11/F12 deaths are
+12.9% of all deaths (vs 7.6% in the retune). Runs reach F10 at a
+similar rate but collapse after the F10 boss.
+
+**Ruled out:** bot version (paired v1.1/v1.2 on seeds 101–104:
+identical 0-win outcome, 44/48 cells identical in outcome + floor);
+seed generation (floor-entry HP/potions/gold/enemy/elite stats match
+the retune within sampling noise); early game (F3 share 0.1526,
+P1+P2+P3 fix holds); censoring (0 Group A stalls, cap not binding).
+
+**Lineage gap:** `git log 4aca299..3a88148` = **53 commits** between
+the retune measurement (Step 1C, `4aca299`, Delver 23.81% on seeds
+1–42) and the integrated candidate. The 53 commits include the
+MC-065–083 addendum groups, Step 2 persistence, and Wave 1
+MC-084–101. **No sweep of the integrated candidate was ever run
+before this task.** Prime suspects by mechanism only (none proven
+causal): MC-091 boss differentiation, MC-069 `resolveKill`, MC-074
+relic-retirement bonus removal, MC-094–101 cursed-relic validation,
+MC-078 explicit-attack input.
+
+**Next steps (diagnosis, not a retune — no retune was applied):**
+D-1 — paired re-measurement on the OLD held-out seeds 13–24 at the
+integrated candidate (144 runs, v1.2); D-2 — if D-1 confirms the
+candidate is the cause, bisect the 53-commit range with paired sweeps
+on seeds 13–24; D-3 — paired before/after experiment on the isolated
+mechanism, then a targeted retune proposal. Do NOT stack changes; do
+NOT trim F10–F14 density blindly (the F6 work proved density trims
+displace deaths). Driver: new `tests/harness/mc9-balance-sweep.cjs`
+(bot v1.2 only, runtime `GAME_COMMIT` — refuses to run without true
+provenance); the three legacy sweep drivers now also resolve
+`GAME_COMMIT` at runtime (git > `--candidate` flag > env > hardcoded
+fallback with loud warning). See `MC9_BALANCE_EVIDENCE.md` §10–§11.
+
+## Wave 3 — D-1 / D-2 / D-3a / D-3b (2026-12-07; full record in `MC9_BISECT_EVIDENCE.md` + `MC9_D3_EVIDENCE.md`)
+
+**D-1 — paired re-measurement, old held-out seeds 13–24 at `240943f`**
+(144 runs, bot v1.2, in-tree driver, exit 2 — band failed). JSON:
+`verify/mc9-balance/sweep-validate-seeds13-24.json` (blob
+`6015e472…`).
+
+| Difficulty | Wins | Deaths | Stalled | All-attempt | Mean floors | Max floor | F10+ | F15+ |
+|---|---|---|---|---|---|---|---|---|
+| Delver | **0/48** | 47 | 1 | 0.00% | 8.96 | 14 | 21 | 0 |
+| Wanderer | **0/48** | 48 | 0 | 0.00% | 6.29 | 12 | 6 | 0 |
+| Nightmare | **0/48** | 48 | 0 | 0.00% | 4.38 | 7 | 0 | 0 |
+
+The collapse is candidate-driven, NOT seed-driven: the same seeds
+that measured Delver 22.92% (11/48, bot v1.1, base `1df2976`) give
+0/48 at the integrated candidate.
+
+**D-2 — bisection of the 53-commit range** (`4aca299..3a88148`,
+seeds 13–24, bot v1.2, 144 runs per probe, 0 exceptions / 0 invalid
+runs at every commit):
+
+| # | Commit | What it is | Delver wins /48 | Delver meanF | Delver F10+ | Delver F15+ | F10+→F15+ | Wanderer /48 |
+|---|---|---|---|---|---|---|---|---|
+| 1 | `1df2976` | F3verify revalidation point (Sovereign HP 180) | **12 (25.0%)** | 13.92 | 25 | 20 | 80% | 5 (10.4%) |
+| 2 | `57182d4` | Merge Step 2 persistence | **13 (27.1%)** | 14.06 | 25 | 21 | 84% | 5 (10.4%) |
+| 3 | `409da73` | MC-069 `resolveKill` | **10 (20.8%)** | 13.29 | 24 | 17 | 71% | 0 |
+| 4 | **`ffa6809`** | **MC-074 relic-retirement bonus removal** | **0 (0%)** | 9.35 | 24 | **0** | **0%** | 0 |
+| 5 | `de08f06` | MC-077 merchant tiles reserved | 0 (0%) | 9.50 | 26 | 1 | 4% | 0 |
+| 6 | `1820286` | Merge Group B | 0 (0%) | 9.06 | 21 | 0 | 0% | 0 |
+| 7 | `240943f` | Wave 2 integrated (D-1) | 0 (0%) | 8.96 | 21 | 0 | 0% | 0 |
+
+**Collapsing commit: `ffa6809` (MC-074).** F10+ reach is intact across
+the boundary (24/48 → 24/48); conditional survival F10+→F15+ collapses
+71% → 0%. Excluded by the bisection: MC-069 (passes alone), MC-077 and
+MC-078 (come after the collapse point), MC-091, MC-094–101 (after the
+collapse point). Mechanism: before MC-074, retiring the oldest relic
+removed it from the carried list only — its applied bonus stayed
+forever, and the grant pools exclude only currently-carried relics, so
+a retired relic could be re-granted and stack without bound. After
+MC-074, retirement reverses exactly the recorded effect. The retune's
+23.81% was measured WITH the stacking bug. Paired-cell proof
+(`409da73` vs `ffa6809`, same 144 cells): 113/144 identical; the 31
+diverged cells all first diverge at F6–F12, concentrated F8 (10) and
+F10 (10) — the floors where the relic count first hits the 8-cap and
+retirements begin. Deep-run (F10+) mean end HP: 22.7 at `409da73` vs
+**0.0** at `ffa6809`.
+
+**D-3a — mechanism confirmation (overlay, `/tmp` copy only, never
+committed).** Restoring ONLY pre-MC-074 retirement persistence
+(`_removeRelicEffect` NOT called on retirement; duplicate refusal and
+receipts KEPT) at the `240943f` candidate, same 144 runs:
+
+| Difficulty | Wins | Deaths | Stalled | All-attempt | Mean floors | Max floor | F10+ | F15+ | F10+→F15+ |
+|---|---|---|---|---|---|---|---|---|---|
+| Delver | **9/48 (18.75%)** | 38 | 1 | in band | 12.52 | 25 | 23 | 14 | **61%** |
+| Wanderer | **2/48 (4.17%)** | 46 | 0 | in band | 7.27 | 25 | 7 | 4 | 57% |
+| Nightmare | 0/48 (0%) | 48 | 0 | in band | 4.52 | 14 | 1 | 0 | 0% |
+
+Driver band verdict flips FAIL → **PASS**. Paired-cell proof vs the
+clean baseline: 116/144 identical, 28 diverged, **no cell diverges
+before F7**; **all 11 outcome flips are dead→won** (9 Delver + 2
+Wanderer). Deep-run (F10+) mean end HP: 27.7 with the overlay vs 0.0
+at the clean candidate. The residual 9-vs-10 gap to `409da73` is
+explained by the deliberately kept duplicate-refusal (no re-grant
+stacking), not by a second cause. **D-3a verdict: CONFIRMED — MC-074
+is the sole cause of the collapse at this resolution.** JSON:
+`verify/mc9-balance/sweep-validate-overlay-seeds13-24.json` (blob
+`a8f962f7…`).
+
+**D-3b — V12 ranged-attack port (harness-only, 7 lines,
+`tests/harness/skilled-bot.cjs`, `stepSkilledV12` only; V11 FROZEN
+untouched).** MC-078's explicit-attack bot fix was applied only to
+`stepSkilledV10`; V12 never dispatched `'attack'`, so the sweep bot
+could not shoot at range at all. The port fires — 42/144 cells
+diverge, Ranger-dominated (24/36 strict, 35/36 any-metric) — but
+wins stay **0/48 on every difficulty before and after: floor effect**.
+Delver meanF 8.96 → 8.98, maxF 14 → 17, F15+ 0 → 2 (first F15+
+reach at the clean candidate since the collapse, both runs still
+die). The bot gap must be re-measured once the game is winnable
+again (after W-RETUNE). JSONs:
+`sweep-validate-v12before-seeds13-24.json` (blob `b2d1efb9…`),
+`sweep-validate-v12ranged-seeds13-24.json` (blob `f2f4f9a6…`).
+
+**COORDINATOR DECISION (Wave 3, recorded verbatim): KEEP the honest
+MC-074 economy; retune the deep game (F10–14) to restore win rates
+into band — reverting MC-074 would reintroduce unbounded relic
+stacking, a bug, not a design.** Retune direction: the compensation
+must buy back ~9 Delver wins per 48 and F10+→F15+ survival from 0%
+to ~60%. Candidate levers (numbers only after measurement): deep-floor
+enemy scaling, relic grant rates / merchant relic economy, potion
+economy. The F6 concentration is unchanged by the overlay (27.3%),
+so the early game is NOT the lever — the break is F10+. Bands NOT
+lowered (owner decision). **W-RETUNE is the next authorized work
+(queued, bases on this integrated tip). No retune was applied in
+Wave 3.**

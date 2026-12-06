@@ -61,8 +61,8 @@ at runtime (after every module has loaded).
 
 ## Deliberately NOT created (no code exists for them yet)
 
-- `src/core/serialization.js`, `src/platform/persistence.js` — no save
-  system yet (Phase 7).
+- `src/core/serialization.js`, `src/platform/persistence.js` — CREATED
+  in Phase 7 (save system shipped; see MC-090 correction 2026-12-06).
 - `src/dungeon/biomes.js`, `src/progression/{classes,equipment,relics,
   economy,unlocks}.js`, `src/combat/{bosses,status-effects}.js`,
   `src/presentation/{animation,particles}.js`,
