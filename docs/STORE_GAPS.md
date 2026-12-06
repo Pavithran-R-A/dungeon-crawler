@@ -1,5 +1,50 @@
 # STORE_GAPS.md — Complete gaps list for a real public release
 
+> **Addendum 2026-12-06 (W-STORE, Wave 2 §21–24):** packaging-prep
+> pass on branch `ws-mc9-store` (base Wave 1 integrated `3a88148`).
+> - **A-02 (icon) — DONE.** `icon.ico` (5 sizes) + `icon.png` (256×256)
+>   exist at the repo root, are wired into the window (`main.js`) and
+>   staged into `resources/app/` by both stage scripts. Owner approval
+>   of the look is still owed before it ships as the public face.
+> - **A-03 (installer) — PARTIAL.** `installer/TheMossyCrypt.iss` is
+>   written (per-user, no admin, Start Menu + optional desktop
+>   shortcut, launch-after-install); **not compiled, not tested**
+>   (needs Windows/Wine + stamped exe). ZIP distribution still untested
+>   on Windows.
+> - **Exe renamed** `DungeonCrawler.exe` → `TheMossyCrypt.exe`
+>   (product identity); dist folder renamed likewise. Old names below
+>   refer to the same artifact under its previous name.
+> - **`docs/README-PUBLIC.md` corrected** — it described the obsolete
+>   5-floor prototype; the game is 25 floors / 5 biomes / 4 classes /
+>   5 bosses. `store-assets/` screenshots, capsules, trailer and
+>   `store-description.md` **still depict the 5-floor prototype and
+>   must be replaced, not reused** (see `MC9_STEAM_PREP.md`).
+> - **Linux build added:** `npm run pack:linux` stages a Linux
+>   Electron distribution from the verified official zip; it is a test
+>   artifact only, NOT Windows proof.
+> - **Notices added:** `NOTICES.md` (Electron/Chromium/fonts/emoji/
+>   audio) staged into `resources/app/`.
+> - **Still open, unchanged:** O-01 (Windows exe never executed — top
+>   blocker), O-02 (Wine decision), O-03/O-04 (Steam/Store accounts),
+>   O-05 (signing), O-06 (price/publisher/support — see
+>   `MC9_COMMERCIAL_RECOMMENDATION.md` for the recommendation),
+>   O-07 (privacy policy — draft exists, unpublished), O-08/O-09/O-10/
+>   O-11 (human playtest, sound by ear, gamepad hardware, accessibility
+>   audit), A-01 (stamping, still gated), A-04/A-05/A-06 (screenshots,
+>   capsule, trailer — all obsolete, must be re-captured/rebuilt),
+>   A-07 (store copy — new draft in `MC9_STEAM_PREP.md`, supersedes the
+>   5-floor draft), A-08 (policy draft exists), A-09 (gamepad code
+>   exists, hardware test owed), A-10 (fixes await audit), A-11
+>   (Electron security audit — not run in this pass).
+> - Full Wave 2 §21–24 record: `MC9_PACKAGING_AUDIT.md`,
+>   `MC9_STEAM_PREP.md`, `MC9_STORE_PREP.md`,
+>   `MC9_COMMERCIAL_RECOMMENDATION.md` in
+>   `~/workspace/dungeon-crawler-release-mission/`.
+>
+> The 2026-11-29 text below is preserved as the dated record; where it
+> says "no icon", "no .iss", "5 floors" or "DungeonCrawler.exe", the
+> addendum above supersedes it.
+
 Date written: 2026-11-29. Game: The Mossy Crypt (Dungeon Crawler),
 package `dungeon-crawler-demo` 1.0.0, Electron 45.5.0.
 Windows package: `dist/DungeonCrawler-win32-x64/` (358 MB, 75 files;
@@ -112,8 +157,10 @@ Windows package: `dist/DungeonCrawler-win32-x64/` (358 MB, 75 files;
 - What is needed: owner supplies the legal entity and contact details
   (O-06), approves the policy text (draft is agent-side, A-08), and
   publishes it at a stable public URL that the store page can link to.
-  The game itself collects nothing (no network, no saves, no accounts —
-  verified, see "Already verified"), so the policy is short — but it must
+  The game itself collects nothing (no network, no accounts — saves,
+  settings, achievements and run statistics are stored locally on the
+  device only, corrected 2026-12-06, MC-090; see
+  `store-assets/privacy-policy.md`), so the policy is short — but it must
   still exist and be truthful, and only the owner can publish it under
   their name.
 
@@ -265,8 +312,11 @@ Windows package: `dist/DungeonCrawler-win32-x64/` (358 MB, 75 files;
 - Evidence: no policy text exists.
 - What is needed: agent drafts a short, truthful policy from verified
   facts: the game makes no network requests, collects no data, has no
-  accounts, no saves, no analytics, no ads, no in-app purchases
-  (all verified — see "Already verified"). Owner supplies entity/contact
+  accounts, no analytics, no ads, no in-app purchases
+  (all verified — see "Already verified"); saves, settings,
+  achievements and run statistics are stored locally on the device only
+  (corrected 2026-12-06, MC-090 — the draft is in
+  `store-assets/privacy-policy.md`). Owner supplies entity/contact
   (O-06), approves the text, and publishes it (O-07). The draft must not
   be published by an agent and must not name an entity the owner has not
   supplied.
@@ -332,8 +382,11 @@ These are done and must not be re-listed as gaps:
 - **Self-contained assets:** single 30,948-byte HTML file; system fonts
   only (Georgia/Times New Roman/serif); canvas-drawn art; emoji glyphs;
   synthesized WebAudio SFX; no external files (verified 2026-11-29).
-- **No saves / no accounts:** by design, a fresh run starts on every
-  launch; no `localStorage`/`sessionStorage` use (0 matches).
+- **Local-only saves / no accounts:** the game suspends/resumes runs
+  and stores settings, achievements and run statistics in localStorage
+  on the device only — nothing is transmitted (corrected 2026-12-06,
+  MC-090; the 2026-11-29 "0 matches" check predates the Phase 7 save
+  system — see `store-assets/privacy-policy.md`).
 - **Rebuildable:** `npm run pack` re-stages the package from the cached
   zip with hash verification (`scripts/stage-win32.js`).
 - **Documentation written 2026-11-29 (this task):**

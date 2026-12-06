@@ -1,5 +1,18 @@
 # INSTALLER.md — Installer approach for a public Windows release
 
+> **Addendum 2026-12-06 (W-STORE, Wave 2 §21):** the executable has been
+> renamed for product identity — it is now `TheMossyCrypt.exe` in
+> `dist/TheMossyCrypt-win32-x64/` (was `DungeonCrawler.exe` /
+> `DungeonCrawler-win32-x64/`). `scripts/stage-win32.js` performs the
+> rename; `installer/TheMossyCrypt.iss` (new) is the Inno Setup script
+> specified in Step 3 below — written, **not compiled, not tested**
+> (needs Windows/Wine + a stamped exe). The game icon now exists
+> (`icon.ico` / `icon.png`, repo root) and is wired into the window
+> (`main.js`) and staged into `resources/app/`. Everything else below
+> is the 2026-11-29 text, still accurate unless marked otherwise; read
+> the old `DungeonCrawler.exe` names as the previous name of the same
+> artifact.
+
 Date written: 2026-11-29. Applies to: The Mossy Crypt (Dungeon Crawler),
 package `dungeon-crawler-demo` 1.0.0, Electron 45.5.0.
 

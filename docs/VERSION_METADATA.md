@@ -1,4 +1,15 @@
-# VERSION_METADATA.md — Stamping version info onto DungeonCrawler.exe
+# VERSION_METADATA.md — Stamping version info onto TheMossyCrypt.exe
+
+> **Addendum 2026-12-06 (W-STORE, Wave 2 §21):** the exe was renamed
+> for product identity — `TheMossyCrypt.exe` (was `DungeonCrawler.exe`);
+> the stamping targets below now read InternalName / OriginalFilename
+> `TheMossyCrypt.exe`. The game icon **now exists** (`icon.ico`, repo
+> root, 5 sizes 16–256 px) and is staged + wired into the window, so
+> the `--set-icon` step is unblocked. Everything else is unchanged:
+> stamping is still gated on Wine (owner's call) or a Windows machine,
+> and on the owner decisions for CompanyName / LegalCopyright. The
+> 2026-11-29 text below still describes the current unstamped state,
+> with the old exe name read as the previous name.
 
 Date written: 2026-11-29. Applies to: `dist/DungeonCrawler-win32-x64/DungeonCrawler.exe`
 (package `dungeon-crawler-demo` 1.0.0, Electron 45.5.0).
