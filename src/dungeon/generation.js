@@ -32,6 +32,7 @@ function genFloor(){
   // floor committed before genFloor() began; the kept attempt's note
   // stands. Guarded: pacing.js may be absent in a partial harness boot.
   var reliefBefore = (typeof lastReliefFloor !== "undefined") ? lastReliefFloor : 0;
+  if(typeof lastGenFallback !== "undefined") lastGenFallback = false;
   for(var attempt = 1; attempt <= GEN_MAX_ATTEMPTS; attempt++){
     lastGenAttempts = attempt;
     if(typeof lastReliefFloor !== "undefined") lastReliefFloor = reliefBefore;
@@ -39,8 +40,89 @@ function genFloor(){
     v = validateFloor();
     if(v === true || (v && v.ok)) return;
   }
+  // MC-102: a failed generation must NEVER yield an invalid dungeon.
+  // The old code kept the last (invalid) attempt with only a warning —
+  // an unreachable-stairs floor is a softlock the player cannot escape.
+  // Build the guaranteed-valid rescue floor instead; it is validated
+  // before it is kept, and the fallback is flagged (lastGenFallback)
+  // so a systematic generation failure stays observable instead of
+  // being silently papered over. If even the rescue floor fails
+  // validation, fail loudly — a corrupt floor must never be served.
   if(typeof console !== "undefined" && console.warn)
-    console.warn("genFloor: floor failed validation after " + GEN_MAX_ATTEMPTS + " attempts (" + (v && v.reason) + "); keeping last attempt.");
+    console.warn("genFloor: floor failed validation after " + GEN_MAX_ATTEMPTS + " attempts (" + (v && v.reason) + "); building fallback floor.");
+  genFallbackFloor();
+  var fv = validateFloor();
+  if(!(fv === true || (fv && fv.ok)))
+    throw new Error("genFloor: fallback floor failed validation (" + (fv && fv.reason) + ")");
+  if(typeof lastGenFallback !== "undefined") lastGenFallback = true;
+}
+
+/* MC-102 — guaranteed-valid rescue floor, used only when every
+   generation attempt fails validation (in practice: never — the
+   MC-102 sanity sweep sees 0 fallbacks in 500 floors). One open
+   room: every tile is floor, so connectivity is trivially satisfied.
+   It still honours the generation contracts validateFloor() enforces:
+   the player spawns on a floor tile, the stairs (or the boss, on a
+   boss floor) sit on a reachable floor tile, the nominal enemy budget
+   is met with ordinary enemies, the due weapon is present when one is
+   owed, and one potion is placed. No traps, shrines, vaults,
+   fountains, secret rooms or merchant — a bare but playable floor —
+   and the relief floor is left exactly as it was before genFloor(). */
+function genFallbackFloor(){
+  grid = []; enemies = []; items = []; floats = [];
+  if(typeof traps !== "undefined"){ traps = []; secretRoom = null; merchant = null; merchantOpen = false; }
+  if(typeof shrines !== "undefined") shrines = [];
+  if(typeof vaults !== "undefined") vaults = [];
+  if(typeof fountains !== "undefined") fountains = [];
+  genPotionsBefore = player.potions;
+  genDrunkBefore = totalPotionsDrunk;
+  genPotionsPlaced = 0;
+  genWeaponDueIdx = null;
+  if(typeof genVaultPlanned !== "undefined") genVaultPlanned = null;
+  for(var y=0;y<ROWS;y++){ grid.push(new Array(COLS).fill(TILE_FLOOR)); }
+  player.x = 1; player.y = 1;
+  var farX = COLS - 2, farY = ROWS - 2;
+  function fallbackEnemy(type, x, y){
+    var e = makeEnemy(type, x, y);
+    if(typeof applyDifficultyToEnemy === "function") e = applyDifficultyToEnemy(e);
+    enemies.push(e);
+  }
+  if(isBossFloor(floorNum)){
+    stairs = null;
+    var bossEnemy = (floorNum === 5)
+      ? makeEnemy("king", farX, farY)
+      : ((typeof makeBoss === "function") ? makeBoss(floorNum, farX, farY) : makeEnemy("king", farX, farY));
+    enemies.push(applyDifficultyToEnemy(bossEnemy));
+    // Boss-floor nominal budget is boss + 3 adds.
+    fallbackEnemy("skeleton", farX - 1, farY);
+    fallbackEnemy("skeleton", farX, farY - 1);
+    fallbackEnemy("skeleton", farX - 2, farY);
+  } else {
+    stairs = { x: farX, y: farY };
+    // Ordinary-floor nominal budget, met with ordinary enemies on
+    // fixed tiles (never the player, stairs, weapon or potion tile).
+    var n = (floorNum === 1) ? 3 : (floorNum === 2) ? 5
+      : (floorNum === 3) ? 6 : (floorNum === 4) ? 8 : 2 * floorNum;
+    var placed = 0;
+    for(var yy = 2; yy < ROWS && placed < n; yy++){
+      for(var xx = 1; xx < COLS && placed < n; xx++){
+        if(xx === 1 && yy === 2) continue; // potion tile (below)
+        if(xx === farX && yy === farY) continue; // stairs tile
+        fallbackEnemy("skeleton", xx, yy);
+        placed++;
+      }
+    }
+  }
+  // The due weapon, when one is owed (same rule as genFloorAttempt:
+  // the next-tier pick for this floor, strictly above the player's).
+  if(!isBossFloor(floorNum) && player.weaponIdx < WEAPONS.length - 1
+     && typeof weaponIdxForFloor === "function"){
+    genWeaponDueIdx = weaponIdxForFloor(floorNum);
+    if(genWeaponDueIdx <= player.weaponIdx) genWeaponDueIdx = player.weaponIdx + 1;
+    items.push({ kind:"weapon", x:2, y:1, idx:genWeaponDueIdx });
+  }
+  items.push({ kind:"potion", x:1, y:2 });
+  genPotionsPlaced = 1;
 }
 
 /* G04 — validate the freshly generated floor against the progression
@@ -55,17 +137,29 @@ function validateFloor(){
   function key(x,y){ return x + "," + y; }
   if(!grid || grid.length !== ROWS || !player || !enemies || !items) return fail("missing floor state");
   if(!isFloor(player.x, player.y)) return fail("player spawn is not a floor tile");
-  // BFS reachability from the player tile over floor tiles.
+  // MC-110: the merchant tile is reserved and NON-traversable — the
+  // hero can never step onto it (bumping it opens the shop), and the
+  // game's own movement rules already exclude it (pathfinding.js BFS
+  // + stepToward, state.js freeTile, MC-077). Reachability must be
+  // judged over the tiles the hero can actually walk on, so the
+  // merchant tile is excluded from both the BFS and the floor-tile
+  // count. Before this fix a merchant sitting in a 1-wide corridor
+  // "validated" while the stairs behind it were really unreachable.
+  var merchantKey = (typeof merchant !== "undefined" && merchant)
+    ? key(merchant.x, merchant.y) : null;
+  // BFS reachability from the player tile over traversable floor tiles.
   var seen = {};
   var q = [[player.x, player.y]];
   seen[key(player.x, player.y)] = true;
   var floorTiles = 0;
-  for(var y=0;y<ROWS;y++) for(var x=0;x<COLS;x++) if(grid[y][x] === TILE_FLOOR) floorTiles++;
+  for(var y=0;y<ROWS;y++) for(var x=0;x<COLS;x++)
+    if(grid[y][x] === TILE_FLOOR && key(x,y) !== merchantKey) floorTiles++;
   while(q.length){
     var cur = q.shift();
     var dirs = [[1,0],[-1,0],[0,1],[0,-1]];
     for(var i=0;i<dirs.length;i++){
       var nx = cur[0]+dirs[i][0], ny = cur[1]+dirs[i][1];
+      if(key(nx,ny) === merchantKey) continue;
       if(!isFloor(nx,ny) || seen[key(nx,ny)]) continue;
       seen[key(nx,ny)] = true;
       q.push([nx,ny]);
@@ -98,7 +192,13 @@ function validateFloor(){
     if(!isFloor(it.x, it.y)) return fail("item off floor at (" + it.x + "," + it.y + ")");
     if(it.x === player.x && it.y === player.y) return fail("item on player spawn");
     if(stairs && it.x === stairs.x && it.y === stairs.y) return fail("item on stairs");
-    if(occupied["e" + key(it.x,it.y)]) return fail("item on enemy at (" + it.x + "," + it.y + ")");
+    // MC-102/validateFloor: NO "item on enemy" check. At generation
+    // time placement already excludes it (scatter/placeEssential check
+    // enemyAt), so the check guards nothing there — and mid-run it is
+    // over-strict: enemies legitimately wander onto items (MC-096
+    // already rules enemy-on-item legal), so a valid mid-run floor
+    // was rejected. The two-items check below is the real overlap
+    // invariant for items.
     if(occupied["i" + key(it.x,it.y)]) return fail("two items on (" + it.x + "," + it.y + ")");
     occupied["i" + key(it.x,it.y)] = true;
   }
@@ -236,6 +336,21 @@ function genFloorAttempt(){
     return null;
   }
 
+  // MC-087: decide the vault BEFORE enemy placement so its elite guard
+  // can be charged against the population budget (see the enemy block
+  // below). The decision mirrors placeVaults()' own preconditions plus
+  // its 35% roll, drawn exactly once here; placeVaults() honours the
+  // decision (genVaultPlanned) instead of re-rolling, so the reserve
+  // and the vault can never disagree. In a partial boot without
+  // mysteries.js there is no vault and no reserve.
+  var vaultDue = false;
+  if(typeof placeVaults === "function" && typeof vaults !== "undefined"
+     && typeof RELICS !== "undefined" && RELICS.length
+     && rooms.length >= 2 && typeof makeEnemy === "function"
+     && RNG.next() < 0.35) vaultDue = true;
+  if(typeof genVaultPlanned !== "undefined") genVaultPlanned = vaultDue;
+  var vaultReserve = vaultDue ? 1 : 0;
+
   // Enemies — numbers and strength rise each floor
   // WS-3: biome id for spawn weights (WS-1 getBiomeForFloor). The short
   // id is the spawn-table key in enemies.js (weights are keyed
@@ -259,7 +374,9 @@ function genFloorAttempt(){
       ? makeEnemy("king", bossPos.x, bossPos.y)
       : ((typeof makeBoss === "function") ? makeBoss(floorNum, bossPos.x, bossPos.y) : makeEnemy("king", bossPos.x, bossPos.y));
     enemies.push(applyDifficultyToEnemy(bossEnemy));
-    var nBoss = 3;
+    // MC-087: boss-floor nominal is boss + 3 adds = 4; a planned vault
+    // guard reserves one add, so the floor total stays exactly 4.
+    var nBoss = 3 - vaultReserve;
     for(var b2=0;b2<nBoss;b2++){ var bp = scatter(3); if(bp) enemies.push(applyDifficultyToEnemy(makeEnemy(pickSpawnType(biomeId, floorNum), bp.x, bp.y))); }
   } else {
     // MC9 Step 1 (P1): gentler early count curve — F1 3, F2 5, F3 6,
@@ -267,27 +384,38 @@ function genFloorAttempt(){
     // old 2+2f line (F3 8, F4 10, F6 14). F3 AND F4 are trimmed
     // together: the count6 arm proved F3-only trimming displaces
     // deaths to F4. F5 is a boss floor (boss + 3 adds, above).
-    // MC9 Step 1 (P2): a swarmer group consumes 2 scatter points
-    // instead of 1, so nominal counts are honest — the old code let
-    // one point spawn 3-5 rats, turning nominal 8 into ~13 actual
-    // enemies on F3. Non-group spawns still cost 1 point.
+    // MC-087: the budget counts ACTUAL spawns, exactly. The old code
+    // charged a swarmer group 2 points while spawning 3–5 enemies, so
+    // measured populations ran 1.29–1.66x nominal on 16/25 floors; it
+    // also charged budget for scatters that placed nothing, and never
+    // charged the vault elite guard (+1 on ~35% of floors). Now a
+    // group of size g costs g points, the final group is capped at the
+    // remaining budget, only enemies actually placed are counted, and
+    // a planned vault guard reserves one point — so the floor total is
+    // exactly the nominal budget (barring a floor so full that no
+    // scatter can place at all, which breaks the loop). No density
+    // calibration is changed here: the counts are the same nominal
+    // numbers, now honoured exactly.
     var n = (floorNum === 1) ? 3 : (floorNum === 2) ? 5
       : (floorNum === 3) ? 6 : (floorNum === 4) ? 8 : 2 * floorNum;
-    var budget = n;
-    while(budget > 0){
+    var target = n - vaultReserve;
+    var spawned = 0;
+    while(spawned < target){
       // WS-3: biome-weighted pick (full 20-type table with minFloor);
-      // swarmers arrive in groups of 3–5 (each group member gets its
-      // own scatter so validateFloor's no-overlap invariant still
-      // holds). WS-1: every spawn is difficulty-scaled.
+      // swarmers arrive in groups (each group member gets its own
+      // scatter so validateFloor's no-overlap invariant still holds).
+      // WS-1: every spawn is difficulty-scaled.
       var type = pickSpawnType(biomeId, floorNum);
       var group = spawnGroupSize(type);
-      budget -= (group > 1) ? 2 : 1;
-      var p = scatter(3); if(!p) continue;
-      enemies.push(applyDifficultyToEnemy(makeEnemy(type, p.x, p.y)));
-      for(var g2=1;g2<group;g2++){
+      var want = Math.min(group, target - spawned);
+      var placed = 0;
+      for(var g2=0; g2<want; g2++){
         var gp3 = scatter(3); if(!gp3) break;
         enemies.push(applyDifficultyToEnemy(makeEnemy(type, gp3.x, gp3.y)));
+        placed++;
       }
+      spawned += placed;
+      if(placed === 0) break; // floor full: not even one more tile free
     }
   }
 
@@ -353,5 +481,15 @@ function genFloorAttempt(){
   // Phase 4 WS-3: shrines (0-1/floor, 50%) and vault rooms (0-1/floor,
   // ~35%). Both only use free floor tiles, so validateFloor() stays green.
   if(typeof placeShrines === "function") placeShrines(grid, rooms, floorNum);
+  var vaultsBefore = (typeof vaults !== "undefined" && vaults) ? vaults.length : 0;
   if(typeof placeVaults === "function") placeVaults(grid, rooms, floorNum);
+  // MC-087: one enemy-budget point was reserved for a planned vault
+  // guard. If the vault could not be placed after all (no free tile
+  // for its guard or its relic), top the floor back up with one
+  // ordinary enemy so the measured population still equals the nominal
+  // budget exactly. A placed vault needs no top-up.
+  if(vaultDue && (typeof vaults === "undefined" || vaults.length === vaultsBefore)){
+    var tp = scatter(3);
+    if(tp) enemies.push(applyDifficultyToEnemy(makeEnemy(pickSpawnType(biomeId, floorNum), tp.x, tp.y)));
+  }
 }

@@ -230,7 +230,17 @@ function placeVaults(gridArg, rooms, floorNumArg){
   // Guarded: same boot-backdrop case as placeShrines (see above).
   if(typeof vaults === "undefined" || typeof RELICS === "undefined" || !RELICS.length) return null;
   if(!rooms || rooms.length < 2) return null;
-  if(RNG.next() >= 0.35) return null; // ~35% of floors hold a vault
+  // MC-087: genFloorAttempt() decides the vault BEFORE enemy placement
+  // (genVaultPlanned) so the guard's budget point can be reserved up
+  // front. When the decision exists, honour it — do NOT roll again, or
+  // the reserve and the vault would disagree and the population budget
+  // would drift. Direct callers (harnesses) with no decision set keep
+  // the original 35% roll.
+  if(typeof genVaultPlanned !== "undefined" && genVaultPlanned !== null){
+    if(!genVaultPlanned) return null;
+  } else if(RNG.next() >= 0.35){
+    return null; // ~35% of floors hold a vault
+  }
   var f = (typeof floorNumArg === "number") ? floorNumArg : floorNum;
   var start = rooms[0];
   var candidates = rooms.filter(function(r){ return r !== start; });
