@@ -313,7 +313,16 @@ function genFloorAttempt(){
   // exit from the start room, so every tile on it is stepped on by
   // any player heading for the stairs. Returns null when no tile on
   // the corridor is free (enemy/item on it, or too close to spawn).
-  function corridorSpot(a, b){
+  // MC9 Wave C adjustment (weapon lag, one permitted refinement):
+  // with preferNarrow, prefer a tile with <= 2 floor neighbours — the
+  // true 1-wide stretch. The L-path starts and ends at room centres,
+  // so its middle tile can sit inside a room (3-4 neighbours) where a
+  // beelining player can walk around it; the first sweep showed ~23%
+  // of runs reaching F7 without the tier-3 weapon for exactly this
+  // reason. A narrow tile is on the through-route and cannot be
+  // bypassed. Falls back to any free corridor tile when no narrow
+  // tile is free; the F1-F2 P3 call passes no flag and is unchanged.
+  function corridorSpot(a, b, preferNarrow){
     var path = [];
     var x = a.cx, y = a.cy;
     while(x !== b.cx){ path.push({x:x, y:y}); x += Math.sign(b.cx - x); }
@@ -325,13 +334,28 @@ function genFloorAttempt(){
       if(mid + d < path.length) order.push(path[mid + d]);
       if(d > 0 && mid - d >= 0) order.push(path[mid - d]);
     }
+    function freeTile(t){
+      if(!isFloor(t.x, t.y)) return false;
+      if(dist(t.x, t.y, player.x, player.y) < 2) return false;
+      if(stairs && t.x === stairs.x && t.y === stairs.y) return false;
+      if(enemyAt(t.x, t.y) || itemAt(t.x, t.y)) return false;
+      return true;
+    }
+    function narrowTile(t){
+      var n = 0;
+      if(isFloor(t.x+1, t.y)) n++;
+      if(isFloor(t.x-1, t.y)) n++;
+      if(isFloor(t.x, t.y+1)) n++;
+      if(isFloor(t.x, t.y-1)) n++;
+      return n <= 2;
+    }
+    if(preferNarrow){
+      for(var j = 0; j < order.length; j++){
+        if(freeTile(order[j]) && narrowTile(order[j])) return order[j];
+      }
+    }
     for(var i = 0; i < order.length; i++){
-      var t = order[i];
-      if(!isFloor(t.x, t.y)) continue;
-      if(dist(t.x, t.y, player.x, player.y) < 2) continue;
-      if(stairs && t.x === stairs.x && t.y === stairs.y) continue;
-      if(enemyAt(t.x, t.y) || itemAt(t.x, t.y)) continue;
-      return t;
+      if(freeTile(order[i])) return order[i];
     }
     return null;
   }
@@ -446,9 +470,43 @@ function genFloorAttempt(){
     // Falls back to the old random scatter when the corridor has no
     // free tile (or there is only one room); floors 3+ unchanged.
     var wp = null;
+    var wpFromCorridor = false;
     if(floorNum <= 2 && rooms.length >= 2) wp = corridorSpot(rooms[0], rooms[1]);
+    if(wp) wpFromCorridor = true;
     if(!wp) wp = placeEssential(2);
     if(wp) items.push({kind:"weapon", x:wp.x, y:wp.y, idx:genWeaponDueIdx});
+    // Test snapshot (declared in state.js, same style as
+    // genWeaponDueIdx / lastGenAttempts): the corridor tile the due
+    // weapon was placed on, or null when it stayed at its scatter tile.
+    // Harnesses read this; gameplay never does.
+    genWeaponCorridorTile = wpFromCorridor ? {x:wp.x, y:wp.y} : null;
+    // MC9 Wave C (§4.6 experiment #1, weapon lag): on floors 6-8 the
+    // due weapon is the tier-3 pick (atk 13-16), but the random scatter
+    // above leaves it unfound — mean weaponAtk stays 11.6-12.0 through
+    // F8 and only jumps at F9 via the F8 merchant (F6PRESSURE §3/§6).
+    // Relocate the same weapon item onto the stairs-route corridor
+    // (the proven P3 mechanism) so a beelining player finds it during
+    // F6-F7. Scatter-then-relocate, not corridor-instead-of-scatter:
+    // the scatter call above already consumed its seeded RNG draws, so
+    // relocating preserves the RNG stream exactly and paired floors
+    // stay identical to baseline except for the weapon tile. If no
+    // free corridor tile exists the weapon stays at its scatter tile
+    // (same fallback as P3). Floors 1-5, F9 and boss floors are
+    // untouched; the weapon idx, count (one per floor) and pickup
+    // rules are unchanged, so this creates no free weapon and no
+    // repeat-acquisition path.
+    if(floorNum >= 6 && floorNum <= 8 && rooms.length >= 2){
+      var cs = corridorSpot(rooms[0], rooms[1], true);
+      if(cs){
+        for(var wi = 0; wi < items.length; wi++){
+          if(items[wi].kind === "weapon" && items[wi].idx === genWeaponDueIdx){
+            items[wi].x = cs.x; items[wi].y = cs.y;
+            genWeaponCorridorTile = {x:cs.x, y:cs.y};
+            break;
+          }
+        }
+      }
+    }
   }
   if(isBossFloor(floorNum)){
     var kp = placeEssential(1); if(kp) items.push({kind:"potion", x:kp.x, y:kp.y});
