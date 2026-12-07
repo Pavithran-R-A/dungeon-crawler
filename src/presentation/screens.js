@@ -358,6 +358,19 @@ function showInventory(){
         }
       }
     }
+    // §4.5 M1 (MC-112): persistent line listing the claimed Boss
+    // Milestone Boons, so the player can see the run's earned power.
+    var mbs = (p.milestoneBoons && typeof p.milestoneBoons.length === "number") ? p.milestoneBoons : [];
+    if(mbs.length){
+      var mb = p.milestoneBonus || {};
+      var mparts = [];
+      if(mb.atk) mparts.push("+" + mb.atk + " ATK");
+      if(mb.maxHp) mparts.push("+" + mb.maxHp + " Max HP");
+      if(mb.potionBonus) mparts.push("+" + mb.potionBonus + " Potion Power");
+      if(mb.thorns) mparts.push("+" + mb.thorns + " Thorns");
+      if(mb.lifesteal) mparts.push("+" + mb.lifesteal + " Lifesteal");
+      _addRow(body, "Boss Milestones (F" + mbs.join(", F") + "): " + mparts.join(", ") + ".");
+    }
     var cons = p.consumables || {};
     var potions = (typeof p.potions === "number") ? p.potions : 0;
     var g = 0;
