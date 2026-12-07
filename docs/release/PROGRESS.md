@@ -460,3 +460,49 @@ wave — instrumentation + fixes only.**
   MC-111/§4.4 contracts, Electron 45.6.1 bump
   (owner), store-assets replacement, MSIXVC open question.
   Verdict remains **NOT RELEASE-QUALIFIED**.
+- **Wave C integrated 2026-12-07 (`ws-mc9-integrated-wave6`, tip
+  `b5a57ad` pre-ledger):** five branches, zero merge conflicts (the
+  expected `src/core/state.js` overlap auto-merged with both sides
+  intact). **§4.6 experiment #1 (weapon lag): HYPOTHESIS NOT ACCEPTED
+  as stated, arm KEPT as a component** (F8 entry weaponAtk
+  11.49→15.50 Delver; F6→F10 0.565→0.674 / 0.400→0.514; F7 tier-3
+  share 0.769/0.759 vs ≥0.85; **tier-4 clamp overshoot disclosed:
+  ~50–61% hold tier-4 by F9/F10 entry — clamp decision pending**;
+  `mc9-weapon-lag.cjs` 833/0); **§4.5 M1 (Boss Milestone Boons)
+  implemented: NOT ACCEPTED as a balance fix, mechanism VALIDATED and
+  KEPT for M2** (Delver 0/48 wins; mean floors +2.35, F10+→F15+
+  34.6%→62.1%, F15+→F20+ 0%→44.4%; `mc9-milestone.cjs` 125/125);
+  **disengage bot policy KEPT as bot hygiene** (wins 0/144 both arms;
+  deaths-with-potions 41.7%→25.0%; `mc9-disengage-tests.cjs` 21/21)
+  — **secondary finding: the D-3a overlay is a no-op at `a9341eb`**
+  (§4.4 rerouted at-cap grants through `offerRelic`); **F16–F19
+  melee wall CHARACTERIZED** (all 9 deep Delver runs die to melee
+  with potions/gold/full builds in hand; 146 telemetry JSONs);
+  **harness anchors fixed** (B6→20/20, C15/C16→198/199,
+  E5/E9/F1→41 pass/7 fail + same F3 crash, D5→104/109).
+  Balance remains PROMOTION-FAILED (0/400).
+- Verification on the integrated tree: `run-suite.sh` 14/27/4/0
+  (14 exit 0 / 27 exit 1 / 4 exit 124 / 0 exit 2, 45 harnesses) —
+  **IDENTICAL to the Wave 5 baseline; zero exit-code moves.** The
+  only content deviations vs Wave 5 are the four harness-fix
+  improvements (ws6 198/1, ws2 fail-list shrinks, ws5 104/5, B6 gone
+  from the suite fail list — individual re-run 20/20). Every mc9
+  harness at its expected count (incl. milestone 125/125,
+  disengage-tests 21/21, weapon-lag 833/0, boss-balance 8/8).
+  Re-measurements restored to HEAD (diffs in the mission dir):
+  `mc-phase8-ws2-results.json` (max == min == nominal on every floor
+  — MC-087 exact budget holds; presence shifts small, consistent with
+  the weapon-lag second-order generation noise) and
+  `mc9-boss-balance-results.json` (duel end-HP systematically higher
+  on the new tip — re-baselining question for the coordinator).
+  No test was fixed or weakened. Note: the brief's literal
+  "`bun run test`" cannot run (`package.json` defines no `test`
+  script, no `*.test.*` files exist) — `run-suite.sh` is the
+  comparable full suite.
+- Still open: MC-051/MC-084 (P0), MC-092, 29 of the 42 ledger IDs,
+  §4.5 staged experiment (M2 → Stage C), §4.6 experiment order
+  (damage dose ~10% next, after the tier-4 clamp decision), F16+
+  melee-wall fix, C1 + ws2 A4/A5/E1–E4/F2/F3-crash + ws5
+  A10/C2/C8/D6/K1 harness updates, Electron 45.6.1 bump
+  (owner), store-assets replacement, MSIXVC open question.
+  Verdict remains **NOT RELEASE-QUALIFIED**.

@@ -4,6 +4,36 @@ All gates OPEN as of Phase 0 (2026-12-04). Two consecutive clean
 verification cycles against the exact final candidate are required before
 any verdict above NOT RELEASE-QUALIFIED.
 
+**Status update 2026-12-07 (Wave 6, `ws-mc9-integrated-wave6`):** five
+Wave C workstreams integrated onto the Wave 5 tip with zero merge
+conflicts (`ccad855` harness-fix, `93aa415` weaponlag, `cf6da44`
+milestone, `d695f3f` disengage, `b5a57ad` f16wall — the expected
+`src/core/state.js` overlap auto-merged with both sides intact).
+**§4.6 experiment #1 (weapon lag): HYPOTHESIS NOT ACCEPTED as stated,
+arm KEPT as a component** (F8 entry weaponAtk 11.49→15.50 Delver;
+F6→F10 0.565→0.674 / 0.400→0.514; but the F7 tier-3 endpoint fails
+0.769/0.759 vs ≥0.85; **tier-4 clamp overshoot disclosed: ~50–61% of
+runs hold a tier-4 weapon by F9/F10 entry — clamp decision
+pending**) + **§4.5 M1 (Boss Milestone Boons) implemented: NOT ACCEPTED
+as a balance fix, mechanism VALIDATED and KEPT for M2** (Delver 0/48
+wins; mean floors +2.35, F10+→F15+ 34.6%→62.1%, F15+→F20+ 0%→44.4%)
++ **disengage bot policy KEPT as bot hygiene, NOT a balance claim**
+(wins 0/144 both arms; deaths-with-potions 41.7%→25.0%) + **F16–F19
+melee wall CHARACTERIZED** (all 9 deep Delver runs die to melee with
+potions/gold/full builds in hand) + **harness anchors fixed**
+(B6→20/20, C15/C16→198/199, E5/E9/F1→41 pass/7 fail, D5→104/109).
+**Secondary finding: the D-3a overlay is a no-op at `a9341eb`** (§4.4
+rerouted at-cap grants through `offerRelic`; a future winnable-economy
+test needs a NEW overlay patching `resolveRelicOffer`'s replace path).
+**Balance remains PROMOTION-FAILED (0/400 Delver, 0/400 Wanderer).**
+Suite **14 exit 0 / 27 exit 1 / 4 exit 124 / 0 exit 2** (45 harnesses)
+— **IDENTICAL to the Wave 5 baseline; zero exit-code moves.** The
+only content deviations are the four harness-fix improvements. The
+boss-balance duel baseline re-measured with systematically higher
+end-HP on the new tip (verdict unchanged 8/8) — a re-baselining
+question for the coordinator. MC-051/MC-084 remain the P0 blockers.
+Verdict remains **NOT RELEASE-QUALIFIED**.
+
 **Status update 2026-12-07 (Wave 5, `ws-mc9-integrated-wave5`):** four
 Wave B workstreams integrated onto the Wave 4 tip with zero merge
 conflicts (`be35ad0` mc111, `6782849` relic-choice, `fc7d26b` d3b,

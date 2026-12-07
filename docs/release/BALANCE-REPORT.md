@@ -545,3 +545,62 @@ arm at a time, paired seeds 1–24.
 **Balance remains PROMOTION-FAILED (0/400 Delver, 0/400 Wanderer).**
 Next hypotheses: the F6 cliff and F16+ melee scaling. Bands
 unchanged. Verdict remains **NOT RELEASE-QUALIFIED**.
+
+## Wave C (2026-12-07, integrated tip `ws-mc9-integrated-wave6`)
+
+Two measured components banked, one bot-policy improvement kept,
+one wall characterized. Full records: `MC9_WEAPON_LAG_EVIDENCE.md`,
+`MC9_MILESTONE_M1_EVIDENCE.md`, `MC9_DISENGAGE_EVIDENCE.md`,
+`MC9_F16WALL_EVIDENCE.md`, `MC9_HARNESS_FIX_EVIDENCE.md`.
+
+**§4.6 experiment #1 — weapon lag: HYPOTHESIS NOT ACCEPTED as stated;
+arm KEPT as a component.** Paired seeds 13–24, bot v1.2, 144 runs/arm
+vs the reused 2433037 baseline. Corridor placement of the due tier-3
+weapon on F6–F8 closes the lag from F8 on: F8 entry weaponAtk
+11.49→15.50 (Delver) / 12.19→15.24 (Wanderer); F6→F10 survival
+Delver 0.565→0.674, Wanderer 0.400→0.514, overall 0.408→0.541; mean
+floors +1.12 / +0.98; Nightmare reaches F10 for the first time (4/17).
+But the F7 mechanism endpoint fails in both arms (tier-3 share 0.769 /
+0.759 vs ≥0.85) and F6 deaths stay 7/6 vs ≤5. **Tier-4 clamp overshoot
+disclosed, decision pending:** ~50–61% of runs hold a tier-4 weapon by
+F9/F10 entry via the pre-existing monotonic clamp — gains partly
+tier-4-driven. Wins stay 0/48 on every difficulty, as predicted. New
+harness `mc9-weapon-lag.cjs` 833/0.
+
+**§4.5 M1 — Boss Milestone Boons: NOT ACCEPTED as a balance fix;
+mechanism VALIDATED, KEPT for M2.** Delver 0/48 wins, but mean floors
+10.67→13.02 (+2.35), F10+→F15+ 34.6%→62.1%, F15+→F20+ 0%→44.4%.
+The binding constraint visibly displaces to the F16+/F21+ melee wall.
+Next: M2 combined arm (milestones + §4.4). New harness
+`mc9-milestone.cjs` 125/125.
+
+**Disengage bot policy: KEPT as bot hygiene, NOT a balance claim.**
+Wins 0/144 both arms; mean floors 7.64→7.75 (+0.11); deaths-with-
+potions 41.7%→25.0%. The bot no longer dies holding healing, but the
+saved potions buy one more phase, not one more floor. **Secondary
+finding: the D-3a overlay is a no-op at `a9341eb`** — §4.4 rerouted
+all at-cap grants through `offerRelic`, so the auto-retirement block
+the overlay patches is dead code. A future winnable-economy test needs
+a NEW overlay patching `resolveRelicOffer`'s replace path. New harness
+`mc9-disengage-tests.cjs` 21/21.
+
+**F16–F19 melee wall: CHARACTERIZED.** 9 Delver runs reach F15+; all 9
+die on F16–19 to melee enemy; zero reach F20. They die with mean 11.8
+potions, 2,408 gold, weapon atk 18.9, full 8-relic builds — not a
+potion, gold, weapon, relic-choice, or boss problem. Two death modes:
+7 killed by a multi-adjacent burst above the bot's 30%-HP drink
+trigger; 2 genuinely exhausted. The overlay's F16 advantage is the
+multipliers (expDmg/action +23–28%), not attack, max HP, or weapon.
+The HP deficit is built before F16 (F11–14; no free healing across
+F13–F16).
+
+**Harness anchors fixed (Wave 5 debt):** B6 (+B7) → 20/20;
+C15/C16 → 198/199; E5/E9/F1 → 41 pass / 7 fail + same F3 crash;
+D5 → 104/109. Remaining failures (ws6 C1; ws2 A4/A5/E1–E4/F2/F3-crash;
+ws5 A10/C2/C8/D6/K1) are pre-existing and verified identical on
+pristine `94e394c`.
+
+**Balance remains PROMOTION-FAILED (0/400 Delver, 0/400 Wanderer).**
+Next: M2 combined arm, then §4.6 experiment #2 (F6–F9 damage dose
+~10%) after the tier-4 clamp decision. Bands unchanged. Verdict remains
+**NOT RELEASE-QUALIFIED**.
