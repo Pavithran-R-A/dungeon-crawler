@@ -76,6 +76,10 @@ function ensureRelicFields(p){
   // has no receipts, gains an empty map and retirement falls back to
   // the table-derived delta below.
   if(!p.relicDeltas) p.relicDeltas = {};
+  // §4.5 M1 (MC-112): Boss Milestone Boons ledger — defaults (never
+  // overwritten), so a pre-milestone save gains an empty ledger and
+  // the first boss kill after loading grants normally.
+  ensureMilestoneFields(p);
   // §4.4 (MC9 relic choice): a grant arriving at the 8-relic cap does
   // not retire the oldest relic — it opens a pending offer the player
   // resolves (keep the build, or choose which relic it replaces).
@@ -653,7 +657,8 @@ function getPlayerAtk(p){
   if(!p) return 0;
   ensureRelicFields(p);
   var base = WEAPONS[p.weaponIdx] ? WEAPONS[p.weaponIdx].atk : 0;
-  return Math.max(1, base + (p.bonusAtk || 0) + (p.classAtkBonus || 0));
+  return Math.max(1, base + (p.bonusAtk || 0) + (p.classAtkBonus || 0) +
+    ((p.milestoneBonus && p.milestoneBonus.atk) || 0));
 }
 
 function getCritChance(p){
@@ -679,6 +684,7 @@ function getLifesteal(p){
   ensureRelicFields(p);
   var l = p.lifesteal || 0;
   if(WEAPONS[p.weaponIdx] && WEAPONS[p.weaponIdx].special === "lifesteal") l += 0.15;
+  l += (p.milestoneBonus && p.milestoneBonus.lifesteal) || 0;
   return Math.max(0, l);
 }
 
@@ -688,6 +694,7 @@ function getThorns(p){
   ensureRelicFields(p);
   var t = p.thorns || 0;
   if(WEAPONS[p.weaponIdx] && WEAPONS[p.weaponIdx].special === "thorns") t += 2;
+  t += (p.milestoneBonus && p.milestoneBonus.thorns) || 0;
   return Math.max(0, t);
 }
 
@@ -696,4 +703,141 @@ function getGoldMult(p){
   if(!p) return 1;
   ensureRelicFields(p);
   return Math.max(0, p.goldMult || 1);
+}
+
+/* ---- Boss Milestone Boons (§4.5 M1, MC-112) ----
+ * Fixed, deterministic run-progression grants paid at boss victories:
+ * defeating the boss of F5 / F10 / F15 / F20 grants a fixed boon (the
+ * crypt yields power for the victory). No choice UI in v1, no RNG, no
+ * gold cost, no merchant interaction. F25 (the Sovereign) grants
+ * nothing — the run ends on victory.
+ *
+ * Delver base table (MC9_MC111_113_EVIDENCE.md §3.2, implemented
+ * exactly as designed — do not redesign it here):
+ *   F5:  +1 atk, +4 max HP
+ *   F10: +1 atk, +4 max HP, +3 potionBonus
+ *   F15: +1 atk, +4 max HP, +2 thorns
+ *   F20: +1 atk, +4 max HP, +0.05 lifesteal
+ * Totals by F14: +2 atk, +8 max HP, +3 potionBonus; by F25 (all
+ * four): +4 atk, +16 max HP, +3 potionBonus, +2 thorns, +0.05 lifesteal.
+ *
+ * Difficulty scaling: the atk / max-HP / potionBonus grants are
+ * multiplied by Delver x1.0 / Wanderer x1.25 / Nightmare x1.5 and
+ * rounded half-up to integers; thorns / lifesteal are unscaled.
+ * Enemy HP/atk already scale across the same difficulties, so a flat
+ * grant would be relatively weakest exactly where the threat is
+ * strongest. No class scaling in v1.
+ *
+ * The ledger is separate from the relic fields, like the echo design:
+ * player.milestoneBoons (claimed boss floors, sorted ascending,
+ * unique) and player.milestoneBonus (the summed grant). The derived
+ * helpers above add the milestone ledger alongside the relic ledger,
+ * so _removeRelicEffect — which subtracts only the retiring relic's
+ * own delta — can never remove a boon. Max HP is a stored field, not
+ * a derived one, so the grant applies it the way a max-HP relic
+ * grant does (_gainMaxHp moves bonusMaxHp + maxhp + hp together);
+ * the MC-113 ceiling (baseMaxHp + bonusMaxHp) therefore keeps
+ * counting it as legitimate persistent max HP, and the save
+ * validator widens the bonusMaxHp envelope by the largest possible
+ * milestone total (+24, Nightmare). milestoneBonus.maxHp remains the
+ * audit ledger for the grant. */
+var MILESTONE_FLOORS = [5, 10, 15, 20];
+var MILESTONE_BOONS = {
+  5:  { atk: 1, maxHp: 4, potionBonus: 0, thorns: 0, lifesteal: 0 },
+  10: { atk: 1, maxHp: 4, potionBonus: 3, thorns: 0, lifesteal: 0 },
+  15: { atk: 1, maxHp: 4, potionBonus: 0, thorns: 2, lifesteal: 0 },
+  20: { atk: 1, maxHp: 4, potionBonus: 0, thorns: 0, lifesteal: 0.05 }
+};
+var MILESTONE_DIFFICULTY_FACTOR = { delver: 1.0, wanderer: 1.25, nightmare: 1.5 };
+
+function _milestoneScaleRound(x, f){ return Math.floor(x * f + 0.5); }
+
+/* The scaled grant for one milestone floor at a difficulty, or null
+ * for a non-milestone floor. Pure: no game state is read or written. */
+function milestoneGrantFor(bossFloor, difficultyId){
+  var base = MILESTONE_BOONS[bossFloor];
+  if(!base) return null;
+  var f = MILESTONE_DIFFICULTY_FACTOR[difficultyId];
+  if(typeof f !== "number") f = 1.0;
+  return { atk: _milestoneScaleRound(base.atk, f),
+    maxHp: _milestoneScaleRound(base.maxHp, f),
+    potionBonus: _milestoneScaleRound(base.potionBonus, f),
+    thorns: base.thorns, lifesteal: base.lifesteal };
+}
+
+/* The exact summed ledger for a claimed-floor set at a difficulty.
+ * Deterministic, so the save validator can enforce it exactly. */
+function milestoneBonusFor(claimedFloors, difficultyId){
+  var total = { atk: 0, maxHp: 0, potionBonus: 0, thorns: 0, lifesteal: 0 };
+  if(!claimedFloors) return total;
+  for(var i = 0; i < claimedFloors.length; i++){
+    var g = milestoneGrantFor(claimedFloors[i], difficultyId);
+    if(!g) continue;
+    total.atk += g.atk; total.maxHp += g.maxHp;
+    total.potionBonus += g.potionBonus; total.thorns += g.thorns;
+    total.lifesteal += g.lifesteal;
+  }
+  total.lifesteal = Math.round(total.lifesteal * 100) / 100;
+  return total;
+}
+
+function ensureMilestoneFields(p){
+  if(!p) return p;
+  if(!Array.isArray(p.milestoneBoons)) p.milestoneBoons = [];
+  if(!p.milestoneBonus || typeof p.milestoneBonus !== "object" ||
+     Array.isArray(p.milestoneBonus))
+    p.milestoneBonus = { atk: 0, maxHp: 0, potionBonus: 0, thorns: 0, lifesteal: 0 };
+  var b = p.milestoneBonus;
+  if(typeof b.atk !== "number") b.atk = 0;
+  if(typeof b.maxHp !== "number") b.maxHp = 0;
+  if(typeof b.potionBonus !== "number") b.potionBonus = 0;
+  if(typeof b.thorns !== "number") b.thorns = 0;
+  if(typeof b.lifesteal !== "number") b.lifesteal = 0;
+  return p;
+}
+
+/* Grant the milestone boon for a boss floor, exactly once per run.
+ * Returns {granted:true, grant, message} on a fresh claim,
+ * {granted:false, reason} when the floor is not a milestone floor or
+ * is already claimed — a second defeat of the same boss, a
+ * suspend/resume across the grant, or a re-entry to the boss floor
+ * never re-grants. Called from onBossKilled (the single boss-kill
+ * hook every kill path funnels through), before the descend, so
+ * bossFloor is the boss floor just cleared. No RNG draws are added,
+ * so paired trajectories are identical until the first milestone.
+ * The announcement line is returned as `message` and logged here
+ * unless opts.quiet: onBossKilled passes quiet and logs the message
+ * AFTER the descend, because the log keeps only the last 4 lines and
+ * the descend's own lines (stairs, fountain, shrine) would otherwise
+ * bury the announcement in the same kill sequence. */
+function grantMilestoneBoon(p, bossFloor, opts){
+  p = p || _playerArg(null);
+  if(!p) return { granted: false, reason: "no player" };
+  ensureMilestoneFields(p);
+  if(MILESTONE_FLOORS.indexOf(bossFloor) === -1)
+    return { granted: false, reason: "not a milestone floor" };
+  if(p.milestoneBoons.indexOf(bossFloor) !== -1)
+    return { granted: false, reason: "already claimed" };
+  var diff = "delver";
+  try{
+    if(typeof effectiveDifficultyId === "function") diff = effectiveDifficultyId();
+  }catch(e){}
+  var grant = milestoneGrantFor(bossFloor, diff);
+  if(!grant) return { granted: false, reason: "no grant for floor" };
+  p.milestoneBoons.push(bossFloor);
+  p.milestoneBoons.sort(function(a, b){ return a - b; });
+  var b = p.milestoneBonus;
+  b.atk += grant.atk; b.maxHp += grant.maxHp;
+  b.potionBonus += grant.potionBonus; b.thorns += grant.thorns;
+  b.lifesteal = Math.round((b.lifesteal + grant.lifesteal) * 100) / 100;
+  if(grant.maxHp > 0 && typeof _gainMaxHp === "function") _gainMaxHp(p, grant.maxHp);
+  var parts = [];
+  if(grant.atk) parts.push("+" + grant.atk + " Attack");
+  if(grant.maxHp) parts.push("+" + grant.maxHp + " Max HP");
+  if(grant.potionBonus) parts.push("+" + grant.potionBonus + " Potion Power");
+  if(grant.thorns) parts.push("+" + grant.thorns + " Thorns");
+  if(grant.lifesteal) parts.push("+" + grant.lifesteal + " Lifesteal");
+  var message = "Boss Milestone — the crypt yields: " + parts.join(", ") + ".";
+  if(!(opts && opts.quiet) && typeof logMsg === "function") logMsg(message);
+  return { granted: true, grant: grant, message: message };
 }
