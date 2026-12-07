@@ -58,6 +58,20 @@ function buyItem(playerArg, slot){
     logMsg("There is no merchant here to buy from.");
     return false;
   }
+  // MC-104: a transaction validates itself — it never trusts the
+  // caller to have checked. The run must be live, and the hero must be
+  // standing next to the merchant: the overlay buttons call buyItem()
+  // directly (bypassing dispatchAction's merchantOpen check), so
+  // without this a purchase could be made from across the map, or
+  // after the run had already ended.
+  if(typeof gameState !== "undefined" && gameState !== "playing"){
+    logMsg("The run is over — no more trading.");
+    return false;
+  }
+  if(typeof isMerchantAdjacent !== "function" || !isMerchantAdjacent()){
+    logMsg("Move next to the merchant to trade.");
+    return false;
+  }
   var entry = merchant.stock[slot];
   if(!entry || entry.sold){
     logMsg("That shelf is empty.");
@@ -68,6 +82,14 @@ function buyItem(playerArg, slot){
   // when it is not wired, so the player is never charged for nothing.
   if(entry.type === "relic" && typeof grantRelic !== "function"){
     logMsg("The merchant's relic shelf is bare for now — no relics to sell yet.");
+    if(typeof sfx !== "undefined" && sfx.bump) sfx.bump();
+    return false;
+  }
+  // §4.4: a relic purchase while an offer is pending is refused
+  // BEFORE deducting gold — the pending decision comes first (the
+  // merchant never charges for a relic that can never be granted).
+  if(entry.type === "relic" && p.pendingRelicOffer){
+    logMsg("Decide on the relic you were just offered first — the merchant waits.");
     if(typeof sfx !== "undefined" && sfx.bump) sfx.bump();
     return false;
   }
@@ -90,6 +112,22 @@ function buyItem(playerArg, slot){
       return false;
     }
   }
+  // MC-105: a weapon offer no stronger than the equipped weapon is
+  // refused BEFORE deducting gold. A rerolled offer can be weaker than
+  // what the hero already carries, and buying it would silently
+  // replace a better weapon with a worse one — an unintentional
+  // downgrade the player cannot undo (there is no sell-back). The bot
+  // already refuses such offers (shopNow value rule); the game itself
+  // must refuse them too, since the overlay buttons buy directly.
+  if(entry.type === "weapon" && typeof entry.idx === "number"
+     && WEAPONS[entry.idx] && WEAPONS[p.weaponIdx]
+     && WEAPONS[entry.idx].atk <= WEAPONS[p.weaponIdx].atk){
+    logMsg("The " + entry.name + " (Attack " + WEAPONS[entry.idx].atk +
+      ") is no upgrade over your " + WEAPONS[p.weaponIdx].name +
+      " (Attack " + WEAPONS[p.weaponIdx].atk + ") — the merchant keeps it.");
+    if(typeof sfx !== "undefined" && sfx.bump) sfx.bump();
+    return false;
+  }
   gold -= entry.price;
   if(entry.type === "potion"){
     // MC-073: a rerolled stock may offer a bundle (qty 2); the base
@@ -103,7 +141,11 @@ function buyItem(playerArg, slot){
     if(typeof sfx !== "undefined" && sfx.weapon) sfx.weapon();
     logMsg("You buy the " + entry.name + " for " + entry.price + " gold! Attack is now " + WEAPONS[entry.idx].atk + ". (" + gold + " gold left)");
   } else if(entry.type === "relic"){
-    var relic = grantRelic("merchant");
+    // §4.4: the price rides into the offer (resolveRelicOffer needs
+    // it for the purchase-final log); the purchase itself completes
+    // here either way — at the cap the relic waits as a pending offer
+    // instead of silently retiring the oldest carried relic.
+    var relic = grantRelic("merchant", { price: entry.price });
     if(!relic){
       // Hook ran but granted nothing (e.g. relic cap / empty table):
       // refund in full rather than charging for air.
@@ -259,6 +301,17 @@ function rerollMerchantStock(){
     logMsg("There is no merchant here to re-roll.");
     return false;
   }
+  // MC-104: same independent validation as buyItem — a live run, and
+  // the hero standing next to the merchant. The re-roll button calls
+  // this directly, bypassing dispatchAction.
+  if(typeof gameState !== "undefined" && gameState !== "playing"){
+    logMsg("The run is over — no more trading.");
+    return false;
+  }
+  if(typeof isMerchantAdjacent !== "function" || !isMerchantAdjacent()){
+    logMsg("Move next to the merchant to trade.");
+    return false;
+  }
   var cost = 10 + floorNum * 2;
   if(gold < cost){
     logMsg("Re-rolling the stock costs " + cost + " gold — you have " + gold + ".");
@@ -310,6 +363,82 @@ function closeMerchant(){
 function toggleMerchant(){
   return merchantOpen ? closeMerchant() : openMerchant();
 }
+
+/* ================= §4.4 relic-offer overlay ================= */
+// A relic grant at the 8-relic cap opens a pending offer (relics.js
+// offerRelic) instead of silently retiring the oldest relic. This
+// overlay shows the choice: the incoming relic (name + desc + measured
+// value; "Strange Relic" while unidentified) against every carried
+// relic (name + desc + value), plus Keep Build. One button per carried
+// relic replaces that relic; Keep Build rejects the offer. Buttons are
+// real <button> elements (mouse/touch); keyboard 1-8 / 0 is routed in
+// input.js; gamepad A keeps the build (input.js pollGamepad). The
+// overlay is re-rendered on every offer create/resolve (relics.js
+// calls this guarded, like logMsg) and hides itself when no offer is
+// pending. Every DOM lookup is guarded so a missing element (partial
+// harness boot) never throws; a list element without appendChild
+// (stub DOM) falls back to plain text lines.
+function renderRelicOfferOverlay(){
+  var overlay = null;
+  try{ overlay = document.getElementById("relicOfferOverlay"); }catch(e){ return; }
+  if(!overlay) return;
+  var offer = (typeof player !== "undefined" && player) ? player.pendingRelicOffer : null;
+  if(!offer){
+    if(overlay.classList) overlay.classList.add("hidden");
+    return;
+  }
+  if(overlay.classList) overlay.classList.remove("hidden");
+  var incoming = (typeof getRelic === "function") ? getRelic(offer.id) : null;
+  var incEl = null;
+  try{ incEl = document.getElementById("relicOfferIncoming"); }catch(e){}
+  if(incEl){
+    var incVal = (typeof relicValue === "function") ? relicValue(offer.id) : 0;
+    incEl.textContent = offer.unidentified
+      ? "A strange relic is offered — its true nature is hidden until you take it. (Value unknown)"
+      : "Offered: " + (incoming ? incoming.name : offer.id) + " — " + (incoming ? incoming.desc : "") + " (value " + incVal.toFixed(1) + ")" +
+        (offer.source === "merchant" ? " — you paid " + offer.price + " gold for it; the purchase is final." : "");
+  }
+  var listEl = null;
+  try{ listEl = document.getElementById("relicOfferList"); }catch(e){}
+  if(!listEl) return;
+  var carried = (player.relics || []).slice();
+  var lines = [];
+  for(var i = 0; i < carried.length; i++){
+    var r = (typeof getRelic === "function") ? getRelic(carried[i]) : null;
+    var v = (typeof relicValue === "function") ? relicValue(carried[i]) : 0;
+    lines.push((i + 1) + ". " + (r ? r.name : carried[i]) + " — " + (r ? r.desc : "") + " (value " + v.toFixed(1) + ")");
+  }
+  // Clear the previous buttons (real DOM) or text (stub DOM).
+  try{ listEl.innerHTML = ""; }catch(e){}
+  if(typeof listEl.appendChild === "function" && typeof document.createElement === "function"){
+    for(var j = 0; j < carried.length; j++){
+      (function(idx, rid){
+        var btn = document.createElement("button");
+        btn.textContent = lines[idx] + " — replace";
+        if(btn.classList && btn.classList.add) btn.classList.add("bigbtn");
+        btn.addEventListener("click", function(){
+          if(typeof dispatchAction === "function")
+            dispatchAction("relicOffer", { action:"replace", replaceId:rid });
+        });
+        listEl.appendChild(btn);
+      })(j, carried[j]);
+    }
+  } else {
+    listEl.textContent = lines.join("\n");
+  }
+}
+
+// Wire the overlay's Keep Build button (the replace buttons are built
+// per-offer by renderRelicOfferOverlay). Called once at load; guarded
+// like wireMerchantButtons.
+function wireRelicOfferButtons(){
+  var el = null;
+  try{ el = document.getElementById("relicOfferKeepBtn"); }catch(e){}
+  if(el && el.addEventListener) el.addEventListener("click", function(){
+    if(typeof dispatchAction === "function") dispatchAction("relicOffer", { action:"reject" });
+  });
+}
+wireRelicOfferButtons();
 
 function renderMerchantOverlay(){
   var goldEl = document.getElementById("merchantGold");
