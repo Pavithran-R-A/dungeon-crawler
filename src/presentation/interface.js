@@ -113,6 +113,12 @@ function showEnd(win, title, sub){
   updateHUD();
 }
 function loseGame(){
+  // MC-108/MC-109: a terminal state is terminal. A run that already
+  // ended (dead or won) cannot die again — a second loseGame() from a
+  // chained death effect must not re-render the end screen or
+  // re-finalize the run (endRun() is itself exactly-once, but the
+  // screen, sounds and achievement events must not replay either).
+  if(gameState === "dead" || gameState === "won") return;
   // WS-6: record the run in meta FIRST (totals now include this death),
   // then fire the death event, then render the end screen.
   if(typeof endRun === "function") endRun(false);
@@ -130,6 +136,11 @@ function loseGame(){
   try{ if(typeof stopAmbience === "function") stopAmbience(); }catch(e){}
 }
 function winGame(){
+  // MC-108/MC-109: a terminal state is terminal (see loseGame above).
+  // A stray winGame() after the run already ended — e.g. a boss kill
+  // resolving after a lethal blast — must not flip a recorded loss
+  // into a win or replay the victory screen.
+  if(gameState === "dead" || gameState === "won") return;
   // WS-6: record the run in meta FIRST (totals now include this win, so
   // lifetime achievements such as repeat-offender / class wins see it),
   // then fire win + classWin, then render the end screen.
