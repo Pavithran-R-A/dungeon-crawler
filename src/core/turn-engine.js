@@ -30,6 +30,11 @@
 "use strict";
 function tryMove(dx, dy){
   if(gameState !== "playing") return;
+  // MC-107: only legal orthogonal unit steps may reach the board.
+  // Dispatch clamps magnitude, but a diagonal (or zero) step is not a
+  // move in this game — it must be refused here as well as in
+  // dispatchAction, so no caller can move the hero diagonally.
+  if(Math.abs(dx) + Math.abs(dy) !== 1) return;
   audio();
   var nx = player.x + dx, ny = player.y + dy;
   var e = enemyAt(nx, ny);
@@ -53,6 +58,28 @@ function tryMove(dx, dy){
   // Pick up loot underfoot
   var it = itemAt(nx, ny);
   if(it){
+    // MC-098 (N4): a full pouch cannot take another potion, and a full
+    // consumable stack cannot take another consumable — the item stays
+    // on the floor, unpicked-up, so the run can never reach an
+    // unsavable count above the cap the save validator enforces.
+    // MC-105: a floor weapon no stronger than the equipped weapon is
+    // never auto-equipped — stepping on it leaves it where it lies,
+    // instead of silently downgrading the player's equipment.
+    var potionCap = (typeof POTION_MAX === "number") ? POTION_MAX : 99;
+    var consumableCap = (typeof CONSUMABLE_MAX === "number") ? CONSUMABLE_MAX : 99;
+    var takeIt = true;
+    if(it.kind === "potion" && (player.potions || 0) >= potionCap){
+      takeIt = false;
+      logMsg("Your potion pouch is full (" + potionCap + " max) — you leave the potion.");
+    } else if(it.kind === "consumable" && (player.consumables[it.sub] || 0) >= consumableCap){
+      takeIt = false;
+      logMsg("You carry as many " + CONSUMABLE_NAMES[it.sub] + "s as you can hold — you leave it.");
+    } else if(it.kind === "weapon" && WEAPONS[it.idx] && WEAPONS[player.weaponIdx]
+        && WEAPONS[it.idx].atk <= WEAPONS[player.weaponIdx].atk){
+      takeIt = false;
+      logMsg("The " + WEAPONS[it.idx].name + " is no upgrade over your " + WEAPONS[player.weaponIdx].name + " — you leave it.");
+    }
+    if(takeIt){
     items.splice(items.indexOf(it),1);
     // WS-4: gold piles pay out multiplied (relic gold); WS-6: the amount
     // actually received is the gold earned for achievements.
@@ -62,14 +89,33 @@ function tryMove(dx, dy){
     // WS-4 relic pickup + WS-6 relic hook. `relic` is resolved first:
     // WS-6's line reads relic.cursed, so it must exist in this scope
     // (the spec's bare `relic` would throw ReferenceError).
-    if(it.kind === "relic"){ var relic = (typeof getRelic === "function") ? getRelic(it.relicId) : null; var relicResult = applyRelic(player, it.relicId, (it.unidentified === true) ? {hideIdentity:true} : undefined); if(relicResult.ok){ if(typeof sfx !== "undefined" && typeof sfx.relic === "function") sfx.relic(); if(typeof bumpStat === "function"){ bumpStat("relicsFound", 1); if(relic && relic.cursed) bumpStat("cursedRelicsFound", 1); } if(typeof fireAchievementEvent === "function") fireAchievementEvent("relic"); } }
+    // §4.4: the pickup goes through the offer seam — below the cap it
+    // applies immediately (identical behavior); at the cap it opens a
+    // pending offer (no retirement, no stat change) and the found-bump
+    // fires only at acceptance in resolveRelicOffer.
+    if(it.kind === "relic"){ var relic = (typeof getRelic === "function") ? getRelic(it.relicId) : null; var relicResult = (typeof offerRelic === "function") ? offerRelic(player, it.relicId, {source:"field", unidentified:(it.unidentified === true)}) : applyRelic(player, it.relicId, (it.unidentified === true) ? {hideIdentity:true} : undefined); if(relicResult.ok){ if(typeof sfx !== "undefined" && typeof sfx.relic === "function") sfx.relic(); if(typeof bumpStat === "function"){ bumpStat("relicsFound", 1); if(relic && relic.cursed) bumpStat("cursedRelicsFound", 1); } if(typeof fireAchievementEvent === "function") fireAchievementEvent("relic"); } }
     if(it.kind === "consumable"){ player.consumables[it.sub] = (player.consumables[it.sub]||0)+1; sfx.pickup(); logMsg("Picked up a " + CONSUMABLE_NAMES[it.sub] + ". (" + CONSUMABLE_KEYS[it.sub] + " to use)"); }
+    }
   }
+
+  // §4.4 relic choice: a grant at the 8-relic cap opens a pending
+  // offer instead of retiring the oldest relic — the hero stops to
+  // decide (same stop-the-step shape as the MC-108 shrine guard
+  // below); traps, fountains and stairs wait until the offer is
+  // resolved, so the hero can never descend with an offer pending.
+  if(player.pendingRelicOffer){ endTurn(); return; }
 
   // Phase 4 WS-3: stepping onto a shrine pays its stated cost and grants
   // its stated effect (once, then spent); an unaffordable shrine costs
   // nothing and stays unspent.
   if(typeof stepOnShrine === "function") stepOnShrine(nx, ny);
+  // MC-108: a shrine payment can (defensively) end the run — stop this
+  // step here instead of processing traps, fountains and stairs for a
+  // dead hero.
+  if(gameState !== "playing") return;
+  // §4.4: a shrine grant at the cap opens a pending offer — stop the
+  // step here too (same shape as the pickup guard above).
+  if(player.pendingRelicOffer){ endTurn(); return; }
   // WS-5: traps trigger on step (after pickup, before stairs); a lethal
   // trap ends the run here, so the stairs check is gameState-guarded.
   var steppedTrap = (typeof trapAt === "function") ? trapAt(nx, ny) : null;
@@ -77,6 +123,9 @@ function tryMove(dx, dy){
     triggerTrap(steppedTrap);
     // WS-6: survived the trap (still playing after it fired).
     if(gameState === "playing"){ if(typeof bumpStat === "function") bumpStat("trapsSurvived", 1); if(typeof fireAchievementEvent === "function") fireAchievementEvent("trapSurvived"); }
+    // MC-108: a lethal trap ends the step here — no fountain, secret
+    // room, shrine-offer or stairs processing for a dead hero.
+    if(gameState !== "playing") return;
   }
   // WS-4 (Phase 4): fountains heal once per floor, then run dry — same
   // step-on shape as the trap branch above (after pickup, before
@@ -120,6 +169,8 @@ function tryMove(dx, dy){
 //     an attack input can never move the hero by accident.
 function tryAttack(dx, dy){
   if(gameState !== "playing") return;
+  // MC-107: only legal orthogonal unit steps (see tryMove).
+  if(Math.abs(dx) + Math.abs(dy) !== 1) return;
   audio();
   var nx = player.x + dx, ny = player.y + dy;
   var e = enemyAt(nx, ny);
@@ -212,6 +263,15 @@ function descend(){
 }
 
 function endTurn(){
+  // MC-108: the turn lifecycle ends with the run. A terminal action
+  // (a killing blow, a lethal trap or blast, a boss kill that wins the
+  // run) has already closed the run by the time control reaches here;
+  // spending another turn — incrementing turnCount and letting the
+  // board act — on a finished run corrupts the recorded summary and
+  // breaks the one-lifecycle contract. Live turns are unaffected:
+  // every call site runs while gameState is "playing" unless its own
+  // action just terminalized the run.
+  if(gameState !== "playing") return;
   turnCount++;
   enemyTurn();
   updateHUD();

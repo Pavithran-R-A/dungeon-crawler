@@ -24,6 +24,18 @@ var genPotionsBefore = 1;
 var genDrunkBefore = 0;
 var genWeaponDueIdx = null;
 var lastGenAttempts = 0;
+/* MC-102: true when the last genFloor() fell back to the guaranteed-valid
+   rescue floor because every attempt failed validation (see
+   generation.js genFallbackFloor). Reset by every genFloor() call; a
+   harness can assert it stays false across normal generation, so the
+   fallback can never silently mask a systematic generation failure. */
+var lastGenFallback = false;
+/* MC-087: whether the current generation attempt plans a vault (and
+   therefore reserves one enemy-budget point for its elite guard).
+   Set by genFloorAttempt() before enemy placement; read by
+   placeVaults() instead of re-rolling, so the reserve and the vault
+   always agree. Null outside a generation attempt. */
+var genVaultPlanned = null;
 
 function resetRun(classId, seedOverride){
   // Phase 3 (WS-2): the run's class (default Knight). An unknown id falls
@@ -65,6 +77,7 @@ function resetRun(classId, seedOverride){
              classDodgeBonus:classDodgeChance(classId),
              relics:[], bonusMaxHp:0, bonusAtk:0, potionBonus:0, goldMult:1,
              critChance:0, dodgeChance:0, lifesteal:0, thorns:0, relicDeltas:{},
+             pendingRelicOffer:null,
              consumables:{bomb:1, bandage:1, smoke:0} };
   gameState = "playing";
   if(typeof resetRunStats === "function") resetRunStats();

@@ -30,6 +30,18 @@
  * refuses non-durable writes; resumeRun consumes through a tombstone
  * protocol with verified deletion; hasSuspendedRun accepts a valid
  * backup. See the Save/load section below for the full notes.
+ * MC-111 (2026-12-07): the suspend/resume contract is interruption-
+ * consistent — suspendRun clears a same-fingerprint tombstone before
+ * writing (a crash can no longer leave a fresh identical suspend
+ * blocked by its own consumption marker), writes the PRIMARY first
+ * and the backup second (the primary is the commit point, so a
+ * newer backup can never shadow it), and never restores a
+ * tombstoned save on a failed suspend; resumeRun refuses while a
+ * run is live, records consumption in two phases (pending while the
+ * restore runs, consumed once it has succeeded, so an interrupted
+ * restore stays retryable), and keeps an in-process record of
+ * consumed fingerprints so a duplicate resume is blocked even when
+ * the keys could not be deleted.
  *
  * Phase 7 WS-2 (save v2, D-7.4/D-7.5): SERIAL_VERSION 1 -> 2.
  * serializeRun() now includes shrines, vaults, fountains and
@@ -37,12 +49,12 @@
  * absent in a partial harness boot). restoreRun() accepts v1 saves via
  * migration: the missing v2 fields default to empty arrays / 0 and the
  * restored run records migratedFrom:1 on runStats. suspendRun() writes
- * the primary SUSPEND_KEY AND the backup SUSPEND_BACKUP_KEY, then reads
- * the primary back and validates it before returning ok; resumeRun()
- * falls back to the backup when the primary is corrupt/unreadable, and
- * deletes BOTH keys on a successful resume. suspendRun() refuses unless
- * gameState === "playing", so a suspend can never become a checkpoint
- * taken from the start / dead / won screens.
+ * the primary SUSPEND_KEY first and the backup SUSPEND_BACKUP_KEY
+ * second, then reads the primary back and validates it before
+ * returning ok; resumeRun() falls back to the backup when the primary
+ * is corrupt/unreadable, and deletes BOTH keys on a successful resume.
+ * suspendRun() refuses unless gameState === "playing", so a suspend
+ * can never become a checkpoint taken from the start / dead / won screens.
  */
 "use strict";
 
@@ -66,7 +78,32 @@ function _now(){
 
 /* ---- Run statistics (per-run accumulator) ---- */
 var runStats = null;
+/* MC-109: exactly-once run finalization. endRun() records the run in
+   meta (recordRun) and in the daily best; calling it twice — a second
+   loseGame() from a chained death effect, a stray winGame() after a
+   loss, a direct re-call — would double-count the run in lifetime
+   totals. _runFinalized is set by the first endRun() and cleared by
+   resetRunStats(), which resetRun() calls for every new run (and for a
+   resumed run, which is a live run owed its own finalization). A repeat
+   endRun() returns the cached first summary and records nothing. */
+var _runFinalized = false;
+var _runFinalSummary = null;
+/* MC-111: interruption-consistency state for the suspend/resume
+ * contract. _resumeInProgress is a re-entrancy guard (resumeRun is
+ * synchronous, so this can only trip on a re-entrant call — e.g. a
+ * callback fired from inside the restore — never on a normal click).
+ * _consumedFingerprints records, for this process only, the save
+ * fingerprints a successful resume has consumed: a duplicate resume
+ * is blocked even when the suspend keys could not be deleted, and a
+ * later suspend of the same state removes its fingerprint again (a
+ * fresh suspend supersedes the consumption). A fresh process starts
+ * with an empty record, so an interrupted restore stays retryable
+ * after a relaunch — the stored tombstone phase decides there. */
+var _resumeInProgress = false;
+var _consumedFingerprints = {};
 function resetRunStats(){
+  _runFinalized = false;
+  _runFinalSummary = null;
   if(typeof newRunStats === "function") runStats = newRunStats();
   else runStats = { kills:0, bossesSlain:0, eliteKills:0, floorsReached:1,
     wins:0, deaths:0, goldEarned:0, goldSpent:0, potionsDrunk:0,
@@ -129,8 +166,11 @@ function runSummary(){
 
 /* Finish a run: mark win/loss in the accumulator, record the summary in
    meta (totals + capped runs list), and return the summary. A storage
-   failure never breaks the end screen — recordRun is guarded. */
+   failure never breaks the end screen — recordRun is guarded.
+   MC-109: exactly-once. A second call for the same run returns the
+   cached first summary and records nothing (see _runFinalized above). */
 function endRun(won){
+  if(_runFinalized) return _runFinalSummary;
   if(!runStats) resetRunStats();
   if(won){
     runStats.wins = 1; runStats.deaths = 0;
@@ -170,6 +210,12 @@ function endRun(won){
     if(typeof console !== "undefined" && console.warn)
       console.warn("serialization: restoreDailySelections failed: " + e.message);
   }
+  // MC-109: seal this run's finalization BEFORE returning, so any
+  // re-entrant or later duplicate endRun() (a chained death effect, a
+  // stray winGame() after a loss) hits the guard above and records
+  // nothing. The summary is cached and returned verbatim on repeats.
+  _runFinalized = true;
+  _runFinalSummary = summary;
   return summary;
 }
 
@@ -286,18 +332,33 @@ var SUSPEND_CONSUMED_KEY = (typeof SUSPEND_KEY !== "undefined" && typeof SUSPEND
   ? SUSPEND_KEY + ".consumed" : null;
 function _readTombstone(){
   try{
+    var entry = _readTombstoneEntry();
+    return entry ? entry.fingerprint : null;
+  }catch(e){ return null; }
+}
+/* MC-111: read the tombstone as { fingerprint, phase }. Phase is
+ * "pending" while a restore is running and "consumed" once it has
+ * succeeded. A tombstone written before this change carries no phase
+ * and is treated as "consumed" (the old behaviour is preserved for
+ * it); only a "pending" tombstone — written by the current code and
+ * left behind by a crash during the restore — is retryable. */
+function _readTombstoneEntry(){
+  try{
     if(typeof storageGet !== "function" || !SUSPEND_CONSUMED_KEY) return null;
     var raw = storageGet(SUSPEND_CONSUMED_KEY);
     if(raw === null || raw === undefined) return null;
     var t = JSON.parse(raw);
-    if(t && typeof t.fingerprint === "string") return t.fingerprint;
+    if(t && typeof t.fingerprint === "string")
+      return { fingerprint: t.fingerprint,
+        phase: (typeof t.phase === "string") ? t.phase : "consumed" };
   }catch(e){}
   return null;
 }
-function _writeTombstone(fp){
+function _writeTombstone(fp, phase){
   try{
     if(!SUSPEND_CONSUMED_KEY) return false;
-    var payload = JSON.stringify({ fingerprint: fp, consumedAt: _now() });
+    var payload = JSON.stringify({ fingerprint: fp, consumedAt: _now(),
+      phase: (typeof phase === "string") ? phase : "consumed" });
     if(typeof storageSetDetailed === "function"){
       // MC-051 applies here too: a tombstone that only reached
       // session memory is NOT a recorded consumption — a process
@@ -337,12 +398,25 @@ function _deleteSuspendKeyVerified(key){
  * deletion half lives there too, after the restore. */
 /* Is this stored JSON a resumable, not-yet-consumed save? Used by
  * hasSuspendedRun (MC-053): a candidate must parse, validate, and
- * not match the consumed tombstone. */
+ * not match the consumed tombstone — a present-but-corrupt key alone
+ * never offers Continue. `tomb` is a tombstone entry
+ * { fingerprint, phase } (or a legacy bare fingerprint string, which
+ * counts as "consumed"). A "pending" tombstone — an interrupted
+ * restore — does NOT block its candidate: the save was never entered
+ * and stays retryable. A fingerprint consumed in this process (see
+ * _consumedFingerprints) is never resumable, even when its keys
+ * could not be deleted. */
 function _candidateResumable(json, tomb){
   var parsed = null;
   try{ parsed = JSON.parse(json); }catch(e){ return false; }
+  var fp = null;
+  try{ fp = _saveFingerprint(json, parsed); }catch(e){ return false; }
+  if(fp && _consumedFingerprints[fp]) return false;
   if(tomb){
-    try{ if(_saveFingerprint(json, parsed) === tomb) return false; }catch(e){}
+    var tombFp = (typeof tomb === "object") ? tomb.fingerprint : tomb;
+    var tombPhase = (typeof tomb === "object")
+      ? (tomb.phase || "consumed") : "consumed";
+    if(tombFp && fp === tombFp && tombPhase !== "pending") return false;
   }
   try{ return _validateSave(parsed) === null; }catch(e){ return false; }
 }
@@ -738,6 +812,27 @@ function _validateSave(save){
     if(p.relicDeltas !== undefined){
       var rdErr = _validateRelicDeltas(p);
       if(rdErr) return rdErr;
+    }
+    // §4.4: a pending relic offer (player.pendingRelicOffer) rides in
+    // the save on the player object — validate it like the receipts:
+    // a known relic id, a legal source, a nonnegative price, a boolean
+    // flag, and an offered id the player does not already carry (the
+    // offer seam refuses duplicates, so a carried id here is corrupt).
+    // null / missing is a run with no offer pending (pre-choice saves).
+    if(p.pendingRelicOffer !== undefined && p.pendingRelicOffer !== null){
+      var _po = p.pendingRelicOffer;
+      if(!_po || typeof _po !== "object" || Array.isArray(_po))
+        return "invalid player pendingRelicOffer";
+      if(typeof _po.id !== "string" || (typeof getRelic === "function" && !getRelic(_po.id)))
+        return "unknown pending relic offer id: " + _po.id;
+      if(["field", "elite", "shrine", "merchant"].indexOf(_po.source) === -1)
+        return "invalid pending relic offer source: " + _po.source;
+      if(typeof _po.price !== "number" || !isFinite(_po.price) || _po.price < 0)
+        return "invalid pending relic offer price: " + _po.price;
+      if(typeof _po.unidentified !== "boolean")
+        return "invalid pending relic offer unidentified flag";
+      if(Array.isArray(p.relics) && p.relics.indexOf(_po.id) !== -1)
+        return "pending relic offer duplicates a carried relic: " + _po.id;
     }
     // ---- player: reserved tiles (MC-096) ----
     // The hero can never stand on the stairs (stepping there descends
@@ -1293,32 +1388,46 @@ function restoreRun(json){
  *
  * suspendRun() refuses unless gameState === "playing" — no suspend
  * from the start / dead / won screens, so a suspend can never be a
- * checkpoint taken outside a live run. It then writes the backup key
- * FIRST and the primary second, and reads the primary back and
- * validates it (JSON.parse + _validateSave) before returning ok.
- * Backup-first ordering is deliberate: if the primary write throws,
- * the pre-existing primary is still intact, so the old suspend
- * survives; if the backup write throws, nothing was overwritten at
- * all. On any failure after writes began, the previously stored
- * primary + backup are restored best-effort, so a failed suspend
- * leaves any pre-existing suspend intact whenever the storage layer
- * allows it. A write failure returns {ok:false} and never reports ok
+ * checkpoint taken outside a live run. It clears any same-fingerprint
+ * tombstone BEFORE writing (MC-111), then writes the primary first
+ * and the backup second, and reads the primary back and validates
+ * it (JSON.parse + _validateSave) before returning ok. Primary-first
+ * ordering is deliberate: the primary is the commit point, so an
+ * interrupted suspend can never leave a newer backup shadowed by a
+ * stale primary. On any failure after writes began, the previously
+ * stored primary + backup are restored best-effort — except a save
+ * the tombstone had already consumed, which is never restored
+ * (MC-111). A write failure returns {ok:false} and never reports ok
  * for a half-written primary.
  *
  * resumeRun() reads the primary; when it is corrupt or unreadable it
- * falls back to the backup. A successful resume CONSUMES the save
- * through the tombstone protocol (MC-052): the consumed fingerprint
- * is recorded BEFORE the restore mutates live state (MC-085 — a
- * resume whose consumption cannot be recorded durably is BLOCKED,
- * never entered), and the keys are deleted after the restore with
+ * falls back to the backup. It refuses while a DIFFERENT run is
+ * already live (MC-111 — entering a run must never silently discard
+ * the live one); resuming the live run itself (same fingerprint) is
+ * allowed, since it restores exactly the state already in memory.
+ * A re-entrant resume is refused the same way. A successful resume
+ * CONSUMES the save through the tombstone protocol (MC-052): the
+ * consumption is recorded in two phases (MC-111) — "pending" BEFORE
+ * the restore mutates live state (MC-085 — a resume whose
+ * consumption cannot be recorded durably is BLOCKED, never entered),
+ * upgraded to "consumed" once the restore has succeeded and the keys
+ * are deleted. A crash during the restore therefore leaves a
+ * "pending" tombstone with the keys intact, and the next resume
+ * retries the save instead of reporting it already consumed; a
+ * fingerprint consumed in this process is additionally recorded in
+ * memory, so a duplicate resume is blocked even when the keys could
+ * not be deleted. The keys are deleted after the restore with
  * deletion verified by read-back, so a deletion failure can never
  * silently allow a duplicate resume — the result reports consumed
  * "deleted" / "tombstone". A failed resume deletes nothing and leaves
  * the live run untouched (restoreRun validates before mutating; a
- * consumption-blocked resume mutates nothing at all). The
- * result carries unresumable:true when every stored candidate is
- * dead (corrupt or already consumed), so the UI may drop the stale
- * keys; a transient failure never sets it.
+ * consumption-blocked resume mutates nothing at all). A restore that
+ * fails AFTER validation is a copy failure, not a dead save: it
+ * reports dead:false so the intact save stays retryable, while a
+ * validation failure reports dead:true. The result carries
+ * unresumable:true when every stored candidate is dead (corrupt or
+ * already consumed), so the UI may drop the stale keys; a transient
+ * failure never sets it.
  *
  * suspendRun() (MC-051) writes through storageSetDetailed and
  * refuses a primary write that lands only in session memory: a
@@ -1343,44 +1452,110 @@ function suspendRun(){
     }catch(e){}
     try{ return { ok: !!storageSet(key, value), durable: true }; }catch(e){ return { ok:false, durable:false }; }
   }
+  // MC-111: the fingerprint of the save about to be written, and the
+  // tombstone (if any) it may supersede. The suspend id is
+  // content-derived, so re-suspending an unchanged run reproduces the
+  // fingerprint of the save a previous resume consumed.
+  var fp = null;
+  try{
+    var _parsedFp = JSON.parse(json);
+    fp = _saveFingerprint(json, _parsedFp);
+  }catch(e){ fp = null; }
+  var tombFp = null;
+  try{ tombFp = _readTombstone(); }catch(e){ tombFp = null; }
+  // MC-111: clear the tombstone BEFORE writing. The old order cleared
+  // it only after a successful suspend, so a crash between the
+  // primary write and the clear left a fresh, valid suspend blocked
+  // by its own consumption marker (an unchanged re-suspend has the
+  // same fingerprint as the consumed save). Clearing first is safe:
+  // the save the tombstone protects is already deleted (or its keys
+  // are guarded below), and the live run is still in memory, so a
+  // failed suspend loses nothing — the player simply retries. When
+  // the new save carries the SAME fingerprint as the tombstone, the
+  // clear must be verified: an unverified clear would write a save
+  // that can never be resumed, so the suspend fails instead, before
+  // any key is written.
+  var tombClearOk = true;
+  try{ tombClearOk = _deleteSuspendKeyVerified(SUSPEND_CONSUMED_KEY); }catch(e){ tombClearOk = false; }
+  if(tombFp && fp && tombFp === fp && !tombClearOk)
+    return { ok:false,
+      reason:"could not clear the consumed-save marker for an identical re-suspend — suspend blocked to keep the save resumable",
+      durability:"failed", backup:"absent" };
   // Capture the pre-existing suspend so a failed write can put it back.
   var oldPrimary = null, oldBackup = null;
   try{ if(typeof storageGet === "function") oldPrimary = storageGet(SUSPEND_KEY); }catch(e){}
   try{ if(typeof storageGet === "function" && SUSPEND_BACKUP_KEY) oldBackup = storageGet(SUSPEND_BACKUP_KEY); }catch(e){}
+  function _oldFingerprint(oldJson){
+    if(oldJson === null || oldJson === undefined) return null;
+    try{ return _saveFingerprint(oldJson, JSON.parse(oldJson)); }catch(e){
+      try{ return _saveFingerprint(oldJson, null); }catch(e2){ return null; }
+    }
+  }
+  var oldPrimaryFp = _oldFingerprint(oldPrimary);
+  var oldBackupFp = _oldFingerprint(oldBackup);
   function _restoreOld(){
+    // MC-111: never resurrect a save the tombstone had already
+    // consumed. The tombstone was cleared above, so restoring its
+    // keys would offer a consumed run for a second resume. A
+    // tombstoned old key is left deleted; the live run is untouched
+    // and the player can retry the suspend.
     try{
-      if(oldPrimary !== null && oldPrimary !== undefined) storageSet(SUSPEND_KEY, oldPrimary);
+      if(oldPrimary !== null && oldPrimary !== undefined){
+        if(tombFp && oldPrimaryFp && oldPrimaryFp === tombFp){
+          if(typeof storageRemove === "function") storageRemove(SUSPEND_KEY);
+        } else storageSet(SUSPEND_KEY, oldPrimary);
+      }
       else if(typeof storageRemove === "function") storageRemove(SUSPEND_KEY);
     }catch(e){}
     try{
       if(SUSPEND_BACKUP_KEY){
-        if(oldBackup !== null && oldBackup !== undefined) storageSet(SUSPEND_BACKUP_KEY, oldBackup);
+        if(oldBackup !== null && oldBackup !== undefined){
+          if(tombFp && oldBackupFp && oldBackupFp === tombFp){
+            if(typeof storageRemove === "function") storageRemove(SUSPEND_BACKUP_KEY);
+          } else storageSet(SUSPEND_BACKUP_KEY, oldBackup);
+        }
         else if(typeof storageRemove === "function") storageRemove(SUSPEND_BACKUP_KEY);
       }
     }catch(e){}
   }
   var backupStatus = "absent";
-  try{
-    // Backup first, primary second. A backup that lands only in
-    // session memory (or fails outright) is recorded, not fatal: the
-    // PRIMARY is the suspend's durability, and the read-back below
-    // validates it. Redundancy is reduced for this one suspend, but
-    // the suspend itself stays honest.
-    if(SUSPEND_BACKUP_KEY){
+  // MC-111: write the PRIMARY first, the backup second. The primary
+  // is the commit point of a suspend: a suspend interrupted after
+  // the primary write leaves the new state in the primary (the
+  // backup may still hold the old state, and resuming the primary
+  // is correct), while a suspend interrupted before it leaves the
+  // old primary intact. The old backup-first order had the reverse
+  // failure: a crash between the backup and primary writes left a
+  // newer backup shadowed by a stale primary, and resumeRun — which
+  // must try the primary first — silently entered the older run.
+  // A backup write that lands only in session memory (or fails
+  // outright) is recorded, not fatal: the PRIMARY is the suspend's
+  // durability, and the read-back below validates it. Redundancy is
+  // reduced for this one suspend, but the suspend itself stays
+  // honest — and a backup failure must never roll back a primary
+  // that already succeeded, so it is handled here, not by the
+  // failure path below.
+  var pw = null;
+  try{ pw = _durableSet(SUSPEND_KEY, json); }catch(e){ pw = { ok:false, durable:false }; }
+  if(!pw || !pw.ok || !pw.durable){
+    _restoreOld();
+    return { ok:false,
+      reason: (!pw || !pw.ok) ? "storage write failed" : "storage unavailable: the suspend would live in memory only and would not survive closing the game",
+      durability: (!pw || !pw.ok) ? "failed" : "session-only",
+      backup: backupStatus };
+  }
+  if(SUSPEND_BACKUP_KEY){
+    try{
       var bw = _durableSet(SUSPEND_BACKUP_KEY, json);
       backupStatus = (!bw || !bw.ok) ? "failed" : (bw.durable ? "durable" : "session-only");
-    }
-    var pw = _durableSet(SUSPEND_KEY, json);
-    if(!pw || !pw.ok || !pw.durable){
-      _restoreOld();
-      return { ok:false,
-        reason: (!pw || !pw.ok) ? "storage write failed" : "storage unavailable: the suspend would live in memory only and would not survive closing the game",
-        durability: (!pw || !pw.ok) ? "failed" : "session-only",
-        backup: backupStatus };
-    }
-  }catch(e){
-    _restoreOld();
-    return { ok:false, reason:"suspend failed: " + e.message, durability:"failed", backup: backupStatus };
+      if(backupStatus === "durable"){
+        // A backup that does not read back byte-identical is not
+        // redundancy: report it, keep the (validated) primary.
+        var checkB = null;
+        try{ if(typeof storageGet === "function") checkB = storageGet(SUSPEND_BACKUP_KEY); }catch(e){}
+        if(checkB !== json) backupStatus = "failed";
+      }
+    }catch(e){ backupStatus = "failed"; }
   }
   // Read the primary back and validate it before reporting ok — a
   // half-written or truncated primary must never pass as a suspend.
@@ -1403,14 +1578,58 @@ function suspendRun(){
     _restoreOld();
     return { ok:false, reason:"suspend read-back failed: " + verr, durability:"failed", backup: backupStatus };
   }
-  // Success: this suspend supersedes any consumed-save tombstone.
+  // Success: this suspend supersedes any consumed-save tombstone
+  // (already cleared above; this is the idempotent second clear),
+  // and a fingerprint this suspend re-uses stops being "consumed in
+  // this process" — the fresh suspend is resumable again.
   _clearTombstone();
+  try{ if(fp) delete _consumedFingerprints[fp]; }catch(e){}
   return { ok:true, durability:"durable", backup:backupStatus };
 }
 
+/* MC-111: resumeRun() is a guarded wrapper around _resumeRunOnce().
+ * Entering a DIFFERENT run while one is already live would silently
+ * discard the live run's unrecorded progress, so a resume is refused
+ * while a run is in progress — unless the stored save IS the live
+ * run (same content-derived fingerprint: the suspend was taken from
+ * this run and nothing has changed since, so restoring it is a
+ * no-op for the live state). That exception is the in-process
+ * suspend/resume cycle the harnesses exercise (and the only resume
+ * that can never discard progress). A re-entrant resume is refused
+ * the same way. Neither guard touches storage, so a refused save
+ * stays intact for a later, legitimate resume. */
 function resumeRun(){
+  try{
+    if(_resumeInProgress)
+      return { ok:false, reason:"a resume is already in progress", unresumable:false };
+    if(typeof gameState !== "undefined" && gameState === "playing"){
+      // Same-run exception (MC-111): compare fingerprints. Anything
+      // else — a different run, an unreadable save, or an error while
+      // comparing — refuses, so the live run is never discarded.
+      var _liveFp = null, _candFp = null;
+      try{
+        var _lj = serializeRun();
+        if(_lj) _liveFp = _saveFingerprint(_lj, JSON.parse(_lj));
+      }catch(e){}
+      try{
+        var _cj = null;
+        if(typeof storageGet === "function" && typeof SUSPEND_KEY !== "undefined")
+          _cj = storageGet(SUSPEND_KEY);
+        if((_cj === null || _cj === undefined) && SUSPEND_BACKUP_KEY)
+          _cj = storageGet(SUSPEND_BACKUP_KEY);
+        if(_cj) _candFp = _saveFingerprint(_cj, JSON.parse(_cj));
+      }catch(e){}
+      if(!_liveFp || !_candFp || _liveFp !== _candFp)
+        return { ok:false, reason:"cannot resume while a run is in progress", unresumable:false };
+    }
+  }catch(e){}
+  _resumeInProgress = true;
+  try{ return _resumeRunOnce(); }
+  finally{ _resumeInProgress = false; }
+}
+function _resumeRunOnce(){
   var tomb = null;
-  try{ tomb = _readTombstone(); }catch(e){ tomb = null; }
+  try{ tomb = _readTombstoneEntry(); }catch(e){ tomb = null; }
   // Try one stored candidate: parse, check the tombstone, restore,
   // consume. Returns null when there is no candidate to try; a
   // non-null failure carries dead:true when the candidate is
@@ -1423,7 +1642,18 @@ function resumeRun(){
     }
     var fp = null;
     try{ fp = _saveFingerprint(json, parsed); }catch(e){ fp = null; }
-    if(tomb && fp && fp === tomb)
+    // MC-111: a fingerprint this process already consumed (a
+    // successful resume whose keys could not be deleted) is blocked
+    // even before the stored tombstone is consulted.
+    if(fp && _consumedFingerprints[fp])
+      return { ok:false, reason:"suspended run was already resumed", dead:true, consumed:true };
+    // MC-111: a "pending" tombstone means a previous resume recorded
+    // its consumption and then crashed before the restore completed
+    // — the save was never entered, so the candidate stays retryable
+    // and the tombstone does not block it. Any other tombstone
+    // (phase "consumed", or a pre-phase tombstone, which counts as
+    // "consumed") blocks the candidate exactly as before.
+    if(tomb && tomb.fingerprint && fp && fp === tomb.fingerprint && tomb.phase !== "pending")
       return { ok:false, reason:"suspended run was already resumed", dead:true, consumed:true };
     // MC-085: record the consumption BEFORE restoreRun mutates live
     // state. The old order restored first and consumed after, so a
@@ -1436,10 +1666,14 @@ function resumeRun(){
     // retry. A missing fingerprint cannot happen for parsed JSON
     // (_saveFingerprint cannot throw on it), but it is blocked the
     // same way rather than trusted.
+    // MC-111: the marker is recorded as "pending" while the restore
+    // runs and upgraded to "consumed" only after the restore has
+    // succeeded (see below) — a crash mid-restore leaves a retryable
+    // save instead of a lost one.
     if(!fp)
       return { ok:false, reason:"could not identify the suspended run (" + source + "): no save fingerprint — resume blocked", dead:false };
     var tombOk = false;
-    try{ tombOk = _writeTombstone(fp); }catch(e){ tombOk = false; }
+    try{ tombOk = _writeTombstone(fp, "pending"); }catch(e){ tombOk = false; }
     if(!tombOk)
       return { ok:false, reason:"could not record save consumption (" + source + "): storage refused the consumed-save marker — resume blocked to prevent a duplicate run", dead:false };
     var result = restoreRun(parsed);
@@ -1450,13 +1684,24 @@ function resumeRun(){
       // failure and is not expected; leaving the marker in place
       // would destroy a recoverable run.
       try{ _clearTombstone(); }catch(e){}
-      return { ok:false, reason:result.reason, dead:true };
+      // MC-111: a validation failure means the save itself is dead
+      // (corrupt — the UI may drop it); a copy failure after
+      // validation ("restore failed: ...") is transient, so the save
+      // reports retryable instead of dead.
+      var copyFailure = (result.reason || "").indexOf("restore failed:") === 0;
+      return { ok:false, reason:result.reason, dead:!copyFailure };
     }
-    // The tombstone written above already blocks any re-resume even
-    // if a delete fails; the deletes only decide the reported state.
+    // The restore succeeded: record the consumption in this process
+    // (a duplicate resume is blocked even if the deletes below
+    // fail), delete the keys, and upgrade the tombstone from
+    // "pending" to "consumed". Either protection alone suffices —
+    // the keys are gone, or the tombstone blocks a re-resume — so
+    // an upgrade failure after successful deletes is harmless.
+    try{ _consumedFingerprints[fp] = true; }catch(e){}
     var delP = false, delB = false;
     try{ delP = _deleteSuspendKeyVerified(SUSPEND_KEY); }catch(e){ delP = false; }
     try{ delB = _deleteSuspendKeyVerified(SUSPEND_BACKUP_KEY); }catch(e){ delB = false; }
+    try{ _writeTombstone(fp, "consumed"); }catch(e){}
     result.consumed = (delP && delB) ? "deleted" : "tombstone";
     return result;
   }
@@ -1515,7 +1760,7 @@ function hasSuspendedRun(){
   try{
     if(typeof storageGet !== "function" || typeof SUSPEND_KEY === "undefined") return false;
     var tomb = null;
-    try{ tomb = _readTombstone(); }catch(e){ tomb = null; }
+    try{ tomb = _readTombstoneEntry(); }catch(e){ tomb = null; }
     var primary = null;
     try{ primary = storageGet(SUSPEND_KEY); }catch(e){ primary = null; }
     if(primary !== null && primary !== undefined && _candidateResumable(primary, tomb)) return true;
