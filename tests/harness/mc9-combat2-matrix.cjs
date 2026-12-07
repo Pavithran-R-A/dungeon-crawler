@@ -637,7 +637,7 @@ function king(G, x, y, hp) {
   const w = wisp(G, 18, 8, 1);
   const k = king(G, 19, 8, 3);
   G.enemies = [w, k];
-  const hp0 = G.player.hp, k0 = G.kills, b0 = bossesSlain(G);
+  const hp0 = G.player.hp, maxhp0 = G.player.maxhp, k0 = G.kills, b0 = bossesSlain(G);
   const g0 = G.gold;
   withRng(G, 0.5, () => G.playerAttack(w));
   // FROZEN RULE (MC-069 / resolveKill floor-gone guard): the wisp's
@@ -646,9 +646,17 @@ function king(G, x, y, hp) {
   // Only the blast victim's payAfterDeath rewards are recorded: the
   // king's heal +4 and loot +6. Asserting +8/+12 here would contradict
   // the documented contract (see the evidence log §M2-35).
+  // §4.5 M1 (MC-112) PIN UPDATE — the boss kill now also grants the
+  // F5 Boss Milestone Boon. This harness never calls setDifficulty,
+  // so the run is Wanderer (difficulty.js default), and the Wanderer
+  // F5 grant is +1 atk / +5 max HP (round-half-up of 4 x 1.25), which
+  // heals +5 current HP like every max-HP grant (_gainMaxHp). So the
+  // expected HP is hp0 + 4 (Acolyte heal-on-kill for the king) + 5
+  // (milestone max-HP heal) = hp0 + 9, and maxhp is maxhp0 + 5. The
+  // frozen rule is unchanged: the wisp's own heal/loot stay unpaid.
   check('M2-35 Acolyte blast-kills boss + wisp: victim heal +4 / loot +6 paid, wisp own unpaid per frozen rule (floor 6)',
-    G.player.hp === hp0 + 4 && G.gold === g0 + 6 && G.kills === k0 + 2 && bossesSlain(G) === b0 + 1 && G.floorNum === 6,
-    'hp ' + hp0 + ' -> ' + G.player.hp + ' gold ' + g0 + ' -> ' + G.gold + ' kills=' + G.kills + ' bossesSlain=' + bossesSlain(G) + ' floor=' + G.floorNum);
+    G.player.hp === hp0 + 9 && G.player.maxhp === maxhp0 + 5 && G.gold === g0 + 6 && G.kills === k0 + 2 && bossesSlain(G) === b0 + 1 && G.floorNum === 6,
+    'hp ' + hp0 + ' -> ' + G.player.hp + ' (maxhp ' + maxhp0 + ' -> ' + G.player.maxhp + ') gold ' + g0 + ' -> ' + G.gold + ' kills=' + G.kills + ' bossesSlain=' + bossesSlain(G) + ' floor=' + G.floorNum);
 }
 {
   // MC-086 A re-checked inside the matrix: pierce-triggered explosion

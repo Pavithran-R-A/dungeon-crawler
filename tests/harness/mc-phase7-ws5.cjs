@@ -357,8 +357,22 @@ function freshPlayer() {
   check('D4 Continue resumes: playing again, start screen hidden, suspend key deleted',
     G.gameState === 'playing' && isHidden(el.startScreen)
     && G.storageGet(G.SUSPEND_KEY) === null && isHidden(el.continueBtn));
-  check('D5 second resume fails (no suspended run)',
-    G.resumeRun().ok === false && G.resumeRun().reason === 'no suspended run');
+  // MC-111 (MC9_MC111_113_EVIDENCE.md §1.2): D4's resume put the
+  // suspended run live again, so a second resume is refused by the
+  // live-run guard first ("cannot resume while a run is in
+  // progress"; see MC9_WAVE5_INTEGRATED_EVIDENCE.md D5). Once the
+  // live run is ended (quitToMenu — the player path; the consumed
+  // suspend stays consumed), the resume proceeds past the guard and
+  // reports the original "no suspended run" — both halves of the new
+  // contract, one check.
+  check('D5 second resume fails: live-run guard refuses first, then "no suspended run" once the live run is ended',
+    (() => {
+      const r1 = G.resumeRun();
+      const guardFirst = r1.ok === false && r1.reason === 'cannot resume while a run is in progress';
+      G.quitToMenu();
+      const r2 = G.resumeRun();
+      return guardFirst && r2.ok === false && r2.reason === 'no suspended run';
+    })());
 
   // Corrupt suspend -> failed resume drops the stale key, hides Continue.
   const ctx2 = boot();

@@ -342,9 +342,27 @@ G2.genFloor();
 drive(G2, 30);
 const snapG = snapshot(G2);
 check('C14 suspendRun() stores the run', G2.suspendRun().ok === true && G2.hasSuspendedRun() === true);
+// MC-111 (MC9_MC111_113_EVIDENCE.md §1.2): resumeRun() refuses while
+// a DIFFERENT run is live, so a fresh run started after the suspend
+// must be ended before the suspended run can resume. The old setup
+// called resetRun() and resumed straight into the new live run; the
+// guard now refuses that with "cannot resume while a run is in
+// progress" (see MC9_WAVE5_INTEGRATED_EVIDENCE.md D3). The live run
+// is therefore ended the way the player ends one — quitToMenu()
+// (src/presentation/screens.js: discards the live run and leaves a
+// suspend stored by an earlier run resumable) — and the guard refusal
+// itself is pinned first: the refused resume must leave the live run
+// untouched and the suspend intact.
 G2.resetRun();
+const snapLive = snapshot(G2);
+const refused = G2.resumeRun();
+const guardHolds = refused.ok === false
+  && refused.reason === 'cannot resume while a run is in progress'
+  && snapshot(G2) === snapLive && G2.hasSuspendedRun() === true;
+G2.quitToMenu();
 const resumed = G2.resumeRun();
-check('C15 resumeRun() restores the suspended run', resumed.ok === true && snapshot(G2) === snapG, resumed.reason || '');
+check('C15 resumeRun() restores the suspended run', guardHolds && resumed.ok === true && snapshot(G2) === snapG,
+  'guard=' + (guardHolds ? 'refused-live-run-intact' : ('reason=' + (refused.reason || ''))) + ' resume=' + (resumed.reason || 'ok'));
 check('C16 resumed run is consumed (second resume fails cleanly)',
   G2.resumeRun().ok === false && G2.hasSuspendedRun() === false);
 check('C17 resumeRun() with nothing suspended fails cleanly',

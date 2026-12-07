@@ -273,12 +273,21 @@ function boot(sc) {
   check('B5 F-2: cursedRelicsFound never decreases on a grant', (G.runStats.cursedRelicsFound || 0) >= cursedBefore);
 }
 {
-  // B6: the cursed branch of F-2, proven by volume. Grant 40 relics
-  // (the 8-relic carry cap swaps the oldest out, so the pool keeps
-  // refilling); every successful grant must bump relicsFound exactly
-  // once, and every cursed grant must bump cursedRelicsFound exactly
-  // once. Counts are compared against the grants actually made, so the
-  // check is deterministic regardless of which relics the RNG picks.
+  // B6/B7: §4.4 (MC9_RELIC_CHOICE_EVIDENCE.md §1.1/§1.5) — at the
+  // 8-relic cap a grant opens a pending relic offer instead of
+  // auto-applying: grantRelic returns the relic WITHOUT the
+  // relicsFound bump, and the bump fires only at acceptance in
+  // resolveRelicOffer (src/progression/relics.js: offerRelic /
+  // resolveRelicOffer; exactly-once: the offer is cleared first, so
+  // a second resolve is a no-op). While an offer is pending further
+  // grants return null. The loop therefore resolves every offer it
+  // opens — reject on even iterations, replace the first carried
+  // relic on odd ones — and counts ACCEPTED grants: below-cap grants
+  // apply immediately and count at the grant; rejected offers never
+  // count. The old premise (every grant bumps relicsFound
+  // synchronously) was invalidated by the intended §4.4 mechanic;
+  // see MC9_WAVE5_INTEGRATED_EVIDENCE.md D2 (tip before this fix:
+  // granted=9 delta=8; pristine 94e394c: 20/20).
   const G = boot(script);
   G.setDifficulty('wanderer');
   G.resetRun('knight');
@@ -286,19 +295,48 @@ function boot(sc) {
   G.genFloor();
   const foundBefore = G.runStats.relicsFound || 0;
   const cursedBefore = G.runStats.cursedRelicsFound || 0;
-  let granted = 0, cursedGranted = 0;
+  let granted = 0, accepted = 0, rejected = 0, cursedAccepted = 0, offersOpened = 0;
+  let pendingBump = false, doubleResolveClean = true, replaceFailed = '';
   for (let i = 0; i < 40; i++) {
+    const foundAtGrant = G.runStats.relicsFound || 0;
     const r = G.grantRelic('shrine');
     if (!r) break;
     granted++;
-    if (r.cursed) cursedGranted++;
+    if (G.player.pendingRelicOffer) {
+      offersOpened++;
+      // A pending offer must not have bumped relicsFound yet.
+      if ((G.runStats.relicsFound || 0) !== foundAtGrant) pendingBump = true;
+      if (i % 2 === 0) {
+        const res = G.resolveRelicOffer(G.player, { action: 'reject' });
+        if (res.ok) rejected++;
+        // Exactly-once (§1.5): a second resolve of the same offer
+        // must fail with no state change.
+        if (offersOpened === 1) {
+          const foundAfter = G.runStats.relicsFound || 0;
+          const again = G.resolveRelicOffer(G.player, { action: 'reject' });
+          if (again.ok !== false || (G.runStats.relicsFound || 0) !== foundAfter) doubleResolveClean = false;
+        }
+      } else {
+        const res = G.resolveRelicOffer(G.player, { action: 'replace', replaceId: G.player.relics[0] });
+        if (res.ok) { accepted++; if (r.cursed) cursedAccepted++; }
+        else replaceFailed = res.reason || 'replace failed';
+      }
+    } else {
+      // Below-cap grant: applied immediately, bumped at the grant.
+      accepted++;
+      if (r.cursed) cursedAccepted++;
+    }
   }
-  check('B6 F-2: 40-grant loop — relicsFound increases by exactly the number of grants',
-    (G.runStats.relicsFound || 0) - foundBefore === granted,
-    'granted=' + granted + ' delta=' + ((G.runStats.relicsFound || 0) - foundBefore));
-  check('B7 F-2: 40-grant loop — cursedRelicsFound increases by exactly the number of cursed grants',
-    (G.runStats.cursedRelicsFound || 0) - cursedBefore === cursedGranted,
-    'cursedGranted=' + cursedGranted + ' delta=' + ((G.runStats.cursedRelicsFound || 0) - cursedBefore));
+  check('B6 F-2: 40-grant loop — relicsFound increases by exactly the number of accepted grants (pending offers do not bump; rejected offers never count)',
+    granted === 40 && offersOpened === 32 && accepted + rejected === offersOpened + 8
+    && (G.runStats.relicsFound || 0) - foundBefore === accepted
+    && !pendingBump && doubleResolveClean && replaceFailed === '',
+    'granted=' + granted + ' offers=' + offersOpened + ' accepted=' + accepted + ' rejected=' + rejected
+    + ' delta=' + ((G.runStats.relicsFound || 0) - foundBefore)
+    + ' pendingBump=' + pendingBump + ' doubleResolveClean=' + doubleResolveClean + ' replaceFailed=' + replaceFailed);
+  check('B7 F-2: 40-grant loop — cursedRelicsFound increases by exactly the number of accepted cursed grants',
+    (G.runStats.cursedRelicsFound || 0) - cursedBefore === cursedAccepted,
+    'cursedAccepted=' + cursedAccepted + ' delta=' + ((G.runStats.cursedRelicsFound || 0) - cursedBefore));
 }
 
 // ---------- §C. Load order still 40 modules ----------

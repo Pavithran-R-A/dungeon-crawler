@@ -404,6 +404,14 @@ function stepSkilledV11(G, ctx) {
 // before descending. Everything else is byte-identical to v1.1:
 // stepSkilledV12 is a copy of stepSkilledV11 with only the seek call
 // changed. stepSkilledV11 above is FROZEN and untouched.
+//
+// MC9-W-DISENGAGE: stepSkilledV12 also carries the disengage policy
+// (alertedAdjacentBurst / disengageStep, defined just above it):
+// retreat / smoke / drink-early while holding healing, for the
+// measured D-3B gap — the old order could only smoke or retreat once
+// the hero was already out of all healing, so deep runs died
+// surrounded with potions unspent (MC9_D3B_EVIDENCE.md §5.2).
+// stepSkilledV11 is FROZEN and untouched by this change as well.
 function merchantSeekStepV12(G, ctx) {
   if (!G.merchant || ctx.tradedFloor === G.floorNum) return null;
   if (G.dist(G.player.x, G.player.y, G.merchant.x, G.merchant.y) === 1) {
@@ -456,6 +464,93 @@ function relicChoiceForOffer(G) {
   return { action: 'reject' };
 }
 
+// ================= MC9-W-DISENGAGE: disengage while holding healing =================
+// Diagnosis (MC9_D3B_EVIDENCE.md §5.2): the old V12 order could only
+// smoke or retreat once the hero was out of ALL healing, so deep runs
+// died surrounded (F11-14 deaths: 61% of combat turns with >=2
+// adjacent enemies) with potions unspent (42% of all deaths, 76% at
+// F11-14). Three rules, in this order, inserted after the telegraph
+// dodge and before the old drink / bandage / bomb block:
+//
+//   D-RETREAT — break contact when the position is LOST.
+//   D-SMOKE   — smoke when LOST and cornered (no free tile) or the
+//               retreat budget is spent. Unshadows smoke: it can now
+//               fire with potions in hand.
+//   D-DRINK-EARLY / D-BANDAGE-EARLY — drink (or bandage) before a
+//               lethal burst lands, when drinking still saves the
+//               phase. New coverage is hpFrac > 0.3.
+//
+// Definitions (deterministic; player-visible information only — HUD,
+// rendered board, combat log):
+//   burst    = sum of e.atk over ALERTED adjacent enemies: the exact
+//              pre-dodge upper bound on the next enemy phase's
+//              adjacent melee damage (enemyTurn strikes each adjacent
+//              enemy for exactly e.atk; dodge can only reduce it).
+//              Ranged attackers at distance 2 are NOT counted.
+//   saveHeal = healing available this turn: 16 + potionBonus with a
+//              potion held, else 8 with a bandage, else 0.
+//   healedHp = min(maxhp, hp + saveHeal): HP after drinking now.
+//   LOST     = burst >= healedHp (DOOMED: even drinking now does not
+//              survive the next phase — only breaking contact saves
+//              the hero) OR (>=3 alerted adjacent AND hpFrac <= 0.35
+//              AND burst >= hp: surrounded at low HP with a lethal
+//              burst; drinking survives one phase but leaves the hero
+//              surrounded at low HP for the next).
+// One retreat step breaks ALL adjacent contact (walkable() forbids
+// stepping onto an enemy tile, so every previously-adjacent enemy is
+// at distance >= 2 afterwards and steps toward instead of striking),
+// so a retreat step zeroes the next phase's adjacent burst. Smoke
+// buys exactly one attack-free turn (useSmoke de-alerts adjacent
+// enemies until turnCount + 1). The RETREAT_MAX = 6 per-episode
+// budget is unchanged; the V12 budget-reset line moves from
+// hpFrac > 0.2 to hpFrac > 0.35 so one budget covers one disengage
+// episode (reset on breaking contact, healing above the retreat
+// line, or changing floor). No consumable-pickup seeking, no
+// teleport, no hidden state, no RNG/seed/unrevealed-dungeon reads.
+function alertedAdjacentBurst(G) {
+  var count = 0, burst = 0;
+  for (var i = 0; i < G.enemies.length; i++) {
+    var e = G.enemies[i];
+    if (e.alerted && G.dist(e.x, e.y, G.player.x, G.player.y) === 1) {
+      count++;
+      burst += (typeof e.atk === 'number') ? e.atk : 0;
+    }
+  }
+  return { count: count, burst: burst };
+}
+function disengageStep(G, ctx) {
+  var hp = G.player.hp, maxhp = G.player.maxhp;
+  var hpFrac = hp / maxhp;
+  var potions = G.player.potions | 0;
+  var bandage = (G.player.consumables && G.player.consumables.bandage | 0) || 0;
+  var smoke = (G.player.consumables && G.player.consumables.smoke | 0) || 0;
+  var saveHeal = potions > 0 ? 16 + (G.player.potionBonus | 0) : (bandage > 0 ? 8 : 0);
+  var healedHp = Math.min(maxhp, hp + saveHeal);
+  var ab = alertedAdjacentBurst(G);
+  if (ab.count < 2) return false;
+  var lost = ab.burst >= healedHp
+    || (ab.count >= 3 && hpFrac <= 0.35 && ab.burst >= hp);
+  if (lost) {
+    // D-RETREAT: break contact while a step and budget remain.
+    if ((ctx.retreats | 0) < RETREAT_MAX) {
+      var s = safestStep(G);
+      if (s) { ctx.retreats = (ctx.retreats | 0) + 1; moveStep(G, s); return true; }
+    }
+    // D-SMOKE: cornered, or the budget is spent — smoke is the escape
+    // of last resort, and it may now fire with potions in hand.
+    if (smoke > 0) { G.dispatchAction('smoke'); return true; }
+    return false;
+  }
+  // D-DRINK-EARLY / D-BANDAGE-EARLY: the burst is lethal at current
+  // HP but drinking now still saves the phase (that is what "not
+  // LOST" means). No hpFrac cap — a lethal burst is lethal.
+  if (ab.burst >= hp) {
+    if (potions > 0) { G.dispatchAction('drink'); return true; }
+    if (bandage > 0) { G.dispatchAction('bandage'); return true; }
+  }
+  return false;
+}
+
 function stepSkilledV12(G, ctx) {
   // §4.4: a pending relic offer is resolved FIRST each step, before
   // any board action — the modal gate would refuse the board action
@@ -467,13 +562,20 @@ function stepSkilledV12(G, ctx) {
   }
   var hpFrac = G.player.hp / G.player.maxhp;
   var adj0 = adjacentEnemies(G);
-  if (!adj0.length || hpFrac > 0.2
+  // Retreat-budget reset (W-DISENGAGE: 0.35, was 0.2): pressure gone
+  // (no adjacent enemy), healed above the retreat line, or a new
+  // floor. One budget per disengage episode.
+  if (!adj0.length || hpFrac > 0.35
       || (ctx.lastFloor !== undefined && ctx.lastFloor !== G.floorNum)) ctx.retreats = 0;
   ctx.lastFloor = G.floorNum;
   if (telegraphedBossInRange(G)) {
     var dodge = safestStep(G);
     if (dodge) { moveStep(G, dodge); return; }
   }
+  // MC9-W-DISENGAGE: retreat / smoke / drink-early while holding
+  // healing (see the §D block above). Returns true when it acted;
+  // falls through to the old rules otherwise.
+  if (disengageStep(G, ctx)) return;
   if (hpFrac <= 0.3 && G.player.potions > 0) { G.dispatchAction('drink'); return; }
   if (hpFrac <= 0.3 && G.player.potions <= 0 && (G.player.consumables.bandage | 0) > 0) {
     G.dispatchAction('bandage'); return;
@@ -518,4 +620,5 @@ module.exports = { BOT_VERSION_V10, BOT_VERSION, BOT_VERSION_V12, RETREAT_MAX,
   attack, walkable, bfsFirstStep, stepTowardStairsOrBoss, firstOpenStep,
   safestStep, moveStep, tradeAtMerchant, stepSkilledV10, progressSig,
   deathCause, telegraphedBossInRange, merchantSeekStep, shopNow,
-  stepSkilledV11, merchantSeekStepV12, stepSkilledV12, relicChoiceForOffer };
+  stepSkilledV11, merchantSeekStepV12, stepSkilledV12, relicChoiceForOffer,
+  alertedAdjacentBurst, disengageStep };

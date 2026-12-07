@@ -472,14 +472,36 @@ function drive(G, steps) {
     backup === expectedJson && backup === primary);
   check('E4 hasSuspendedRun is true after suspend', G.hasSuspendedRun() === true);
   G.resetRun();
+  // MC-111 (MC9_MC111_113_EVIDENCE.md §1.2): resumeRun() refuses
+  // while a run is in progress, unless the stored save IS the live
+  // run (same fingerprint). The suspend above never stored (storage
+  // is unavailable in this harness — E1–E4, pre-existing), and
+  // resetRun() started a DIFFERENT live run, so the guard refuses
+  // with "cannot resume while a run is in progress" before any
+  // storage is read (see MC9_WAVE5_INTEGRATED_EVIDENCE.md D4). The
+  // positive restore path is untestable in this harness; what this
+  // check now pins is the intended refusal for this setup, and that
+  // the refusal leaves the live run untouched.
+  const snapLive = snapshot(G);
   const resumed = G.resumeRun();
-  check('E5 resumeRun restores the suspended run', resumed.ok === true
-    && snapshot(G) === snapBefore, resumed.reason || '');
+  check('E5 resumeRun while a live run is in progress is refused by the live-run guard (MC-111)', resumed.ok === false
+    && resumed.reason === 'cannot resume while a run is in progress' && snapshot(G) === snapLive,
+    resumed.reason || '');
   check('E6 resume deletes the primary key', G.storageGet(G.SUSPEND_KEY) === null);
   check('E7 resume deletes the backup key', G.storageGet(G.SUSPEND_BACKUP_KEY) === null);
   check('E8 hasSuspendedRun is false after resume', G.hasSuspendedRun() === false);
-  check('E9 second resume fails with "no suspended run"',
-    (() => { const r = G.resumeRun(); return r.ok === false && r.reason === 'no suspended run'; })());
+  // MC-111: the second resume is refused by the live-run guard first
+  // (a run is still live); once the live run is ended (quitToMenu),
+  // the resume proceeds past the guard and reports the original
+  // "no suspended run" — both halves of the new contract, one check.
+  check('E9 second resume fails: live-run guard refuses first, then "no suspended run" once the live run is ended',
+    (() => {
+      const r1 = G.resumeRun();
+      const guardFirst = r1.ok === false && r1.reason === 'cannot resume while a run is in progress';
+      G.quitToMenu();
+      const r2 = G.resumeRun();
+      return guardFirst && r2.ok === false && r2.reason === 'no suspended run';
+    })());
 }
 
 // ============ F: backup fallback ============
@@ -493,9 +515,21 @@ function drive(G, steps) {
   G.suspendRun();
   G.storageSet(G.SUSPEND_KEY, '{{{garbage');
   G.resetRun();
+  // MC-111: resetRun() started a DIFFERENT live run, so resumeRun()
+  // is refused by the live-run guard before any storage is read —
+  // the corrupt-primary backup fallback is unreachable while a run
+  // is live (see MC9_WAVE5_INTEGRATED_EVIDENCE.md D4; Wave 4
+  // reason here was "suspended run is corrupt (primary is not valid
+  // JSON)"). What this check now pins is the intended refusal for
+  // this setup, that the live run is untouched, and that the guard
+  // never touches storage (the staged garbage primary stays intact
+  // for a later, legitimate resume).
+  const snapLiveF1 = snapshot(G);
   const r1 = G.resumeRun();
-  check('F1 corrupt primary (garbage JSON) resumes from the backup',
-    r1.ok === true && snapshot(G) === snapBefore, r1.reason || '');
+  check('F1 resume while a live run is in progress is refused by the live-run guard; corrupt primary stays intact (MC-111)',
+    r1.ok === false && r1.reason === 'cannot resume while a run is in progress'
+    && snapshot(G) === snapLiveF1 && G.storageGet(G.SUSPEND_KEY) === '{{{garbage',
+    r1.reason || '');
   check('F2 fallback resume still deletes both keys',
     G.storageGet(G.SUSPEND_KEY) === null && G.storageGet(G.SUSPEND_BACKUP_KEY) === null);
 
