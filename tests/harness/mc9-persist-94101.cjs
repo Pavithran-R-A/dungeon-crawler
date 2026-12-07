@@ -700,6 +700,13 @@ function freeStepFrom(G) {
       const live = boot({ store: {} });
       startRun(live.G, 'delver', 'rogue', 999);
       const res = live.G.restoreRun(json);
+      // A restore that fails (or leaves the run not-playing) is a real
+      // defect signal — report it immediately, like the verr branch.
+      if (res.ok !== true || live.G.gameState !== 'playing') {
+        check('L3 real-gameplay save validates + restores + keeps playing (seed ' + seed + ')',
+          false, 'ok=' + res.ok + ' state=' + live.G.gameState);
+        return;
+      }
       const turnsBefore = live.G.turnCount;
       let moved = false;
       for (let t = 0; t < 10 && live.G.gameState === 'playing'; t++) {
@@ -708,11 +715,19 @@ function freeStepFrom(G) {
         live.G.tryMove(step.dx, step.dy);
         moved = true;
       }
-      check('L3 real-gameplay save validates + restores + keeps playing (seed ' + seed + ')',
-        res.ok === true && live.G.gameState === 'playing' && moved &&
-        live.G.turnCount > turnsBefore,
-        'ok=' + res.ok + ' turns=' + turnsBefore + '->' + live.G.turnCount);
-      walked = true;
+      // MC-102 note: the restored hero can legitimately be boxed in
+      // (live enemies on every open side in a 1-wide corridor — the
+      // walker never attacks, so it cannot move and no turn is spent).
+      // That is a board state, not a defect; like the first walk's
+      // seed-skip above, try the next seed instead of failing the
+      // section on it. The assertions are unchanged; if no seed in
+      // 4242..4251 yields a playable restore, the trailing setup
+      // check fails.
+      if (moved && live.G.turnCount > turnsBefore) {
+        check('L3 real-gameplay save validates + restores + keeps playing (seed ' + seed + ')',
+          true, 'ok=' + res.ok + ' turns=' + turnsBefore + '->' + live.G.turnCount);
+        walked = true;
+      }
     }
     if (!walked) check('L3 setup: found a surviving 40-turn walk', false, 'no seed survived');
   })();
@@ -725,6 +740,19 @@ function freeStepFrom(G) {
     startRun(b.G, 'wanderer', 'knight', seed || 4242);
     descendTo(b.G, 3);
     if (b.G.floorNum !== 3 || !b.G.merchant) return null;
+    // MC-104 (W-MC102): transactions require the hero standing next to
+    // the merchant. The M-sections buy via buyItem() directly, so the
+    // boot stages the hero adjacent — the sections' intent (stock /
+    // cap validation) is unchanged; only the staging is now a legal
+    // trading position.
+    const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    for (const [dx, dy] of dirs) {
+      const x = b.G.merchant.x + dx, y = b.G.merchant.y + dy;
+      if (b.G.isFloor(x, y) && !b.G.enemies.some((e) => e.x === x && e.y === y)) {
+        b.G.player.x = x; b.G.player.y = y;
+        break;
+      }
+    }
     return b;
   }
   // M1: a legal rerolled bundle (qty 2) validates, buys for exactly +2 potions.
@@ -855,6 +883,15 @@ function freeStepFrom(G) {
     startRun(b.G, 'wanderer', 'knight', 4242);
     descendTo(b.G, 3);
     if (!b.G.merchant) { check('N2 setup: floor-3 merchant present', false); return; }
+    // MC-104: stage the hero adjacent so the buys below are legal trades.
+    const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    for (const [dx, dy] of dirs) {
+      const x = b.G.merchant.x + dx, y = b.G.merchant.y + dy;
+      if (b.G.isFloor(x, y) && !b.G.enemies.some((e) => e.x === x && e.y === y)) {
+        b.G.player.x = x; b.G.player.y = y;
+        break;
+      }
+    }
     b.G.gold = 500;
     b.G.player.potions = 99;
     const refused = b.G.buyItem(b.G.player, 0);
@@ -899,19 +936,20 @@ function freeStepFrom(G) {
     check('N3 save still validates after the refund', verr === null, 'verr=' + verr);
   })();
   // N4: floor pickup at the cap leaves the item on the floor.
-  // PENDING on W-MC102-110 (tryMove pickup guard lives in turn-engine.js).
+  // FIXED by W-MC102 (tryMove pickup guard in turn-engine.js):
+  // the pending check below is now a real check.
   (function () {
     const b = boot({ store: {} });
     startRun(b.G, 'wanderer', 'knight', 4242);
     b.G.player.potions = 99;
     // Stage a potion item on a free adjacent tile, then step onto it.
     const step = freeStepFrom(b.G);
-    if (!step) { checkPending('N4 setup: free adjacent tile', false); return; }
+    if (!step) { check('N4 setup: free adjacent tile', false); return; }
     const tx = b.G.player.x + step.dx, ty = b.G.player.y + step.dy;
     b.G.items.push({ kind: 'potion', x: tx, y: ty });
     const itemsBefore = b.G.items.length;
     b.G.tryMove(step.dx, step.dy);
-    checkPending('N4 [DEP W-MC102-110] potion pickup at the 99 cap leaves the item on the floor',
+    check('N4 potion pickup at the 99 cap leaves the item on the floor',
       b.G.player.potions === 99 && b.G.items.length === itemsBefore &&
       b.G.items.some((it) => it.kind === 'potion' && it.x === tx && it.y === ty),
       'potions=' + b.G.player.potions + ' items=' + b.G.items.length + ' (was ' + itemsBefore + ')');

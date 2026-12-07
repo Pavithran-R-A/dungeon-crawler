@@ -310,7 +310,6 @@ function shopNow(G, ctx) {
     if (!stock) return;
     var curAtk = (G.WEAPONS && G.WEAPONS[G.player.weaponIdx])
       ? G.WEAPONS[G.player.weaponIdx].atk : 0; // HUD atk, player-visible
-    var relics = G.player.relics ? G.player.relics.length : 0;
     var potion = stock[0], weapon = stock[1], relic = stock[2];
     // Slot 0 — potion: top up to 3 (v1.0 rule, unchanged).
     if (potion && !potion.sold && G.player.potions < 3 && G.gold >= potion.price)
@@ -325,7 +324,11 @@ function shopNow(G, ctx) {
       G.dispatchAction('buy', { slot: 1 });
     // Slot 2 — relic: only with room under the 8-relic carry cap,
     // keeping the v1.0 30-gold reserve for later floors.
-    if (relic && !relic.sold && relics < 8 && G.gold >= relic.price + 30)
+    // §4.4: the cap guard is REMOVED — at the cap the purchase opens a
+    // pending offer and relicChoiceForOffer decides after the reveal
+    // (the purchase is final; the choice is which relic it replaces,
+    // or decline at the cost of the price). Below the cap unchanged.
+    if (relic && !relic.sold && G.gold >= relic.price + 30)
       G.dispatchAction('buy', { slot: 2 });
   } finally {
     if (G.merchantOpen) G.dispatchAction('merchant');
@@ -417,7 +420,51 @@ function merchantSeekStepV12(G, ctx) {
   return r.step;
 }
 
+// ================= MC9-§4.4: deliberate relic replacement =================
+// relicChoiceForOffer(G) — the V12 policy for a pending relic offer
+// (relics.js offerRelic / resolveRelicOffer). Explicit, deterministic:
+//   1. No pending offer -> null (no action).
+//   2. Unidentified offer -> REJECT. The bot uses only information a
+//      real player has; a hidden identity must never be evaluated.
+//   3. Otherwise compare the incoming relic's measured value
+//      (G.relicValue, the shared ranking in relics.js) against the
+//      WEAKEST carried relic: incoming strictly greater -> REPLACE the
+//      weakest (first minimum on ties); incoming <= weakest -> REJECT
+//      (ties keep the existing build — stability, no churn). A
+//      net-negative incoming relic (e.g. Brittle Charm) is rejected by
+//      this rule automatically. Merchant offers use the same rule — the
+//      gold is already spent (sunk cost), so replacing the weakest with
+//      anything better beats discarding, and rejecting only eats the
+//      price when the incoming relic is worse than everything carried.
+// Returns {action:'reject'} | {action:'replace', replaceId} | null.
+// Never reads hidden state (no RNG, seed, or unrevealed dungeon data);
+// the offered id and the carried relics are player-visible state.
+function relicChoiceForOffer(G) {
+  if (!G.player || !G.player.pendingRelicOffer) return null;
+  var offer = G.player.pendingRelicOffer;
+  if (offer.unidentified) return { action: 'reject' };
+  if (typeof G.relicValue !== 'function') return { action: 'reject' };
+  var vIn = G.relicValue(offer.id);
+  var carried = G.player.relics || [];
+  if (!carried.length) return { action: 'reject' };
+  var weakestId = carried[0], weakestVal = G.relicValue(carried[0]);
+  for (var i = 1; i < carried.length; i++) {
+    var v = G.relicValue(carried[i]);
+    if (v < weakestVal) { weakestVal = v; weakestId = carried[i]; }
+  }
+  if (vIn > weakestVal) return { action: 'replace', replaceId: weakestId };
+  return { action: 'reject' };
+}
+
 function stepSkilledV12(G, ctx) {
+  // §4.4: a pending relic offer is resolved FIRST each step, before
+  // any board action — the modal gate would refuse the board action
+  // anyway. Resolution costs no turn, so this step ends here.
+  if (G.player && G.player.pendingRelicOffer) {
+    var choice = relicChoiceForOffer(G);
+    if (choice) G.dispatchAction('relicOffer', choice);
+    return;
+  }
   var hpFrac = G.player.hp / G.player.maxhp;
   var adj0 = adjacentEnemies(G);
   if (!adj0.length || hpFrac > 0.2
@@ -471,4 +518,4 @@ module.exports = { BOT_VERSION_V10, BOT_VERSION, BOT_VERSION_V12, RETREAT_MAX,
   attack, walkable, bfsFirstStep, stepTowardStairsOrBoss, firstOpenStep,
   safestStep, moveStep, tradeAtMerchant, stepSkilledV10, progressSig,
   deathCause, telegraphedBossInRange, merchantSeekStep, shopNow,
-  stepSkilledV11, merchantSeekStepV12, stepSkilledV12 };
+  stepSkilledV11, merchantSeekStepV12, stepSkilledV12, relicChoiceForOffer };

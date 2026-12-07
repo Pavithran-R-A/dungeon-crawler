@@ -1097,6 +1097,22 @@ function expectedScaled(G, type, floor, mult) {
     if (b.G.floorNum !== 3 || !b.G.merchant) return null;
     return b;
   }
+  // MC-104 (W-MC102): transactions require the hero standing next to
+  // the merchant. The G-sections buy via buyItem()/rerollMerchantStock()
+  // directly, so the hero is staged adjacent first — the sections'
+  // intent (stock survives suspend/resume and still trades) is
+  // unchanged; only the staging is now a legal trading position.
+  function placeHeroAdjacent(G) {
+    const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    for (const [dx, dy] of dirs) {
+      const x = G.merchant.x + dx, y = G.merchant.y + dy;
+      if (G.isFloor(x, y) && !G.enemies.some((e) => e.x === x && e.y === y)) {
+        G.player.x = x; G.player.y = y;
+        return true;
+      }
+    }
+    return false;
+  }
   // G1: buy + reroll, suspend, close, reopen, resume — merchant identical.
   (function () {
     const store = {};
@@ -1106,6 +1122,7 @@ function expectedScaled(G, type, floor, mult) {
     check('G1 setup: floor 3 has a merchant',
       p1.G.floorNum === 3 && p1.G.merchant !== null, 'merchant=' + !!p1.G.merchant);
     p1.G.gold = 500;
+    placeHeroAdjacent(p1.G);
     const bought = p1.G.buyItem(p1.G.player, 0);
     check('G1 setup: bought the potion (slot 0 sold)', bought === true && p1.G.merchant.stock[0].sold === true,
       'bought=' + bought + ' sold=' + (p1.G.merchant.stock[0] && p1.G.merchant.stock[0].sold));
@@ -1144,6 +1161,7 @@ function expectedScaled(G, type, floor, mult) {
     check('G2 resumed stock equals pre-suspend stock',
       JSON.stringify(p2.G.merchant.stock) === stockBefore);
     // Buy the weapon (slot 1): weapon changes, gold drops by the price, slot marked sold.
+    placeHeroAdjacent(p2.G);
     const wIdx = p2.G.merchant.stock[1].idx;
     const price = p2.G.merchant.stock[1].price;
     const goldBefore = p2.G.gold;

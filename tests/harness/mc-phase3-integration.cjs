@@ -455,8 +455,22 @@ const KEY_FOR = { left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: '
   check('E10 relic cap: at most 8 carried (oldest retires)',
     G.player.relics.length === 8, 'carried=' + G.player.relics.length);
   const granted = G.grantRelic('elite');
+  // §4.4 (MC9 relic choice): at the 8-relic cap a grant no longer
+  // applies immediately (the old silent FIFO retirement is replaced
+  // by a pending offer the player resolves). The grant still returns
+  // a real unowned relic, and it joins the build once the player
+  // chooses which relic it replaces.
   check('E11 grantRelic returns a real unowned relic and applies it',
-    !!granted && typeof granted.id === 'string' && G.player.relics.indexOf(granted.id) !== -1,
+    !!granted && typeof granted.id === 'string'
+    && G.player.pendingRelicOffer !== null
+    && G.player.pendingRelicOffer.id === granted.id
+    && G.player.relics.indexOf(granted.id) === -1,
+    granted ? granted.id : 'null');
+  const resolved = G.resolveRelicOffer(G.player,
+    { action: 'replace', replaceId: G.player.relics[0] });
+  check('E11b the pending offer resolves and the granted relic joins the build',
+    resolved.ok === true && G.player.relics.indexOf(granted.id) !== -1
+    && G.player.relics.length === 8,
     granted ? granted.id : 'null');
 }
 

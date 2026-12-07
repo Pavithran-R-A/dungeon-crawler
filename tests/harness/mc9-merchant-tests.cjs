@@ -229,15 +229,23 @@ function placeHeroAdjacent(G) {
     && G.gold === 500 - 24 - 70,
     'buys=' + (G.runStats.merchantBuys || 0) + ' gold=' + G.gold);
   check('M-12b shop marks the floor traded', ctx.tradedFloor === 3);
-  // Control: v1.0 buys the identical weapon anyway (gold wasted).
+  // Control: v1.0 attempts the identical weapon (no value rule).
+  // MC-105 (W-MC102): the GAME now refuses a weapon sale that is no
+  // upgrade over the equipped weapon, so v1.0's unconditional attempt
+  // is refused at buyItem — the waste is blocked at the game layer,
+  // not spent. The control therefore asserts the attempt no longer
+  // costs gold: potion + relic only (2 buys), weaponIdx unchanged.
+  // The bot-level difference stands: v1.1 skips the attempt outright
+  // (M-12a), v1.0 attempts it and is refused (this check).
   const H = fresh(8, 3);
   H.gold = 500; H.player.potions = 0;
   H.player.weaponIdx = H.WEAPONS.length - 1;
   placeHeroAdjacent(H);
   const ctx0 = { tradedFloor: 0 };
   bot.tradeAtMerchant(H, ctx0, { potionMax: 3, weapon: true, relic: true, relicReserve: 30 });
-  check('M-12c control: v1.0 DOES buy the identical top-ladder weapon (waste)',
-    (H.runStats.merchantBuys || 0) === 3 && H.gold === 500 - 24 - 51 - 70,
+  check('M-12c control: v1.0 attempts the identical top-ladder weapon but the game refuses the non-upgrade sale (no gold wasted)',
+    (H.runStats.merchantBuys || 0) === 2 && H.gold === 500 - 24 - 70
+    && H.player.weaponIdx === H.WEAPONS.length - 1,
     'buys=' + (H.runStats.merchantBuys || 0) + ' gold=' + H.gold);
 }
 
