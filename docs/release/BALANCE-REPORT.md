@@ -395,3 +395,153 @@ so the early game is NOT the lever — the break is F10+. Bands NOT
 lowered (owner decision). **W-RETUNE is the next authorized work
 (queued, bases on this integrated tip). No retune was applied in
 Wave 3.**
+
+## Wave 4 — §4.1 recovery + power instrumentation + MC-087 exact budget (2026-12-07; full record in `MC9_RETUNE_RECOVERY.md` + `MC9_POWER_INSTRUMENT_EVIDENCE.md` + `MC9_MC102_EVIDENCE.md` + `MC9_LEDGER42_RECONCILIATION.md`)
+
+**No retune was attempted in this wave — instrumentation + fixes only.
+Balance remains PROMOTION-FAILED: Delver 0/400, Wanderer 0/400 on the
+held-out seeds 101–200 (Wave 2 validation, `4d41ce1` game code).**
+
+**§4.1 recovery — six failed retune candidates, reconciled.** The brief
+said five; the checkpoint said five; all six are recovered, none dropped:
+Mend 0/48, freeze 1/48, freeze+cap 0/48, freeze+cap+Mend 2/48, echo 0/48,
+echo+boss-cut 0/48 — **864 runs, 3 Delver wins, 0 Wanderer wins in all
+six** (paired seeds 13–24, bot v1.2). Melee ~85% of deaths in every
+candidate; Delver dies with 7–8 potions unspent (10.7–13.8 for F10+
+deaths) — potions never the constraint. D-3a overlay reference (PASSED):
+Delver 9/48, Wanderer 2/48, F10+→F15+ 61%.
+
+**Power instrumentation — the overlay replicates at `4d41ce1`.** Paired
+seeds 13–24, bot v1.2, 144 runs per model, new harness
+`tests/harness/mc9-power-telemetry.cjs` (host-side wrapping only, no
+game-code edits; baseline sweep re-validated 144/144 cells vs the known
+`4d41ce1` baseline JSON — harness proven non-invasive): baseline Delver
+**0/48**, Wanderer **0/48**; D-3a overlay Delver **8/48 (16.67%, in
+band)**, Wanderer **2/48 (4.17%, in band)** (D-3a at `240943f` measured
+9/48 + 2/48 — one Delver cell of difference, inside noise at n=48).
+**The missing capability is accumulated power, and its size is now
+measured.** By F25 entry the overlay has retained over the baseline:
+**+12.25 attack, +40.75 max HP, +0.25 crit, +0.22 dodge, +0.34
+lifesteal, +10.13 thorns, +19.5 potionBonus, +1.58 goldMult** (Delver
+means, n=8). At F15 entry: +5.69 atk, +15.38 max HP. That is the
+product of ~20–29 relic grants, not of 8 relics — no 8-relic build can
+hold it, which is why every bounded lever sized to an 8-relic economy
+has failed. **A grant that triggers a retirement is worth ~nothing:**
++0.07 atk / +0.31 max HP / −0.52 potionBonus vs +0.52 / +1.07 / +0.90
+without one; FIFO retires the oldest first (lifesteal first).
+**Baseline attack FALLS F11→F12 (20.63→19.33)** while the overlay
+rises — the retirement tax exceeds new grants plus weapon upgrades on
+that floor.
+
+**Two separate cliffs.** The overlay fully repairs F10+→F15+ (Delver
+10.5%→61.9%, F15+→F20+ 0%→92.3%) but does NOT touch F6→F10 (27.4%
+overall; Wanderer loses 19/48 runs on F6 alone — enemy HP pool 112→241,
+nominal count 4→12, damage/turn ×1.8–2.0 against flat hero power).
+Bosses are NOT the gate (F10 kill rate 23/26 baseline, 27/28 overlay;
+0 deaths on F15/20/25). Deaths are NOT potion- or gold-starved (F11–14
+deaths: 9.29 potions, 1,441 gold unspent). Weapons are NOT the
+constraint (overlay winners finish on Ember Axe 14 / Bloodmoon 20).
+F10-entry power does NOT separate winners from losers — the split
+happens DURING F11–14 via the ongoing retirement tax. Nightmare is
+untouched by the overlay (0 wins both models; an early-game problem).
+
+**MC-087 exact budget — the §4.6 prerequisite is now satisfied.** The
+population budget counts ACTUAL spawns: every floor 1.00× (100 seeds ×
+25 floors, mean = min = max = nominal, 0% over / 0% under;
+`validateFloor` failures 0/2500). No density calibration changed — same
+nominal numbers, now honoured exactly. **Known consequence:** the
+per-seed dungeon mapping changes (vault roll draws earlier), so
+seed-anchored expectations shift; determinism is preserved. The F6
+actual (15.46 vs nominal 12, 1.29×) is now 12 exactly — the §4.6
+encounter-pressure work must use the new exact actuals, and the F6
+death concentration must be re-measured against them (the overlay's
+F6→F10 27.4% was measured pre-fix).
+
+**Recommended next hypothesis (§4.4 relic replacement first).** Letting
+the player choose the retired relic (or reject the incoming relic)
+converts a ~zero-value grant into a ~full-value grant whenever a weak
+relic can be sacrificed instead of a build-defining one — predicted
+~half the F15 overlay gap, ~2–4 Delver wins per 48, one controlled
+experiment (bot updated first: retire the lowest-value relic by a fixed
+ranking; reject when the incoming relic's value is below the cheapest
+carried relic's). §4.5 must be front-loaded (first tranche by F6–F10 —
+the echo failed on timing, not size) and the F6–F10 pressure curve is
+its own §4.6 lever. NOT recommended: bigger echo, stacking all levers,
+band revision, boss cuts, MC-074 revert. D-3b bot-gap re-measurement is
+now possible on the winnable overlay economy (owed, not run).
+
+**MC-102–110 + MC-098 N4 + validateFloor all FIXED in this wave**
+(`MC9_MC102_EVIDENCE.md`; new harness `mc9-mc102.cjs` 56/56, red run
+24/56 on base). MC-114 RESOLVED: 13 of the 42 historical IDs
+CONFIRMED-FIXED, 29 STILL-OPEN, 0 disproved
+(`MC9_LEDGER42_RECONCILIATION.md`). Bands unchanged. Verdict remains
+**NOT RELEASE-QUALIFIED**.
+
+## Wave B (2026-12-07, integrated tip `ws-mc9-integrated-wave5`)
+
+**§4.4 relic replacement — H1 REJECTED as stated, mechanic KEPT for
+depth (coordinator decision).** Paired seeds 13–24, bot v1.2, 144 runs:
+experimental Delver **0/48**, Wanderer 0/48, Nightmare 0/48 — 0
+dead→won flips; the win criterion fails (predicted 2–4 Delver wins).
+But the depth recovery is real and large: Delver F10+→F15+
+conditional survival **8% → 34.6%**, F15+ reach **2 → 9 (×4.5)**,
+mean kills 77.9 → 102.4, mean floors +0.84. The offer probe proves the
+mechanism fires as designed (231 offers, 120 replaced, 111 rejected;
+every replacement a positive-gap trade, mean +3.76 value; trajectories
+validated 0/48 mismatches). No adjustment taken — the bot already
+converts every positive-EV offer. Binding constraints are outside the
+relic system: the untouched F6 cliff (28 deaths at F6 in both arms)
+and the F16+ melee wall (all 9 deep Delver runs died at F16–19 to
+melee with full 8-relic builds and potions in hand). **This is a
+gameplay feature with measured depth improvement, NOT claimed as a
+balance fix.** New harness `mc9-relic-choice.cjs` 91/91.
+
+**MC-111 + MC-113 FIXED; MC-112 (§4.5) DESIGNED ONLY.** MC-111:
+interruption-consistent suspend/resume (clear-before-write,
+pending → consumed tombstone phases, resume-while-live-run refused,
+primary-first commit order, `_restoreOld` never resurrects a
+tombstoned save). MC-113: relic-retirement health semantics — no
+invented HP reversal for receipt-less max-HP losses, max-HP ceiling
+`baseMaxHp + bonusMaxHp` for loss-type fallbacks; receipt path
+verified wound-preserving and unchanged. New harness
+`mc9-mc111-113.cjs` 61/61. MC-112 §4.5 design: **Boss Milestone
+Boons** (fixed grants after F5/F10/F15/F20 boss victories,
+difficulty-scaled ×1.0/×1.25/×1.5, separate save ledger), sized so
+milestones + §4.4 together land at ~84% atk / ~102% max HP / ~88%
+potionBonus of the measured F15 gap — not implemented; staged
+experiment M1 → M2 → Stage C. Milestones alone won't fix F6→F10.
+
+**D-3b bot gap measured in wins: +1 Delver win, inside noise.**
+Overlay economy, seeds 13–24, 144 runs/arm: WITH the V12 ranged port
+Delver **10/48**, Wanderer 2/48; WITHOUT it Delver **9/48**,
+Wanderer 2/48; Nightmare 0/48 both. The port's real systematic effect
+is Wanderer progression, not wins (Wanderer meanF +1.50, kills +58%,
+gold +91%; Wanderer Ranger kills 4.0×, damage 7.9× — yet still 0/12
+wins). Largest bot-policy gap, diagnosis only: **the bot cannot
+disengage while holding healing** (drink only at hpFrac ≤ 0.3; smoke
+shadowed by the drink branch; retreat requires hpFrac ≤ 0.2 AND 0
+potions AND 0 bandages). 42% of deaths hold ≥1 potion at the lethal
+turn. Overlay replication, 3rd confirmation: Delver 10/48 +
+Wanderer 2/48 at `94e394c`.
+
+**F6–F10 pressure characterized (§4.6 prep, diagnostics only).**
+F6→F10 conditional survival **39% overall** (Delver 57%, Wanderer
+30%, Nightmare 6%); no single transition is the cliff. The MC-087
+exact-budget fix already banked a third of the gap (Delver F6→F10
+44.2%→54.3%, Wanderer 18.9%→28.6% paired vs `4d41ce1`). The F6
+problem is a thin tail: median HP shortfall +1 HP; 43% of F6–F9
+deaths already survivable on measured totals; a 10% damage cut saves
+73% floor-locally. Wanderer-F6 has zero margin (turns-to-death 13.9
+vs a 14.1-turn clear time; Delver has a 7-turn margin). Weapon lag:
+tier-3 due at F6, mean weaponAtk stays 11.6–12.0 through F8.
+Quantified §4.6 requirement: if §4.4/§4.5 recovers only half the
+overlay deep-game rate, Wanderer F6→F10 must rise 0.30→≥0.37; at a
+quarter it needs 0.75 — i.e. a ~10–20% cut to F6–F9 incoming
+damage/turn (or equivalent effective HP). Recommended experiment
+order: (1) close the weapon lag, (2) F6–F9 damage dose ~10%,
+(3) Wanderer starting potion 1→2, (4) fountain relief cadence — one
+arm at a time, paired seeds 1–24.
+
+**Balance remains PROMOTION-FAILED (0/400 Delver, 0/400 Wanderer).**
+Next hypotheses: the F6 cliff and F16+ melee scaling. Bands
+unchanged. Verdict remains **NOT RELEASE-QUALIFIED**.

@@ -352,8 +352,10 @@ zero merge conflicts — disjoint files. Evidence:
   fingerprints identical). **No win claimed** — VM contention noise
   exceeds the effect size on every A/B leg. Pathfinding regression
   harness exit 0; secperf 46/46.
-- Verification on the integrated tree: `run-suite.sh` 13/28/4
-  (identical to the Wave 2 baseline); mc9 harnesses all at expected
+- Verification on the integrated tree: `run-suite.sh` 15/27/2/1
+  (15 exit 0 / 27 exit 1 / 2 exit 124 / 1 exit 2 — corrected in Wave 4;
+  the "13/28/4" figure previously written here was the Wave 2 tally, not
+  the Wave 3 verification); mc9 harnesses all at expected
   counts (persist 245/245, persist-94101 191/0/1, combat-pipeline
   52/52, combat2-matrix 40/40, merchant 41/41, play-start-screen
   14/14, secperf 46/46, boss-balance 8/8, phase8-ws5 98/0,
@@ -362,4 +364,99 @@ zero merge conflicts — disjoint files. Evidence:
   MC-102–110 (B-7), 42 unverifiable IDs, D-3b bot-gap
   re-measurement (after retune), Electron 45.6.1 bump (owner),
   store-assets replacement, MSIXVC open question.
+  Verdict remains **NOT RELEASE-QUALIFIED**.
+
+## Wave 4 — MC9 balance-recovery mission, Wave A integration (2026-12-07, branch `ws-mc9-integrated-wave4`, base `4d41ce1`)
+
+Two workstreams merged `--no-ff` in dependency order (instrument, then
+mc102); zero merge conflicts — disjoint file sets. Evidence:
+`MC9_WAVE4_INTEGRATED_EVIDENCE.md` + `MC9_POWER_INSTRUMENT_EVIDENCE.md`
++ `MC9_MC102_EVIDENCE.md` + `MC9_RETUNE_RECOVERY.md` +
+`MC9_LEDGER42_RECONCILIATION.md`. **No retune was attempted in this
+wave — instrumentation + fixes only.**
+
+- **W-INSTRUMENT (§4.2/§4.3):** per-event power telemetry harness
+  (`tests/harness/mc9-power-telemetry.cjs`) + 291 JSONs (288 per-run + 2
+  summaries + 1 model table), +719,933 lines, 0 modified tracked files.
+  The D-3a overlay replicates at `4d41ce1`: Delver **8/48 (in band)**,
+  Wanderer **2/48 (in band)** (D-3a at `240943f` was 9/48 + 2/48 — one
+  cell, inside noise). Missing capability measured: by F25 entry the
+  overlay retains +12.25 atk / +40.75 max HP / +0.25 crit / +0.22 dodge
+  / +0.34 lifesteal / +10.13 thorns / +19.5 potionBonus / +1.58 goldMult
+  (Delver means). A grant with retirement is worth +0.07 atk vs +0.52
+  without; FIFO retires oldest (lifesteal first). Baseline attack FALLS
+  F11→F12 (20.63→19.33). Two cliffs: F10+→F15+ repaired (Delver
+  10.5%→61.9%) but F6→F10 untouched (27.4% both models; Wanderer 19/48
+  die on F6 alone). Bosses not the gate; deaths not potion/gold-starved.
+  **Recommendation: §4.4 relic replacement first** (predicted ~half the
+  F15 overlay gap, ~2–4 Delver wins), §4.5 front-loaded in parallel.
+- **W-MC102 (§7):** MC-102–110 all FIXED at root cause (each reproduced
+  before fixing; new harness `mc9-mc102.cjs` 56/56, red run 24/56 on
+  base) + **MC-087 exact budget** (every floor 1.00×, 100 seeds × 25
+  floors, `validateFloor` failures 0/2500; §4.6 prerequisite satisfied;
+  no density calibration) + **MC-098 N4** (`tryMove` pickup gate;
+  `mc9-persist-94101.cjs` now **192/0/0**) + `validateFloor`
+  item-on-enemy fix. Known consequence: per-seed dungeon mapping
+  changes (vault roll draws earlier) — determinism preserved,
+  seed-anchored expectations may shift (see verification notes).
+- **W-RECON5 (§4.1):** six failed retune candidates reconciled (864
+  runs, 3 Delver wins, 0 Wanderer in all six); mission-dir docs only,
+  zero repo files.
+- **W-LEDGER42 (§8 / MC-114):** all 42 supplied definitions reconciled
+  against `4d41ce1` — **13 CONFIRMED-FIXED / 29 STILL-OPEN / 0
+  DISPROVED**; MC-114 RESOLVED as a definition problem. Mission-dir
+  docs only, zero repo files.
+- **Balance remains PROMOTION-FAILED (0/400 Delver, 0/400 Wanderer)** —
+  instrumentation only, no retune. §4.4 experiment queued for Wave B.
+- Verification on the integrated tree: `run-suite.sh` 14/27/3/1
+  (14 exit 0 / 27 exit 1 / 3 exit 124 / 1 exit 2, 45 harnesses) vs Wave 3
+  baseline 15/27/2/1. ONE deviation: `mc-phase8-integration` 0 → 124
+  in the suite run only — individual re-run exit 0, ALL 20 CHECKS PASS,
+  4m23s wall (transient capacity, not a regression). All other 44
+  harnesses match Wave 3 exit codes exactly. Timeouts: `mc-phase4-balance`
+  + `mc-phase8-ws3` (same long sweeps); `mc-phase8-ws6-cap1200` exit 2 =
+  band FAIL as expected (504 runs, 0 exceptions). Every mc9 harness
+  green: persist 245/245, persist-94101 192/0/0, combat-pipeline 52/52,
+  combat2-matrix 40/40, merchant 41/41, secperf-tests 46/46, boss-balance
+  8/8, phase8-ws5 98/0, mc102 56/56, play-start-screen 14/14,
+  band-check-tests 33/33, measure-tests 25/25, power-telemetry self-test
+  ALL PASS, pathfinding-rng exit 0, counterplay probe exit 0 / errors 0
+  (arena 1200, real 150, blocked 100); guards mc85 22/22, mc86 14/14,
+  mc91 16/16, mc87-gen-budget exit 0 (0/2500 validateFloor failures).
+  MC-087 RNG-stream shift honestly recorded: `mc-phase8-ws2-results.json`
+  re-measured on re-run (enemy counts now exactly nominal) and
+  `mc9-boss-balance-results.json` re-measured duel values — both restored
+  to HEAD per Wave 1–3 practice (diffs preserved in the mission dir);
+  telemetry s13 JSONs overwritten by the self-test run likewise restored.
+  No test was fixed or weakened.
+- **Wave B integrated 2026-12-07 (`ws-mc9-integrated-wave5`, tip
+  `60768e2`):** four branches, zero merge conflicts. **MC-111 +
+  MC-113 FIXED** (`mc9-mc111-113.cjs` 61/61); **MC-112 (§4.5 Boss
+  Milestone Boons) DESIGNED ONLY**; **§4.4 H1 REJECTED as stated
+  (0/48 Delver) but mechanic KEPT for depth** (F10+→F15+ 8% → 34.6%,
+  F15+ reach 2 → 9; `mc9-relic-choice.cjs` 91/91); **D-3b bot gap
+  measured (+1 Delver win, inside noise; port's real effect is
+  Wanderer progression; disengage diagnosis recorded)**; **F6–F10
+  pressure characterized (39% survival; §4.6 quantified; experiment
+  order)**. Balance remains PROMOTION-FAILED (0/400).
+- Verification on the integrated tree: `run-suite.sh` 14/27/4/0
+  (14 exit 0 / 27 exit 1 / 4 exit 124 / 0 exit 2, 45 harnesses) vs Wave 4
+  baseline 14/27/3/1. Only exit-code move: `mc-phase8-ws6-cap1200`
+  2 → 124 (600 s cap in the suite run; individual re-run exit 2, 504
+  runs, 0 exceptions, BANDS FAIL — transient capacity). **New
+  stale-anchor failure: `mc-phase8-integration` B6** (individual re-run
+  19/20; pristine `94e394c` passes 20/20 — the §4.4 pending-offer path
+  invalidates B6's synchronous-bump premise; harness update owed, not
+  a regression). **MC-111 live-run guard shifts:** `mc-phase3-ws6`
+  198/1 → 196/3 (C15/C16), `mc-phase7-ws2` E5/E9/F1 messages,
+  `mc-phase7-ws5` 104/5 → 103/6 (D5) — harnesses predate the guard,
+  updates owed. Pre-existing identical: `mc-phase3-ws4` 58/7. Every
+  mc9 harness green (incl. mc111-113 61/61, relic-choice 91/91).
+  Re-measurements restored to HEAD (diffs in the mission dir). No test
+  was fixed or weakened.
+- Still open: MC-051/MC-084 (P0), MC-092, 29 of the 42 ledger IDs,
+  §4.5 staged experiment (M1 → M2 → Stage C), §4.6 experiment order
+  (weapon lag first), B6 + C15/C16 + D5 harness updates for the new
+  MC-111/§4.4 contracts, Electron 45.6.1 bump
+  (owner), store-assets replacement, MSIXVC open question.
   Verdict remains **NOT RELEASE-QUALIFIED**.

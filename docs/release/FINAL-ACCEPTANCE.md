@@ -4,6 +4,62 @@ All gates OPEN as of Phase 0 (2026-12-04). Two consecutive clean
 verification cycles against the exact final candidate are required before
 any verdict above NOT RELEASE-QUALIFIED.
 
+**Status update 2026-12-07 (Wave 5, `ws-mc9-integrated-wave5`):** four
+Wave B workstreams integrated onto the Wave 4 tip with zero merge
+conflicts (`be35ad0` mc111, `6782849` relic-choice, `fc7d26b` d3b,
+`60768e2` f6pressure). **MC-111 + MC-113 FIXED** (new harness
+`mc9-mc111-113.cjs` 61/61) + **MC-112 (§4.5 Boss Milestone Boons)
+DESIGNED ONLY, not implemented** + **§4.4 relic replacement: H1
+REJECTED as stated (0/48 Delver, 0 dead→won flips) but the mechanic is
+KEPT for depth** (coordinator decision — F10+→F15+ 8% → 34.6%, F15+
+reach 2 → 9, a gameplay feature, NOT a balance fix) + **D-3b bot gap
+measured (+1 Delver win, inside noise; the port's real effect is
+Wanderer progression)** + **F6–F10 pressure characterized (39%
+survival; MC-087 fix banked a third of the gap; quantified §4.6
+requirement; experiment order)**. **Balance remains
+PROMOTION-FAILED (0/400 Delver, 0/400 Wanderer).** Suite **14 exit 0
+/ 27 exit 1 / 4 exit 124 / 0 exit 2** (45 harnesses); the only
+exit-code move vs Wave 4 is `mc-phase8-ws6-cap1200` 2 → 124 (600 s cap
+in the suite run; individual re-run exit 2, 504 runs, 0 exceptions —
+transient capacity, not a regression). **One new stale-anchor failure:
+`mc-phase8-integration` B6 (19/20 individually; pristine `94e394c`
+passes 20/20)** — the §4.4 pending-offer path invalidates B6's
+synchronous-bump premise; harness update owed, not a game regression.
+Three more stale-anchor shifts from the MC-111 live-run guard
+(`mc-phase3-ws6` C15/C16, `mc-phase7-ws2` E5/E9/F1 messages,
+`mc-phase7-ws5` D5) — harnesses predate the guard, updates owed.
+MC-051/MC-084 remain the P0 blockers. Verdict remains **NOT
+RELEASE-QUALIFIED**.
+
+**Status update 2026-12-07 (Wave 4, `ws-mc9-integrated-wave4`):** two
+workstreams integrated onto the Wave 3 tip with zero merge conflicts.
+**MC-102–110 FIXED at root cause** (new harness `mc9-mc102.cjs` 56/56,
+red run 24/56 on base) + **MC-087 FIXED with the exact budget** (every
+floor 1.00× over 100 seeds × 25 floors, `validateFloor` failures 0/2500;
+§4.6 prerequisite satisfied — no density calibration changed) +
+**MC-098 N4 FIXED** (`mc9-persist-94101.cjs` now **192/0/0**) +
+`validateFloor` item-on-enemy over-strictness fixed. **MC-114
+RESOLVED:** the 42 historical IDs reconciled against the supplied
+definitions — **13 CONFIRMED-FIXED / 29 STILL-OPEN / 0 disproved**.
+**§4.1 recovery:** six failed retune candidates reconciled (864 runs,
+3 Delver wins, 0 Wanderer in all six). **Power instrumentation:**
+the D-3a overlay replicates at `4d41ce1` — Delver **8/48 (in band)**,
+Wanderer **2/48 (in band)**; the missing capability is now measured
+(F25: +12.25 atk / +40.75 max HP over baseline); a grant that triggers
+a retirement is worth +0.07 atk vs +0.52 without one; two separate
+cliffs (F6→F10 unrepaired at 27.4%, F10+→F15+ repaired 10.5%→61.9%
+Delver). **Recommendation: §4.4 relic replacement first** (Wave B).
+**Balance remains PROMOTION-FAILED (0/400 Delver, 0/400 Wanderer)** —
+no retune was attempted in this wave, instrumentation only. Suite
+**14 exit 0 / 27 exit 1 / 3 exit 124 / 1 exit 2** (45 harnesses); the
+only move vs Wave 3 is `mc-phase8-integration` timing out in the suite
+run only — individual re-run exit 0, 20/20 PASS (transient capacity,
+not a regression). **Correction:** the Wave 3 note below said "Suite
+13/28/4" — the Wave 3 integrated verification was actually **15 exit 0
+/ 27 exit 1 / 2 exit 124 / 1 exit 2**; corrected in this wave.
+MC-051/MC-084 remain the P0 blockers. Verdict remains **NOT
+RELEASE-QUALIFIED**.
+
 **Status update 2026-12-07 (Wave 3, `ws-mc9-integrated-wave3`):** three
 workstreams integrated onto the Wave 2 tip with zero merge conflicts.
 **MC-074 CONFIRMED as the sole cause of the balance collapse
@@ -20,7 +76,9 @@ only, V11 FROZEN untouched): 42/144 cells diverge but wins stay 0/48
 — floor effect; bot-gap re-measurement deferred until the game is
 winnable again. Distance-field BFS integrated: behavior-identical
 (0 divergences in 80 runs / 16,733 turns), no win claimed. Suite
-13/28/4, identical to the Wave 2 baseline. Verdict remains **NOT
+15 exit 0 / 27 exit 1 / 2 exit 124 / 1 exit 2 (corrected in Wave 4 —
+the "13/28/4" figure previously written here was the Wave 2 tally, not
+the Wave 3 verification). Verdict remains **NOT
 RELEASE-QUALIFIED**.
 
 **Status update 2026-12-06 (Wave 2, `ws-mc9-integrated-wave2`):** six
