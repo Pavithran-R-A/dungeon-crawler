@@ -268,6 +268,19 @@
     </div>
   </div>
 
+  <div class="overlay hidden" id="relicOfferOverlay" role="dialog" aria-modal="true" aria-labelledby="relicOfferTitle">
+    <div class="card">
+      <h1 id="relicOfferTitle">A Relic Is Offered</h1>
+      <p id="relicOfferIncoming" style="text-align:left;font-size:14px;line-height:1.7;color:var(--dim)"></p>
+      <p style="font-size:14px">Your satchel is full (8 of 8). Choose a relic to give up for it — its power fades with it — or keep your build.</p>
+      <div id="relicOfferList" style="text-align:left;white-space:pre-wrap;font-family:inherit;font-size:14px;line-height:1.7;color:var(--dim)"></div>
+      <p>
+        <button class="bigbtn ghostbtn" id="relicOfferKeepBtn">Keep my build (0)</button>
+      </p>
+      <p style="font-size:13px;color:var(--dim)">Keys 1–8 replace that relic · 0 keeps your build · gamepad A keeps your build · you must decide before moving on.</p>
+    </div>
+  </div>
+
   <div class="overlay hidden" id="canvasError" role="alertdialog" aria-modal="true" aria-labelledby="canvasErrorTitle">
     <div class="card">
       <h1 id="canvasErrorTitle">The board can't be drawn</h1>
