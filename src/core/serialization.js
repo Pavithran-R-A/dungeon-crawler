@@ -599,6 +599,75 @@ function _validateRelicDeltas(p){
   return null;
 }
 
+/* _validateMilestoneBoons(p, save) — §4.5 M1 (MC-112) exact-ledger
+ * check for the Boss Milestone Boons. A missing pair is a
+ * pre-milestone save (the caller only invokes this when at least one
+ * field is present); a present ledger must satisfy, all at once:
+ *   1. Both fields present together, well-typed (integers except
+ *      lifesteal, which is a 0.05-step float).
+ *   2. Claimed floors ⊆ {5, 10, 15, 20}, sorted ascending, unique.
+ *   3. Every claimed floor < the save's floorNum — the boss kill
+ *      descends synchronously (onBossKilled), so no suspendable state
+ *      can hold a claim for its own floor.
+ *   4. milestoneBonus equals the deterministic table sum for the
+ *      claimed floors at the save's difficulty (milestoneBonusFor) —
+ *      exact, like the relic receipts. A tampered ledger can never
+ *      validate, and a legitimate ledger can never fail it.
+ * Without the milestone table (partial harness boot) the check
+ * degrades to the per-field envelope (the largest total any
+ * difficulty can grant) — never to a false rejection.
+ * Returns null when valid, else a reason. */
+var _MILESTONE_BONUS_ENVELOPE = { atk: [0, 8], maxHp: [0, 24],
+  potionBonus: [0, 5], thorns: [0, 2], lifesteal: [0, 0.05] };
+function _validateMilestoneBoons(p, save){
+  var claimed = p.milestoneBoons, bonus = p.milestoneBonus;
+  if(claimed === undefined || bonus === undefined)
+    return "milestone ledger incomplete: milestoneBoons and milestoneBonus must be present together";
+  if(!Array.isArray(claimed)) return "invalid player milestoneBoons";
+  if(!bonus || typeof bonus !== "object" || Array.isArray(bonus))
+    return "invalid player milestoneBonus";
+  var fields = ["atk", "maxHp", "potionBonus", "thorns", "lifesteal"];
+  for(var fi = 0; fi < fields.length; fi++){
+    var fv = bonus[fields[fi]];
+    if(typeof fv !== "number" || !isFinite(fv))
+      return "invalid player milestoneBonus." + fields[fi] + ": " + fv;
+    if(fields[fi] !== "lifesteal" && Math.floor(fv) !== fv)
+      return "invalid player milestoneBonus." + fields[fi] + " (not an integer): " + fv;
+  }
+  var seen = {};
+  var prev = -1;
+  for(var ci = 0; ci < claimed.length; ci++){
+    var fl = claimed[ci];
+    if(typeof fl !== "number" || [5, 10, 15, 20].indexOf(fl) === -1)
+      return "invalid claimed milestone floor: " + fl;
+    if(seen[fl]) return "duplicated milestone claim: " + fl;
+    seen[fl] = true;
+    if(fl <= prev) return "milestone claims not in ascending order";
+    prev = fl;
+    if(save && typeof save.floorNum === "number" && fl >= save.floorNum)
+      return "milestone floor " + fl + " claimed before reaching it (floor " + save.floorNum + ")";
+  }
+  if(typeof milestoneBonusFor === "function" && save && typeof save.difficultyId === "string"){
+    var expected = null;
+    try{ expected = milestoneBonusFor(claimed, save.difficultyId); }catch(e){ expected = null; }
+    if(expected){
+      for(var ei = 0; ei < fields.length; ei++){
+        var ef = fields[ei];
+        if(Math.abs(bonus[ef] - expected[ef]) > _EPS)
+          return "milestoneBonus." + ef + " mismatch: " + bonus[ef] +
+            " (table sum for claimed floors: " + expected[ef] + ")";
+      }
+      return null;
+    }
+  }
+  for(var vi = 0; vi < fields.length; vi++){
+    var vf = fields[vi], env = _MILESTONE_BONUS_ENVELOPE[vf];
+    if(env && !_vRange(bonus[vf], env[0], env[1]))
+      return "milestoneBonus." + vf + " out of range: " + bonus[vf];
+  }
+  return null;
+}
+
 /* Validate a parsed save object without touching game state. Returns
    null when valid, else a human-readable reason. Accepts version 1
    (migration: the v2 fields are optional and default on restore) and
@@ -758,6 +827,10 @@ function _validateSave(save){
      *       floor, so at most floorNum uses.
      *     Blood Shrine: -8 bonusMaxHp and +0.10 lifesteal per use,
      *       likewise at most floorNum uses.
+     *     Boss Milestone Boons (§4.5 M1): +16 / +20 / +24 bonusMaxHp
+     *       (Delver / Wanderer / Nightmare totals), applied via
+     *       _gainMaxHp so they ride bonusMaxHp; the envelope covers
+     *       the largest total (+24).
      *   No effect ever takes a field outside its envelope, so a value
      * outside it is corruption, not gameplay. Shrine-use history is
      * not recorded in the save, so the shrine allowance is per-floor
@@ -766,7 +839,7 @@ function _validateSave(save){
      * the class's own values (resetRun is their only writer). */
     var shrineUses = save.floorNum; // at most one shrine per floor visited
     var bonusRanges = {
-      bonusMaxHp: [-16 - 8 * shrineUses, 62 + 4],
+      bonusMaxHp: [-16 - 8 * shrineUses, 62 + 4 + 24],
       bonusAtk: [0, 18 + 2 * shrineUses],
       potionBonus: [0, 34],
       goldMult: [1, 3.4],
@@ -833,6 +906,13 @@ function _validateSave(save){
         return "invalid pending relic offer unidentified flag";
       if(Array.isArray(p.relics) && p.relics.indexOf(_po.id) !== -1)
         return "pending relic offer duplicates a carried relic: " + _po.id;
+    }
+    // §4.5 M1 (MC-112): Boss Milestone Boons ledger. Missing both
+    // fields is a pre-milestone save (allowed); a present ledger must
+    // be exact — see _validateMilestoneBoons below.
+    if(p.milestoneBoons !== undefined || p.milestoneBonus !== undefined){
+      var _mbErr = _validateMilestoneBoons(p, save);
+      if(_mbErr) return _mbErr;
     }
     // ---- player: reserved tiles (MC-096) ----
     // The hero can never stand on the stairs (stepping there descends

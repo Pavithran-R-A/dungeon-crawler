@@ -195,7 +195,11 @@ function drinkPotion(){
   player.potions--;
   totalPotionsDrunk++;
   if(typeof fireAchievementEvent === "function") fireAchievementEvent("potion");
-  var heal = 16 + (player.potionBonus || 0);
+  // §4.5 M1 (MC-112): the milestone potionBonus rides the same heal
+  // (the relic potionBonus field is untouched by milestones — the
+  // ledger is added here, alongside it).
+  var heal = 16 + (player.potionBonus || 0) +
+    ((player.milestoneBonus && player.milestoneBonus.potionBonus) || 0);
   // G03 — report the ACTUAL HP restored, not the nominal 16: near full
   // health only part of the potion takes effect (e.g. 30/32 heals 2).
   var healed = Math.min(player.maxhp - player.hp, heal);
@@ -215,8 +219,18 @@ function drinkPotion(){
 
 function onBossKilled(){
   if(floorNum >= LAST_FLOOR){ winGame(); return; }
+  // §4.5 M1 (MC-112): Boss Milestone Boon — granted at the boss floor,
+  // before the descend, so the floor recorded is the boss floor just
+  // cleared. Exactly once per floor (grantMilestoneBoon checks the
+  // claimed set); F25 pays nothing (the run ends on victory above).
+  // The announcement is logged AFTER the descend: the log keeps only
+  // the last 4 lines and the descend's own lines would bury it.
+  var _mb = null;
+  if(typeof grantMilestoneBoon === "function")
+    _mb = grantMilestoneBoon(player, floorNum, { quiet: true });
   logMsg("The boss falls! A way down opens before you.");
   descend();
+  if(_mb && _mb.granted && _mb.message && typeof logMsg === "function") logMsg(_mb.message);
 }
 
 function descend(){

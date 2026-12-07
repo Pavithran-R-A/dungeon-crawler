@@ -24,6 +24,12 @@ var genPotionsBefore = 1;
 var genDrunkBefore = 0;
 var genWeaponDueIdx = null;
 var lastGenAttempts = 0;
+/* MC9 Wave C (§4.6 experiment #1, weapon lag): the corridor tile the
+   last generated floor's due weapon was placed on ({x, y}), or null when
+   it stayed at its scatter tile. Set by genFloorAttempt() (P3 corridor
+   placement on floors 1-2, relocate on floors 6-8); read by harnesses
+   only — gameplay never uses it. Null outside a generation attempt. */
+var genWeaponCorridorTile = null;
 /* MC-102: true when the last genFloor() fell back to the guaranteed-valid
    rescue floor because every attempt failed validation (see
    generation.js genFallbackFloor). Reset by every genFloor() call; a
@@ -77,6 +83,7 @@ function resetRun(classId, seedOverride){
              classDodgeBonus:classDodgeChance(classId),
              relics:[], bonusMaxHp:0, bonusAtk:0, potionBonus:0, goldMult:1,
              critChance:0, dodgeChance:0, lifesteal:0, thorns:0, relicDeltas:{},
+             milestoneBoons:[], milestoneBonus:{atk:0, maxHp:0, potionBonus:0, thorns:0, lifesteal:0},
              pendingRelicOffer:null,
              consumables:{bomb:1, bandage:1, smoke:0} };
   gameState = "playing";
