@@ -155,17 +155,54 @@ function dispatchAction(type, payload){
   // or the board is covered, so a move key must never step the hero
   // blind. The gate lives here so every input path (keyboard, touch,
   // gamepad) inherits it. "pause" / "inventory" themselves are handled
-  // above and never reach this gate. The merchant overlay is NOT gated
-  // (pre-existing Phase 3 behaviour: buying costs no turn and the game
-  // stays live behind it — deliberately untouched here).
+  // above and never reach this gate. The merchant overlay has its own
+  // gate just below (MC-103): gameplay actions are inert while it is
+  // open, but its own actions (buy / close) still pass through.
   if((typeof isPaused === "function" && isPaused()) ||
      (typeof isAnyScreenOpen === "function" && isAnyScreenOpen())){
     if(type === "move" || type === "attack" || type === "drink" || type === "merchant" ||
        type === "bomb" || type === "bandage" || type === "smoke" || type === "buy") return false;
   }
+  // MC-103: while the merchant overlay is open, the game board is
+  // covered and the run is live behind it — but only the overlay's own
+  // actions may run. A move / attack / drink / consumable key must not
+  // step the hero blind, spend a turn, or let enemies act while the
+  // player cannot see the board (the old code deliberately left this
+  // ungated: "buying costs no turn and the game stays live behind
+  // it" — true of buying, false of gameplay actions). "merchant"
+  // (M to close) and "buy" (the overlay's purpose) still pass through;
+  // pause / inventory are handled above and refuse while the merchant
+  // is open inside showPause / showInventory.
+  if(typeof merchantOpen !== "undefined" && merchantOpen){
+    if(type === "move" || type === "attack" || type === "drink" ||
+       type === "bomb" || type === "bandage" || type === "smoke") return false;
+  }
+  // §4.4 relic choice: while a relic offer is pending, the hero must
+  // decide before acting — board actions are inert until the offer is
+  // resolved via "relicOffer" (which passes this gate: it is not a
+  // board action). "merchant" is NOT blocked: closing the merchant
+  // overlay is UI, and buying is refused inside buyItem while an
+  // offer is pending. Pause / inventory / suspend are UI paths, not
+  // dispatch actions, so the player can always suspend with an offer
+  // pending. Resolving costs no turn.
+  if(typeof player !== "undefined" && player && player.pendingRelicOffer){
+    if(type === "move" || type === "attack" || type === "drink" ||
+       type === "bomb" || type === "bandage" || type === "smoke" ||
+       type === "buy") return false;
+  }
+  if(type === "relicOffer"){
+    if(payload.repeat) return false;
+    if(typeof resolveRelicOffer !== "function") return false;
+    var _res = resolveRelicOffer(player, payload);
+    if(_res && _res.ok && typeof updateHUD === "function") updateHUD();
+    return !!(_res && _res.ok);
+  }
   if(type === "move"){
     var dx = Math.sign(payload.dx || 0), dy = Math.sign(payload.dy || 0);
-    if(!dx && !dy) return false;
+    // MC-107: only legal orthogonal unit steps. A diagonal step, a
+    // zero step, or a non-numeric direction is refused — no caller
+    // (keyboard, touch, gamepad, bot) can move the hero diagonally.
+    if(Math.abs(dx) + Math.abs(dy) !== 1) return false;
     if(payload.repeat){
       // Held-key auto-repeat: throttle to one move per INPUT_REPEAT_MS.
       var t = (typeof payload.timeStamp === "number") ? payload.timeStamp : NaN;
@@ -182,7 +219,8 @@ function dispatchAction(type, payload){
   // turns; a fresh press is never throttled.
   if(type === "attack"){
     var adx = Math.sign(payload.dx || 0), ady = Math.sign(payload.dy || 0);
-    if(!adx && !ady) return false;
+    // MC-107: only legal orthogonal unit steps (see "move" above).
+    if(Math.abs(adx) + Math.abs(ady) !== 1) return false;
     if(payload.repeat){
       var at = (typeof payload.timeStamp === "number") ? payload.timeStamp : NaN;
       if(isNaN(at)) return false;
@@ -239,11 +277,32 @@ document.addEventListener("keydown", function(ev){
     closeMerchant();
     return;
   }
+  // §4.4 relic choice: while an offer is pending, keys 1-8 replace
+  // that carried relic (inventory order) and 0 keeps the build.
+  // This precedes the merchant 1-3 buy branch below: a merchant
+  // purchase that opened an offer must resolve as a choice, not a new
+  // buy. Esc deliberately does NOT reject (a stray key must never
+  // discard a relic decision); 0 is the reject key.
+  if((key >= "1" && key <= "8") && gameState === "playing" && typeof player !== "undefined" && player && player.pendingRelicOffer){
+    var _carried = player.relics || [];
+    var _idx = Number(key) - 1;
+    if(_idx < _carried.length)
+      dispatchAction("relicOffer", { action:"replace", replaceId:_carried[_idx] });
+    return;
+  }
+  if(key === "0" && gameState === "playing" && typeof player !== "undefined" && player && player.pendingRelicOffer){
+    dispatchAction("relicOffer", { action:"reject" });
+    return;
+  }
   // WS-5: keys 1-3 buy merchant slots 0-2 while the overlay is open.
   // (On the start screen 1-4 select a class — WS-2 — so this is gated
   // on playing + overlay open.)
+  // MC-106: propagate the key-repeat flag, like every other key path
+  // in this handler. dispatchAction("buy") is edge-triggered and drops
+  // repeats — but this branch never passed repeat, so a held 1/2/3 key
+  // dispatched a buy on every auto-repeat event.
   if((key === "1" || key === "2" || key === "3") && gameState === "playing" && typeof merchantOpen !== "undefined" && merchantOpen){
-    dispatchAction("buy", { slot: Number(key) - 1 });
+    dispatchAction("buy", { slot: Number(key) - 1, repeat: ev.repeat });
     return;
   }
   var action = BINDINGS[key] || BINDINGS[key.toLowerCase()];
@@ -382,6 +441,16 @@ function pollGamepad(now){
     var b = gp.buttons || [];
     function pressed(idx){ return !!(b[idx] && b[idx].pressed); }
     function edge(idx){ return pressed(idx) && !__padPrev.buttons[idx]; }
+    // §4.4 relic choice: a gamepad-only player must never be soft-locked
+    // by a pending offer (the modal gate blocks every board action).
+    // A (or Start) keeps the current build — the safe, reversible
+    // decision; choosing WHICH relic to replace needs keyboard, mouse
+    // or touch in this arm (same input surface as the merchant overlay).
+    if(typeof player !== "undefined" && player && player.pendingRelicOffer){
+      if(edge(0) || edge(9)) dispatchAction("relicOffer", { action:"reject" });
+      __padPrev = { buttons: b.map(function(x){ return !!x.pressed; }) };
+      return;
+    }
     // Start / confirm: A or Start. Potion: X or B. Both route through
     // dispatchAction(), which enforces menu gating, the focus gate and
     // edge-triggering. At most ONE action per poll: a button press plus
