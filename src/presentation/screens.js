@@ -224,6 +224,14 @@ function showPause(){
   try{
     if(typeof merchantOpen !== "undefined" && merchantOpen) return false;
   }catch(e){}
+  // MC-125: no pause while a relic offer is pending — the decision
+  // comes first (one keypress), then the pause menu is available.
+  // The offer is modal ("you must decide before moving on"); letting
+  // the pause trap replace the offer trap would strand a keyboard
+  // player with no way back to the decision.
+  try{
+    if(typeof player !== "undefined" && player && player.pendingRelicOffer) return false;
+  }catch(e){}
   if(_anyScreenOpen() && !_isPauseOpen()) return false;
   hideQuitConfirm();
   _closeAllScreens();
@@ -271,6 +279,18 @@ function hideQuitConfirm(){
 function _returnToStartScreen(){
   _paused = false;
   try{ if(typeof gameState !== "undefined") gameState = "start"; }catch(e){}
+  // MC-120: a pending relic offer (and any step it interrupted) ends
+  // with the run — clear both and hide the overlay, so no stale offer
+  // survives over the start screen. A SUSPENDED run is unaffected:
+  // the offer lives in the saved suspend, and restoreRun re-renders
+  // the overlay from it on resume.
+  try{
+    if(typeof player !== "undefined" && player){
+      player.pendingRelicOffer = null;
+      player.deferredTileEntry = null;
+    }
+  }catch(e){}
+  try{ if(typeof renderRelicOfferOverlay === "function") renderRelicOfferOverlay(); }catch(e){}
   closeOverlay("pauseOverlay");
   hideQuitConfirm();
   var end = _el("endScreen");
@@ -325,6 +345,11 @@ function quitToMenu(){
 function showInventory(){
   if(typeof gameState === "undefined" || gameState !== "playing") return false;
   if(_paused) return false;
+  // MC-125: no inventory while a relic offer is pending — same modal
+  // decision-first rule as showPause above.
+  try{
+    if(typeof player !== "undefined" && player && player.pendingRelicOffer) return false;
+  }catch(e){}
   try{
     if(typeof merchantOpen !== "undefined" && merchantOpen) return false;
   }catch(e){}
@@ -341,7 +366,15 @@ function showInventory(){
       if(typeof WEAPONS !== "undefined" && WEAPONS && WEAPONS[p.weaponIdx]) wName = WEAPONS[p.weaponIdx].name;
     }catch(e){}
     try{ if(typeof getPlayerAtk === "function") atk = getPlayerAtk(p); }catch(e){}
-    _addRow(body, "Weapon: " + (wName || "Unknown") + " — ATK " + atk);
+    // MC-122: the weapon line carries the same comparison data as the
+    // merchant offer — special and shared utility value — so the
+    // player can judge the weapon they carry, not just its attack.
+    var wExtra = "";
+    try{
+      if(typeof weaponSpecialText === "function" && typeof weaponValueOrAtk === "function")
+        wExtra = " (" + weaponSpecialText(p.weaponIdx) + ", utility " + weaponValueOrAtk(p.weaponIdx).toFixed(1) + ")";
+    }catch(e){}
+    _addRow(body, "Weapon: " + (wName || "Unknown") + " — ATK " + atk + wExtra);
     var relics = (p.relics && typeof p.relics.length === "number") ? p.relics : [];
     var unidentified = (p.unidentifiedRelics && typeof p.unidentifiedRelics.length === "number") ? p.unidentifiedRelics : [];
     if(!relics.length){

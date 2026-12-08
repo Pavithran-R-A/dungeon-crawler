@@ -24,6 +24,17 @@
 function focusEl(el){ if(el && typeof el.focus === "function"){ try{ el.focus(); }catch(e){} } }
 function showEnd(win, title, sub){
   gameState = win ? "won" : "dead";
+  // MC-120: the run is over, so a pending relic offer (and any step it
+  // interrupted) ends with it — clear both and hide the overlay, so no
+  // stale offer survives on the end screen or into the next run. The
+  // build summary below reads the carried relics, which are untouched.
+  try{
+    if(typeof player !== "undefined" && player){
+      player.pendingRelicOffer = null;
+      player.deferredTileEntry = null;
+    }
+  }catch(e){}
+  try{ if(typeof renderRelicOfferOverlay === "function") renderRelicOfferOverlay(); }catch(e){}
   document.getElementById("endTitle").textContent = title;
   document.getElementById("endSub").textContent = sub;
   document.getElementById("sumFloor").textContent = floorNum;
