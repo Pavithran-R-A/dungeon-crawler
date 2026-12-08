@@ -604,3 +604,15 @@ pristine `94e394c`.
 Next: M2 combined arm, then §4.6 experiment #2 (F6–F9 damage dose
 ~10%) after the tier-4 clamp decision. Bands unchanged. Verdict remains
 **NOT RELEASE-QUALIFIED**.
+
+## Wave 7 — frozen baseline, tier-ceiling correction, F16 telemetry re-derived (2026-12-07, branch `ws-mc9-integrated-wave7`, base `411eaf5`)
+
+**Frozen `411eaf5` baseline (Baseline D, paired seeds 13–24, bot v1.2, 144 runs): 2/144 wins, both Delver** (Delver 2/48 = 4.17%, still below the 10–25% band); 142 deaths, 0 stalled; mean floors 9.88. This is the frozen baseline the MC-121 correction is measured against.
+
+**MC-121 tier-ceiling correction (NOT a balance fix):** the pre-fix monotonic clamp manufactured out-of-tier weapons — 59/60 runs overshoot by F10, tier-4 share at F9/F10 entry 0.468/0.491, merchant base-stock overshoot 20/20 on F3/F8/F13/F18. Post-fix sweep (same seeds/bot): **0/144 wins, 0.000 overshoot at every floor**, tier-4 share at F9/F10 entry 0. The 2 baseline wins were tier-4-driven, not earned progression — removing them is the correction working, not a balance regression. The tier-4 clamp overshoot disclosed in Wave 6 is now CLOSED by construction (the ceiling contract, not a value tune).
+
+**F16 telemetry re-derived on `411eaf5` (disengage bot, 144 runs):** 24 deep Delver runs reach F15+ (vs 9 on `a9341eb`); 10 reach F20+. A **second wall appears at F22–24** (8/22 deep-Delver deaths, same burst shape, bigger numbers). Death modes **burst 18 / attrition 4**; the hero now dies RICHER (potions left at death mean 24.2 vs 11.8, gold 3,086, weapon atk 22.9) because the bot drinks earlier and the bursts are bigger. Crit 0.048 / dodge 0.013 UNCHANGED from prior (overlay 0.31–0.34 / 0.17–0.21) — **the crit/dodge multiplier gap is now the binding power gap**; the entry-HP gap is half-closed (F16 entry 59.2/70.3 HP, 85.6%). Fountain drought CONFIRMED: **0 fountains on F13/14/15/16 for all 24 deep runs**. The re-derived numbers CORRECT the F16WALL figures — do not quote those for this baseline.
+
+**LADDER-STALL follow-up (round-2 item, NOT fixed here):** the merchant's `weaponIdx + 1` offer and the due-pick `> weaponIdx` clamp assume utility is monotonic in index; the two MC-122 inversions break that assumption and stall a bot (or utility-following player) holding Hexed Halberd on F16–20 until F21. A fix touches the MC-105 pin, weapon-lag W5 and `validateFloor` — needs its own task + harness updates.
+
+**Balance remains PROMOTION-FAILED (0/400 Delver, 0/400 Wanderer — and 0/144 on the frozen 411eaf5 baseline, 2/144 pre-correction).** Next: M2 combined arm, then the LADDER-STALL follow-up + §4.6 experiment #2 (F6–F9 damage dose ~10%). Bands unchanged. Verdict remains **NOT RELEASE-QUALIFIED**.

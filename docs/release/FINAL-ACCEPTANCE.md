@@ -174,7 +174,7 @@ CONTINUE. Integrated candidate for all future tests: the
 | Marketing assets | Genuine and compliant | PARTIAL (genuine; all existing capsules/screenshots/trailer depict the 5-floor prototype and need rebuild) |
 | Asset licensing | Fully documented | PARTIAL |
 | Release artifacts | Reproducible and hash-verified | PARTIAL (ZIP verified; rebuild not re-run) |
-| Documentation | Accurate and complete | IN PROGRESS (this ledger set updated 2026-12-07 by the Wave 3 integration) |
+| Documentation | Accurate and complete | IN PROGRESS (this ledger set updated 2026-12-07 by the Wave 7 integration) |
 
 ## Verdicts (use exactly one)
 
