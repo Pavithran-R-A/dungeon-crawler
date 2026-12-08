@@ -5,8 +5,9 @@
  *   genDrunkBefore, genPotionsPlaced, genWeaponDueIdx, totalPotionsDrunk, rnd,
  *   choice, dist, isFloor, enemyAt, itemAt, makeEnemy, WEAPONS, console,
  *   isBossFloor, getBiomeForFloor (dungeon/biomes.js), applyDifficultyToEnemy,
- *   goldMult, potionDropMult (core/difficulty.js), weaponIdxForFloor
- *   (progression/equipment.js), pickSpawnType, spawnGroupSize
+ *   goldMult, potionDropMult (core/difficulty.js), weaponDueIdxForFloor,
+ *   weaponCeilingMaxIdx (progression/equipment.js — MC-121 contract),
+ *   pickSpawnType, spawnGroupSize
  *   (combat/enemies.js), placeTraps, placeSecretRoom, placeElites,
  *   placeMerchant, spawnConsumableLoot, traps, secretRoom, merchant,
  *   merchantOpen (dungeon/features.js)
@@ -17,15 +18,102 @@
 /* ================= Floor generation ================= */
 /* G04 — generation validation + bounded regeneration. genFloor() generates
    a floor, validates it with validateFloor(), and retries (at most
-   GEN_MAX_ATTEMPTS attempts) when an invariant is violated; the last
-   attempt is kept so generation can never loop forever or leave the game
-   without a floor. genFloorAttempt() is the single generation pass.
+   GEN_MAX_ATTEMPTS attempts) when an invariant is violated. MC-102: a
+   failed generation never yields the last (invalid) attempt — the
+   guaranteed-valid rescue floor is built instead and validated before
+   it is kept. MC-126: if even the rescue floor fails, genFloor() never
+   throws — it restores the pre-generation floor, records the failure
+   in lastGenFailure, and returns {ok:false, reason, recovered:true};
+   on success it returns {ok:true, fallback, attempts}. Callers own
+   the customer-facing recovery (descend rolls back, resetRun retries
+   with fresh seeds or returns to the menu, the boot backdrop builds a
+   minimal static grid).
    (genFloor is shared with WS-1's RNG-seeding work: the body below is
    unchanged apart from the essential-placement fallback; only the entry
    point gained the validate/retry wrapper.) */
 var GEN_MAX_ATTEMPTS = 10;
+/* MC-126 — generation-failure recovery. genFloor() used to THROW when
+   even the fallback floor failed validation, and the throw left the
+   game unusable: every caller (resetRun, descend, the boot backdrop)
+   let it propagate, and the fallback had already destroyed the previous
+   floor's grid/enemies/items before failing — so there was nothing left
+   to recover. The contract is now:
+     * genFloor() NEVER throws for a generation/validation failure. It
+       returns {ok:true, fallback, attempts} on success and
+       {ok:false, reason, recovered:true, fallback:false} on total
+       failure, and records the failure in lastGenFailure (state.js).
+     * Before the first attempt the whole live floor is snapshotted
+       (grid, enemies, items, stairs, feature state, generation
+       bookkeeping, player position). On total failure the snapshot is
+       restored, so the caller keeps the last valid floor and can offer
+       a retry — descend() rolls the floor number back, resetRun()
+       retries with fresh seeds, the boot backdrop builds a minimal
+       static grid. When no floor existed yet (boot) the partial floor
+       is cleared instead of left half-built.
+     * An exception inside one attempt counts as a failed attempt (the
+       retry loop exists to survive bad draws); the reason is preserved
+       in lastGenFailure and console output, so nothing is silently
+       swallowed. The fallback's own exception is caught the same way.
+   Snapshots are JSON deep copies: floor state is plain data (tile
+   ints, enemy/item objects), so a clone cannot carry live references
+   back into the failed generation. */
+function _genClone(v){
+  try{ return JSON.parse(JSON.stringify(v)); }catch(e){ return null; }
+}
+function _genSnapshotFloor(){
+  var snap = { playerX: null, playerY: null, grid: null, enemies: null,
+    items: null, floats: null, stairs: null, traps: null, secretRoom: null,
+    merchant: null, merchantOpen: false, shrines: null, vaults: null,
+    fountains: null, genPotionsBefore: genPotionsBefore,
+    genDrunkBefore: genDrunkBefore, genPotionsPlaced: genPotionsPlaced,
+    genWeaponDueIdx: genWeaponDueIdx, genWeaponCorridorTile: null,
+    genVaultPlanned: null, lastReliefFloor: null };
+  try{ if(player){ snap.playerX = player.x; snap.playerY = player.y; } }catch(e){}
+  snap.grid = _genClone(grid);
+  snap.enemies = _genClone(enemies);
+  snap.items = _genClone(items);
+  snap.floats = _genClone(floats);
+  snap.stairs = _genClone(stairs);
+  try{ if(typeof traps !== "undefined") snap.traps = _genClone(traps); }catch(e){}
+  try{ if(typeof secretRoom !== "undefined") snap.secretRoom = _genClone(secretRoom); }catch(e){}
+  try{ if(typeof merchant !== "undefined") snap.merchant = _genClone(merchant); }catch(e){}
+  try{ if(typeof merchantOpen !== "undefined") snap.merchantOpen = merchantOpen; }catch(e){}
+  try{ if(typeof shrines !== "undefined") snap.shrines = _genClone(shrines); }catch(e){}
+  try{ if(typeof vaults !== "undefined") snap.vaults = _genClone(vaults); }catch(e){}
+  try{ if(typeof fountains !== "undefined") snap.fountains = _genClone(fountains); }catch(e){}
+  try{ if(typeof genWeaponCorridorTile !== "undefined") snap.genWeaponCorridorTile = _genClone(genWeaponCorridorTile); }catch(e){}
+  try{ if(typeof genVaultPlanned !== "undefined") snap.genVaultPlanned = genVaultPlanned; }catch(e){}
+  try{ if(typeof lastReliefFloor !== "undefined") snap.lastReliefFloor = lastReliefFloor; }catch(e){}
+  return snap;
+}
+function _genRestoreFloor(snap){
+  if(!snap) return;
+  try{ if(player && snap.playerX !== null && snap.playerX !== undefined){ player.x = snap.playerX; player.y = snap.playerY; } }catch(e){}
+  if(snap.grid !== null && snap.grid !== undefined){ grid = snap.grid; }
+  else { grid = []; enemies = []; items = []; floats = []; stairs = null; }
+  if(snap.enemies !== null && snap.enemies !== undefined) enemies = snap.enemies;
+  if(snap.items !== null && snap.items !== undefined) items = snap.items;
+  if(snap.floats !== null && snap.floats !== undefined) floats = snap.floats;
+  if(snap.stairs !== undefined) stairs = snap.stairs;
+  try{ if(typeof traps !== "undefined" && snap.traps !== null && snap.traps !== undefined) traps = snap.traps; }catch(e){}
+  try{ if(typeof secretRoom !== "undefined" && snap.secretRoom !== undefined) secretRoom = snap.secretRoom; }catch(e){}
+  try{ if(typeof merchant !== "undefined" && snap.merchant !== undefined) merchant = snap.merchant; }catch(e){}
+  try{ if(typeof merchantOpen !== "undefined") merchantOpen = snap.merchantOpen; }catch(e){}
+  try{ if(typeof shrines !== "undefined" && snap.shrines !== null && snap.shrines !== undefined) shrines = snap.shrines; }catch(e){}
+  try{ if(typeof vaults !== "undefined" && snap.vaults !== null && snap.vaults !== undefined) vaults = snap.vaults; }catch(e){}
+  try{ if(typeof fountains !== "undefined" && snap.fountains !== null && snap.fountains !== undefined) fountains = snap.fountains; }catch(e){}
+  try{ if(typeof genWeaponCorridorTile !== "undefined") genWeaponCorridorTile = snap.genWeaponCorridorTile; }catch(e){}
+  try{ if(typeof genVaultPlanned !== "undefined") genVaultPlanned = snap.genVaultPlanned; }catch(e){}
+  try{ if(typeof lastReliefFloor !== "undefined" && snap.lastReliefFloor !== null) lastReliefFloor = snap.lastReliefFloor; }catch(e){}
+  genPotionsBefore = snap.genPotionsBefore;
+  genDrunkBefore = snap.genDrunkBefore;
+  genPotionsPlaced = snap.genPotionsPlaced;
+  genWeaponDueIdx = snap.genWeaponDueIdx;
+}
 function genFloor(){
+  var snap = _genSnapshotFloor();
   var v = null;
+  var failReason = null;
   // WS-4 (Phase 4): relief tracking is per-attempt — a discarded attempt
   // must not leave a phantom relief note behind (pacing.js noteReliefFloor
   // runs inside genFloorAttempt). Each attempt restarts from the relief
@@ -33,12 +121,19 @@ function genFloor(){
   // stands. Guarded: pacing.js may be absent in a partial harness boot.
   var reliefBefore = (typeof lastReliefFloor !== "undefined") ? lastReliefFloor : 0;
   if(typeof lastGenFallback !== "undefined") lastGenFallback = false;
+  if(typeof lastGenFailure !== "undefined") lastGenFailure = null;
   for(var attempt = 1; attempt <= GEN_MAX_ATTEMPTS; attempt++){
     lastGenAttempts = attempt;
     if(typeof lastReliefFloor !== "undefined") lastReliefFloor = reliefBefore;
-    genFloorAttempt();
-    v = validateFloor();
-    if(v === true || (v && v.ok)) return;
+    try{
+      genFloorAttempt();
+      v = validateFloor();
+    }catch(e){
+      v = { ok:false, reason:"attempt threw: " + (e && e.message ? e.message : String(e)) };
+    }
+    if(v === true || (v && v.ok))
+      return { ok:true, fallback:false, attempts:attempt };
+    failReason = (v && v.reason) ? v.reason : "validation failed";
   }
   // MC-102: a failed generation must NEVER yield an invalid dungeon.
   // The old code kept the last (invalid) attempt with only a warning —
@@ -46,15 +141,37 @@ function genFloor(){
   // Build the guaranteed-valid rescue floor instead; it is validated
   // before it is kept, and the fallback is flagged (lastGenFallback)
   // so a systematic generation failure stays observable instead of
-  // being silently papered over. If even the rescue floor fails
-  // validation, fail loudly — a corrupt floor must never be served.
+  // being silently papered over.
   if(typeof console !== "undefined" && console.warn)
-    console.warn("genFloor: floor failed validation after " + GEN_MAX_ATTEMPTS + " attempts (" + (v && v.reason) + "); building fallback floor.");
-  genFallbackFloor();
-  var fv = validateFloor();
-  if(!(fv === true || (fv && fv.ok)))
-    throw new Error("genFloor: fallback floor failed validation (" + (fv && fv.reason) + ")");
-  if(typeof lastGenFallback !== "undefined") lastGenFallback = true;
+    console.warn("genFloor: floor failed validation after " + GEN_MAX_ATTEMPTS + " attempts (" + failReason + "); building fallback floor.");
+  try{
+    genFallbackFloor();
+    var fv = validateFloor();
+    if(fv === true || (fv && fv.ok)){
+      if(typeof lastGenFallback !== "undefined") lastGenFallback = true;
+      if(typeof lastGenFailure !== "undefined") lastGenFailure = null;
+      return { ok:true, fallback:true, attempts:GEN_MAX_ATTEMPTS };
+    }
+    failReason = "fallback floor failed validation (" + (fv && fv.reason) + ")";
+  }catch(e){
+    failReason = "fallback floor failed: " + (e && e.message ? e.message : String(e));
+  }
+  // MC-126: the fallback itself failed. The old code threw here, which
+  // left the application unusable with the previous floor already
+  // destroyed. Restore the last valid floor instead and report the
+  // failure — the caller decides the customer-facing recovery
+  // (descend rolls back, resetRun retries / returns to the menu, the
+  // boot backdrop builds a minimal static grid). A corrupt floor must
+  // still never be served.
+  _genRestoreFloor(snap);
+  if(typeof lastGenFallback !== "undefined") lastGenFallback = false;
+  if(typeof lastGenFailure !== "undefined")
+    lastGenFailure = { reason: failReason, floor: floorNum,
+      attempts: GEN_MAX_ATTEMPTS,
+      at: (typeof Date !== "undefined" && Date.now) ? Date.now() : 0 };
+  if(typeof console !== "undefined" && console.error)
+    console.error("genFloor: generation failed entirely (" + failReason + "); restored the previous floor.");
+  return { ok:false, reason: failReason, recovered:true, fallback:false };
 }
 
 /* MC-102 — guaranteed-valid rescue floor, used only when every
@@ -78,6 +195,7 @@ function genFallbackFloor(){
   genDrunkBefore = totalPotionsDrunk;
   genPotionsPlaced = 0;
   genWeaponDueIdx = null;
+  genWeaponCacheTile = null;
   if(typeof genVaultPlanned !== "undefined") genVaultPlanned = null;
   for(var y=0;y<ROWS;y++){ grid.push(new Array(COLS).fill(TILE_FLOOR)); }
   player.x = 1; player.y = 1;
@@ -113,13 +231,24 @@ function genFallbackFloor(){
       }
     }
   }
-  // The due weapon, when one is owed (same rule as genFloorAttempt:
-  // the next-tier pick for this floor, strictly above the player's).
-  if(!isBossFloor(floorNum) && player.weaponIdx < WEAPONS.length - 1
-     && typeof weaponIdxForFloor === "function"){
-    genWeaponDueIdx = weaponIdxForFloor(floorNum);
-    if(genWeaponDueIdx <= player.weaponIdx) genWeaponDueIdx = player.weaponIdx + 1;
-    items.push({ kind:"weapon", x:2, y:1, idx:genWeaponDueIdx });
+  // MC-121: the due weapon, when one is owed — the tier-ceiling
+  // contract (equipment.js weaponDueIdxForFloor): null when the player
+  // already holds the ceiling-top weapon for this floor. Then the
+  // weapon's tile holds a gold cache instead (same amount formula as
+  // the floor's ordinary gold piles; the amount draw occupies the
+  // stream position of the former due-pick draw). validateFloor()
+  // requires the due weapon only when one is owed (genWeaponDueIdx
+  // non-null), so a cache floor validates green.
+  genWeaponCacheTile = null;
+  if(!isBossFloor(floorNum) && typeof weaponDueIdxForFloor === "function"){
+    genWeaponDueIdx = weaponDueIdxForFloor(floorNum, player.weaponIdx);
+    if(genWeaponDueIdx !== null && genWeaponDueIdx !== undefined){
+      items.push({ kind:"weapon", x:2, y:1, idx:genWeaponDueIdx });
+    } else {
+      var fbCacheAmt = Math.round((rnd(5,20)+floorNum*3) * goldMult());
+      items.push({ kind:"gold", x:2, y:1, amt:fbCacheAmt });
+      genWeaponCacheTile = { x:2, y:1, amt:fbCacheAmt };
+    }
   }
   items.push({ kind:"potion", x:1, y:2 });
   genPotionsPlaced = 1;
@@ -237,6 +366,7 @@ function genFloorAttempt(){
   genDrunkBefore = totalPotionsDrunk;
   genPotionsPlaced = 0;
   genWeaponDueIdx = null;
+  genWeaponCacheTile = null;
   for(var y=0;y<ROWS;y++){ grid.push(new Array(COLS).fill(TILE_WALL)); }
 
   // Rooms
@@ -282,6 +412,17 @@ function genFloorAttempt(){
       if(dist(sx,sy,player.x,player.y) < (minD||2)) continue;
       if(stairs && sx===stairs.x && sy===stairs.y) continue;
       if(enemyAt(sx,sy) || itemAt(sx,sy)) continue;
+      // MC-121: the merchant tile is non-traversable (MC-110) and must
+      // never hold an enemy (phase8-ws2 V5). Every scatter call except
+      // the MC-087 vault top-up runs BEFORE the merchant is placed
+      // (merchant is null then, so this is a no-op there); the top-up
+      // scatters AFTER placeMerchant, and without this guard its
+      // ordinary enemy could land on the merchant tile — 2/10000
+      // phase8-ws2 cases on the fixed tree (F23, vault planned but
+      // unplaced), where the pre-fix stream never hit it. This is a
+      // placement-validity guard, not a balance change: it only rejects
+      // a tile no enemy may ever occupy.
+      if(typeof merchant !== "undefined" && merchant && sx === merchant.x && sy === merchant.y) continue;
       return {x:sx,y:sy};
     }
     return null;
@@ -455,31 +596,49 @@ function genFloorAttempt(){
   if(floorNum === 1 && !items.some(function(it){ return it.kind === "potion"; })){
     var gp2 = placeEssential(1); if(gp2) items.push({kind:"potion", x:gp2.x, y:gp2.y}); // floor 1 always has a potion
   }
-  if(!isBossFloor(floorNum) && player.weaponIdx < WEAPONS.length-1){
-    // WS-4: the due weapon is the next-tier pick for this floor (seeded
-    // rnd within the tier the floor band unlocks), clamped strictly above
-    // the current weapon so progression is monotonic — a player who
-    // skipped a pickup is never owed a downgrade. validateFloor()'s
-    // weapon-due check (genWeaponDueIdx) is unchanged and still green.
-    genWeaponDueIdx = weaponIdxForFloor(floorNum);
-    if(genWeaponDueIdx <= player.weaponIdx) genWeaponDueIdx = player.weaponIdx + 1;
+  // MC-121: the due weapon under the tier-ceiling contract
+  // (equipment.js weaponDueIdxForFloor) — guarded like the old
+  // weaponIdxForFloor call site: a partial boot without equipment.js
+  // owes no weapon and places no cache, instead of throwing.
+  if(!isBossFloor(floorNum) && typeof weaponDueIdxForFloor === "function"){
+    // the seeded within-tier pick, clamped up to current+1 but never
+    // above the floor's ceiling — or null when the player already
+    // holds the ceiling-top weapon, in which case NO out-of-tier
+    // weapon is generated merely to satisfy the monotonic rule. A
+    // player who skipped a pickup is still never owed a downgrade
+    // (the due idx is strictly above the current weapon whenever one
+    // is owed). validateFloor()'s weapon-due check (genWeaponDueIdx)
+    // is unchanged: it requires the due weapon only when one is owed,
+    // so a cache floor stays green.
+    // The cache amount draw below occupies the stream position of the
+    // former due-pick draw when no weapon is owed, so the scatter
+    // draws for the weapon tile — and every downstream generation
+    // draw — stay aligned with the pre-fix stream.
+    genWeaponDueIdx = weaponDueIdxForFloor(floorNum, player.weaponIdx);
+    var cacheAmt = null;
+    if(genWeaponDueIdx === null || genWeaponDueIdx === undefined)
+      cacheAmt = Math.round((rnd(5,20)+floorNum*3) * goldMult());
     // MC9 Step 1 (P3): on floors 1-2 the due weapon goes on the
     // stairs-route corridor out of the start room, so a beelining
     // player still finds it (60% of runs entered F3 on a tier-1
     // weapon because the old random scatter was easy to miss).
     // Falls back to the old random scatter when the corridor has no
     // free tile (or there is only one room); floors 3+ unchanged.
+    // MC-121: the same tile is computed when no weapon is owed — the
+    // gold cache goes exactly where the weapon would have gone.
     var wp = null;
     var wpFromCorridor = false;
     if(floorNum <= 2 && rooms.length >= 2) wp = corridorSpot(rooms[0], rooms[1]);
     if(wp) wpFromCorridor = true;
     if(!wp) wp = placeEssential(2);
-    if(wp) items.push({kind:"weapon", x:wp.x, y:wp.y, idx:genWeaponDueIdx});
+    if(wp && genWeaponDueIdx !== null && genWeaponDueIdx !== undefined)
+      items.push({kind:"weapon", x:wp.x, y:wp.y, idx:genWeaponDueIdx});
     // Test snapshot (declared in state.js, same style as
     // genWeaponDueIdx / lastGenAttempts): the corridor tile the due
-    // weapon was placed on, or null when it stayed at its scatter tile.
-    // Harnesses read this; gameplay never does.
-    genWeaponCorridorTile = wpFromCorridor ? {x:wp.x, y:wp.y} : null;
+    // weapon was placed on, or null when it stayed at its scatter tile
+    // (or when no weapon was due). Harnesses read this; gameplay
+    // never does.
+    genWeaponCorridorTile = (wpFromCorridor && genWeaponDueIdx !== null && genWeaponDueIdx !== undefined) ? {x:wp.x, y:wp.y} : null;
     // MC9 Wave C (§4.6 experiment #1, weapon lag): on floors 6-8 the
     // due weapon is the tier-3 pick (atk 13-16), but the random scatter
     // above leaves it unfound — mean weaponAtk stays 11.6-12.0 through
@@ -495,7 +654,8 @@ function genFloorAttempt(){
     // untouched; the weapon idx, count (one per floor) and pickup
     // rules are unchanged, so this creates no free weapon and no
     // repeat-acquisition path.
-    if(floorNum >= 6 && floorNum <= 8 && rooms.length >= 2){
+    if(floorNum >= 6 && floorNum <= 8 && rooms.length >= 2
+       && genWeaponDueIdx !== null && genWeaponDueIdx !== undefined){
       var cs = corridorSpot(rooms[0], rooms[1], true);
       if(cs){
         for(var wi = 0; wi < items.length; wi++){
@@ -506,6 +666,23 @@ function genFloorAttempt(){
           }
         }
       }
+    }
+    // MC-121: no weapon owed — a gold cache (one ordinary gold pile,
+    // same amount formula as the floor's other gold piles) at the tile
+    // the weapon would have occupied, so the corridor route stays
+    // worth walking and the floor keeps a normal exploration reward.
+    // On floors 6-8 the narrow corridor tile is preferred, mirroring
+    // the weapon relocate above; otherwise the scatter tile stands.
+    // This is the explicit alternative to an out-of-tier weapon: gold
+    // (not a potion — healing is load-bearing — and not a consumable).
+    if(wp && (genWeaponDueIdx === null || genWeaponDueIdx === undefined)){
+      var cacheTile = wp;
+      if(floorNum >= 6 && floorNum <= 8 && rooms.length >= 2){
+        var ccs = corridorSpot(rooms[0], rooms[1], true);
+        if(ccs) cacheTile = ccs;
+      }
+      items.push({kind:"gold", x:cacheTile.x, y:cacheTile.y, amt:cacheAmt});
+      genWeaponCacheTile = {x:cacheTile.x, y:cacheTile.y, amt:cacheAmt};
     }
   }
   if(isBossFloor(floorNum)){
