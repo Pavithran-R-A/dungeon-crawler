@@ -86,6 +86,12 @@ function ensureRelicFields(p){
   // null when no offer is pending. Lives on the player so the save
   // carries it with no second save path (see serializeRun).
   if(p.pendingRelicOffer === undefined) p.pendingRelicOffer = null;
+  // MC-119: the tile-entry step a pending offer interrupted
+  // ({x, y, from:"shrine"|"trap"}), resumed exactly once when the
+  // offer resolves (see turn-engine.js resumeDeferredTileEntry). Null
+  // when no step is deferred. Lives on the player so the save carries
+  // it with the offer (see serializeRun).
+  if(p.deferredTileEntry === undefined) p.deferredTileEntry = null;
   return p;
 }
 
@@ -469,7 +475,11 @@ function offerRelic(p, id, opts){
   var offer = { id:id,
     source:(opts && opts.source) || "field",
     price:(opts && typeof opts.price === "number") ? opts.price : 0,
-    unidentified:!!(opts && opts.unidentified) };
+    unidentified:!!(opts && opts.unidentified),
+    // MC-123: escrow — a merchant relic bought at the cap is held,
+    // not paid for, until the player takes it (resolveRelicOffer
+    // settles the price on accept; a reject costs nothing).
+    escrow:!!(opts && opts.escrow) };
   p.pendingRelicOffer = offer;
   if(typeof logMsg === "function"){
     if(offer.unidentified) logMsg("A strange relic is offered — its true nature is hidden. Your relic satchel is full (8 of 8): keep your build, or choose a relic to give up for it.");
@@ -481,6 +491,63 @@ function offerRelic(p, id, opts){
   return {ok:false, pending:true, offer:offer};
 }
 
+/* _preflightRelicReplacement(p, offer, replaceId) — MC-117. Prove the
+ * exchange computes before anything is mutated: the incoming relic's
+ * application and the outgoing relic's retirement delta must both run
+ * cleanly on scratch state. _relicEffectDelta applies the relic to a
+ * scratch player, so a throwing / non-function apply, or a retirement
+ * delta that cannot be computed, is caught here — with the offer still
+ * pending and the build untouched. Returns {ok:true} or
+ * {ok:false, reason}. Never throws. */
+function _preflightRelicReplacement(p, offer, replaceId){
+  try{
+    var incoming = _relicEffectDelta(offer.id);
+    if(!incoming) return {ok:false, reason:"incoming relic has no computable effect: " + offer.id};
+    var outgoing = _relicEffectDelta(replaceId);
+    if(!outgoing) return {ok:false, reason:"outgoing relic has no computable effect: " + replaceId};
+    return {ok:true};
+  }catch(e){
+    return {ok:false, reason:"replacement preflight failed: " + e.message};
+  }
+}
+
+/* _snapshotRelicState / _restoreRelicState — MC-117. The exact relic
+ * state applyRelic / _removeRelicEffect can touch: the carried list,
+ * the unidentified list, the apply-time receipts, every numeric effect
+ * field, and the found counters the acceptance bump moves. A restore
+ * puts the previous build back bit-for-bit (receipts included), so a
+ * failed exchange leaves no trace — not even a half-applied bonus.
+ * Never throws. */
+function _snapshotRelicState(p){
+  var snap = { relics: null, unidentified: null, deltas: null, fields: {}, stats: null };
+  try{
+    snap.relics = (p.relics || []).slice();
+    snap.unidentified = (p.unidentifiedRelics || []).slice();
+    try{ snap.deltas = JSON.parse(JSON.stringify(p.relicDeltas || {})); }catch(e){ snap.deltas = {}; }
+    for(var i=0;i<RELIC_EFFECT_FIELDS.length;i++){
+      var f = RELIC_EFFECT_FIELDS[i];
+      snap.fields[f] = p[f];
+    }
+    if(typeof runStats !== "undefined" && runStats){
+      snap.stats = { relicsFound: runStats.relicsFound, cursedRelicsFound: runStats.cursedRelicsFound };
+    }
+  }catch(e){}
+  return snap;
+}
+function _restoreRelicState(p, snap){
+  try{
+    if(!snap) return;
+    if(snap.relics) p.relics = snap.relics.slice();
+    if(snap.unidentified) p.unidentifiedRelics = snap.unidentified.slice();
+    if(snap.deltas) p.relicDeltas = JSON.parse(JSON.stringify(snap.deltas));
+    for(var f in snap.fields) p[f] = snap.fields[f];
+    if(snap.stats && typeof runStats !== "undefined" && runStats){
+      runStats.relicsFound = snap.stats.relicsFound;
+      runStats.cursedRelicsFound = snap.stats.cursedRelicsFound;
+    }
+  }catch(e){}
+}
+
 /* resolveRelicOffer(p, choice) — apply the player's decision exactly
  * once. choice: {action:"reject"} | {action:"replace", replaceId}.
  *   Exactly-once (MC-109/MC-085 pattern): the offer is cleared FIRST,
@@ -488,8 +555,12 @@ function offerRelic(p, id, opts){
  *   {ok:false} with no state change — a double dispatch can never
  *   double-remove or double-apply.
  *   reject: build untouched; the relic is gone. Free grants cost
- *     nothing; a merchant offer's gold stays spent (purchase-final,
- *     §1.5 of MC9_RELIC_CHOICE_EVIDENCE.md).
+ *     nothing; a merchant offer's gold is settled by its escrow flag
+ *     (MC-123): an escrowed offer was never paid for, so a reject
+ *     costs nothing — the offer is simply gone. A non-escrow merchant
+ *     offer (created directly, not through a purchase) keeps the old
+ *     purchase-final wording: nothing is refunded because nothing was
+ *     charged through this seam.
  *   replace: the chosen carried relic's bonus is removed exactly once
  *     (MC-113: _removeRelicEffect + receipt consumed, hp clamped to
  *     [1, maxhp] — a retirement can never kill the hero), then the
@@ -498,6 +569,15 @@ function offerRelic(p, id, opts){
  *     The relicFound / cursedRelicsFound bumps and the achievement
  *     event fire here, at acceptance — the relic only joins the build
  *     then. (Below-cap grants bump at their own call sites, as before.)
+ *   MC-117 transactional replacement: the old code cleared the offer
+ *   and removed the outgoing relic BEFORE applying the incoming one,
+ *   so a failed incoming application destroyed the previous valid
+ *   build. The exchange is now validated + preflighted before any
+ *   mutation, snapshotted, and rolled back on ANY failure — the offer
+ *   is restored with the build, so the player can retry or reject.
+ *   A successful resolution resumes the tile step the offer
+ *   interrupted (MC-119: resumeDeferredTileEntry); the resume sits
+ *   outside the rollback, so it can never undo a good replacement.
  * Returns {ok:true, action, replaced:<id|null>} or {ok:false, reason}.
  * Never throws. */
 function resolveRelicOffer(p, choice){
@@ -517,52 +597,131 @@ function resolveRelicOffer(p, choice){
         return {ok:false, reason:"cannot replace a relic not carried: " + replaceId};
       if(replaceId === offer.id)
         return {ok:false, reason:"cannot replace the offered relic with itself"};
+      // MC-117: the offered relic must not already be carried when the
+      // decision is made — the seams refuse the duplicate, but a
+      // forced duplicate must fail BEFORE any mutation, never
+      // mid-exchange (a mid-exchange refusal used to retire the
+      // outgoing relic and then report failure).
+      if(p.relics.indexOf(offer.id) !== -1)
+        return {ok:false, reason:"offered relic already carried: " + offer.id};
+      // MC-117 preflight: prove the incoming application and the
+      // outgoing retirement both compute, on scratch state, before
+      // anything is mutated. A failure here returns with the offer
+      // still pending and the build untouched.
+      var pre = _preflightRelicReplacement(p, offer, replaceId);
+      if(!pre.ok) return {ok:false, reason:pre.reason};
     }
-    // Clear first: exactly-once. Everything below runs at most once
-    // per offer, however many times this is dispatched.
-    p.pendingRelicOffer = null;
-    if(action === "reject"){
-      if(typeof logMsg === "function"){
-        if(offer.source === "merchant") logMsg("You decline to attune the " + relic.name + " — the merchant keeps your " + offer.price + " gold.");
-        else if(offer.unidentified) logMsg("You leave the strange relic behind — your build stays as it is.");
-        else logMsg("You leave the " + relic.name + " behind — your build stays as it is.");
+    // MC-123: an escrowed merchant offer is paid for ONLY on accept —
+    // so the purse must still hold the price at accept time. Check
+    // BEFORE the exactly-once clear: a refused accept leaves the
+    // offer pending and the build untouched (buys and re-rolls are
+    // gated while an offer is pending, so in live play the gold
+    // cannot have moved; this is the defensive backstop).
+    if(action === "replace" && offer.escrow && offer.source === "merchant"
+       && typeof offer.price === "number" && offer.price > 0){
+      var _goldNow = (typeof gold === "number") ? gold : 0;
+      if(_goldNow < offer.price)
+        return {ok:false, reason:"not enough gold to pay for the relic (" + offer.price + " gold, you have " + _goldNow + ")"};
+    }
+    // MC-124: the outgoing relic's display name is captured BEFORE it
+    // is removed — an unidentified outgoing relic must never be named
+    // in the exchange log (its identity is still hidden).
+    var _outgoingHidden = false;
+    var _outgoingName = replaceId;
+    if(action === "replace"){
+      try{
+        _outgoingHidden = (p.unidentifiedRelics || []).indexOf(replaceId) !== -1;
+        var _og = getRelic(replaceId);
+        _outgoingName = _og ? _og.name : replaceId;
+      }catch(e){}
+    }
+    if(_outgoingHidden) _outgoingName = "a strange relic";
+    // MC-117 snapshot: the exact relic state, so a failure anywhere
+    // in the mutation below restores the previous build bit-for-bit.
+    var snap = _snapshotRelicState(p);
+    var savedOffer = offer;
+    var result;
+    try{
+      // Clear first: exactly-once. Everything below runs at most once
+      // per offer, however many times this is dispatched.
+      p.pendingRelicOffer = null;
+      if(action === "reject"){
+        if(typeof logMsg === "function"){
+          if(offer.source === "merchant" && offer.escrow) logMsg("You decline the " + relic.name + " — the offer is gone, and your " + offer.price + " gold stays in your purse.");
+          else if(offer.source === "merchant") logMsg("You decline to attune the " + relic.name + " — the merchant keeps your " + offer.price + " gold.");
+          else if(offer.unidentified) logMsg("You leave the strange relic behind — your build stays as it is.");
+          else logMsg("You leave the " + relic.name + " behind — your build stays as it is.");
+        }
+        result = {ok:true, action:"reject", replaced:null};
+      } else {
+        // Replace: remove the chosen relic's bonus exactly once,
+        // mirroring applyRelic's retirement block (MC-074/MC-099).
+        // The display name is _outgoingName (captured before the
+        // removal, MC-124).
+        _removeRelicEffect(p, replaceId);
+        if(p.relicDeltas) delete p.relicDeltas[replaceId];
+        var ri = p.relics.indexOf(replaceId);
+        if(ri !== -1) p.relics.splice(ri, 1);
+        var ui = p.unidentifiedRelics.indexOf(replaceId);
+        if(ui !== -1) p.unidentifiedRelics.splice(ui, 1);
+        var applied = applyRelic(p, offer.id, offer.unidentified ? {hideIdentity:true} : undefined);
+        if(!applied || !applied.ok)
+          throw new Error("incoming apply failed: " + ((applied && applied.reason) || "unknown"));
+        // MC-123: settle an escrowed merchant offer HERE, on accept —
+        // the price is charged only once the relic actually joins the
+        // build, never before, and never on a failed application (a
+        // throw above rolls the exchange back with the gold untouched).
+        // This is also where the purchase is counted (merchantBuys /
+        // goldSpent) and chimed; the buy-time path deliberately does
+        // none of it. The gold-sufficiency check above ran before the
+        // clear, so this deduction cannot fail — but it is still
+        // guarded against a missing gold global.
+        if(offer.escrow && offer.source === "merchant" && typeof offer.price === "number" && offer.price > 0){
+          try{
+            if(typeof gold === "number") gold -= offer.price;
+          }catch(e){}
+          if(typeof bumpStat === "function"){ bumpStat("merchantBuys", 1); bumpStat("goldSpent", offer.price); }
+          if(typeof fireAchievementEvent === "function") fireAchievementEvent("merchantBuy");
+          if(typeof sfx !== "undefined" && typeof sfx.merchant === "function") sfx.merchant();
+          if(typeof sfx !== "undefined" && typeof sfx.coin === "function") sfx.coin();
+          if(typeof updateHUD === "function"){ try{ updateHUD(); }catch(e){} }
+          if(typeof renderMerchantOverlay === "function"){ try{ renderMerchantOverlay(); }catch(e){} }
+        }
+        if(typeof bumpStat === "function"){
+          bumpStat("relicsFound", 1);
+          if(relic.cursed) bumpStat("cursedRelicsFound", 1);
+        }
+        if(typeof fireAchievementEvent === "function") fireAchievementEvent("relic");
+        if(typeof logMsg === "function"){
+          if(offer.unidentified) logMsg("The strange relic takes the place of " + _outgoingName + " — its power fades with it.");
+          else if(offer.escrow && offer.source === "merchant") logMsg("You pay " + offer.price + " gold for the " + relic.name + " — it takes the place of " + _outgoingName + ".");
+          else logMsg("The " + relic.name + " takes the place of " + _outgoingName + " — its power fades with it.");
+        }
+        result = {ok:true, action:"replace", replaced:replaceId};
       }
+    }catch(e){
+      // MC-117 rollback: restore the previous build exactly and put
+      // the offer back, so the player can retry or reject. The
+      // exchange is atomic — never a half-exchanged build.
+      _restoreRelicState(p, snap);
+      p.pendingRelicOffer = savedOffer;
+      if(typeof logMsg === "function") logMsg("The " + relic.name + " slips away — the exchange fails, and your build is unchanged.");
       if(typeof renderRelicOfferOverlay === "function"){
-        try{ renderRelicOfferOverlay(); }catch(e){}
+        try{ renderRelicOfferOverlay(); }catch(e2){}
       }
-      return {ok:true, action:"reject", replaced:null};
-    }
-    // Replace: remove the chosen relic's bonus exactly once, mirroring
-    // applyRelic's retirement block (MC-074/MC-099).
-    var outgoing = getRelic(replaceId);
-    _removeRelicEffect(p, replaceId);
-    if(p.relicDeltas) delete p.relicDeltas[replaceId];
-    var ri = p.relics.indexOf(replaceId);
-    if(ri !== -1) p.relics.splice(ri, 1);
-    var ui = p.unidentifiedRelics.indexOf(replaceId);
-    if(ui !== -1) p.unidentifiedRelics.splice(ui, 1);
-    var applied = applyRelic(p, offer.id, offer.unidentified ? {hideIdentity:true} : undefined);
-    if(!applied || !applied.ok){
-      // Defensive: the incoming application cannot legitimately fail
-      // here (id known, not carried, room after the removal). If it
-      // does, the outgoing relic is already retired — log honestly
-      // and report the failure rather than silently restoring it.
-      if(typeof logMsg === "function") logMsg("The " + relic.name + " slips away as the " + (outgoing ? outgoing.name : replaceId) + " fades — the exchange fails.");
-      return {ok:false, reason:"incoming apply failed: " + ((applied && applied.reason) || "unknown")};
-    }
-    if(typeof bumpStat === "function"){
-      bumpStat("relicsFound", 1);
-      if(relic.cursed) bumpStat("cursedRelicsFound", 1);
-    }
-    if(typeof fireAchievementEvent === "function") fireAchievementEvent("relic");
-    if(typeof logMsg === "function"){
-      if(offer.unidentified) logMsg("The strange relic takes the place of the " + (outgoing ? outgoing.name : replaceId) + " — its power fades with it.");
-      else logMsg("The " + relic.name + " takes the place of the " + (outgoing ? outgoing.name : replaceId) + " — its power fades with it.");
+      return {ok:false, reason:"resolve failed, previous build restored: " + e.message};
     }
     if(typeof renderRelicOfferOverlay === "function"){
       try{ renderRelicOfferOverlay(); }catch(e){}
     }
-    return {ok:true, action:"replace", replaced:replaceId};
+    // MC-119: a step interrupted by this offer resumes now — the tile
+    // events deferred by the pending decision run exactly once. The
+    // resume is outside the rollback above: a failure there can never
+    // undo a replacement that already succeeded.
+    if(typeof resumeDeferredTileEntry === "function"){
+      try{ resumeDeferredTileEntry(); }catch(e){}
+    }
+    return result;
   }catch(e){ return {ok:false, reason:"resolve failed: " + e.message}; }
 }
 
@@ -607,7 +766,8 @@ function grantRelic(source, opts){
     // (the bump fires at acceptance in resolveRelicOffer).
     var result = offerRelic(player, relic.id, { source: source,
       price: (opts && typeof opts.price === "number") ? opts.price : 0,
-      unidentified: unidentified });
+      unidentified: unidentified,
+      escrow: !!(opts && opts.escrow) });
     if(result && result.pending) return relic;
     if(!result || !result.ok) return null;
     // Phase 8 F-2: a granted relic IS a found relic. Elite/shrine grants

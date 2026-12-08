@@ -190,12 +190,30 @@ function _maxGap(points, lo, hi){
 // resetRun afterwards.
 function _pacingCampaign(seed, diffId){
   if(typeof setDifficulty === "function") setDifficulty(diffId);
-  resetRun("knight");
+  var _reset = resetRun("knight");
+  if(!(_reset && _reset.ok)){
+    // MC-126: the diagnostic used to throw out of resetRun when
+    // generation failed; report the failure instead of dying, with
+    // the partial floor lists recorded so far (none — the run never
+    // started). Callers re-boot or resetRun afterwards, as before.
+    return { seed: seed, difficulty: diffId, reliefFloors: [],
+      relicFloors: [], maxReliefGap: null, maxRelicGap: null,
+      genFailed: true, genFailure: (_reset && _reset.reason) || "resetRun failed" };
+  }
   RNG.setSeed(seed);
   var reliefFloors = [], relicFloors = [];
   for(var f = 1; f <= LAST_FLOOR; f++){
     floorNum = f;
-    genFloor();
+    var _gen = null;
+    try{ _gen = genFloor(); }catch(e){ _gen = { ok:false, reason:"generation threw: " + (e && e.message ? e.message : String(e)) }; }
+    if(!(_gen && _gen.ok)){
+      return { seed: seed, difficulty: diffId,
+        reliefFloors: reliefFloors, relicFloors: relicFloors,
+        maxReliefGap: _maxGap(reliefFloors, 0, LAST_FLOOR),
+        maxRelicGap: _maxGap(relicFloors, 3, LAST_FLOOR),
+        genFailed: true, genFailure: (_gen && _gen.reason) || "generation failed",
+        failedFloor: f };
+    }
     var hasRelief = false;
     if(typeof merchant !== "undefined" && merchant) hasRelief = true;
     if(fountains.length) hasRelief = true;
@@ -214,7 +232,8 @@ function _pacingCampaign(seed, diffId){
     seed: seed, difficulty: diffId,
     reliefFloors: reliefFloors, relicFloors: relicFloors,
     maxReliefGap: _maxGap(reliefFloors, 0, LAST_FLOOR),
-    maxRelicGap: _maxGap(relicFloors, 3, LAST_FLOOR)
+    maxRelicGap: _maxGap(relicFloors, 3, LAST_FLOOR),
+    genFailed: false
   };
 }
 

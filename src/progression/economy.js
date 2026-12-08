@@ -7,6 +7,8 @@
  * Globals used: floorNum, player, gold, gameState, WEAPONS, merchant,
  *   merchantOpen, isMerchantAdjacent, logMsg, updateHUD, sfx,
  *   grantRelic (progression/relics.js, WS-4 — optional at call time),
+ *   weaponCeilingMaxIdx (progression/equipment.js, MC-121 — optional
+ *   at call time, falls back to the last weapon),
  *   document
  *
  * Load order (coordinator registers): after src/combat/combat.js (uses
@@ -28,16 +30,36 @@ var MERCHANT_FLOORS = [3, 8, 13, 18, 23];
 // The merchant always carries exactly 3 offers (design §1): a potion, a
 // weapon, and a relic. Prices scale with depth so gold stays meaningful
 // late in the run. Weapon offer is the next weapon up the ladder
-// (player.weaponIdx + 1, clamped to the last weapon).
+// (player.weaponIdx + 1) UNDER THE SAME TIER CEILING as floor
+// placement (MC-121: weaponCeilingMaxIdx) — at the ceiling top there is
+// no next weapon to sell, so the slot is sold out instead of offering
+// an out-of-tier weapon. The slot keeps its shape (type "weapon",
+// slot 1) and a floor-scaling price (the ceiling-top weapon's formula
+// price) so the 3-offer shape and the depth price scaling still hold;
+// buyItem() refuses sold slots before any gold check, so the price is
+// never charged.
 function buildMerchantStock(floorNumArg){
   var f = (typeof floorNumArg === "number") ? floorNumArg : floorNum;
-  var wIdx = Math.min(player.weaponIdx + 1, WEAPONS.length - 1);
+  var ceilingMax = (typeof weaponCeilingMaxIdx === "function")
+    ? weaponCeilingMaxIdx(f) : WEAPONS.length - 1;
+  var wIdx = player.weaponIdx + 1;
+  var weaponEntry;
+  if(wIdx > ceilingMax){
+    weaponEntry = { slot: 1, type: "weapon", name: "No finer weapon",
+      price: 25 + WEAPONS[ceilingMax].atk * 4 + f * 2,
+      desc: "Nothing in this tier beats your " +
+        (WEAPONS[player.weaponIdx] ? WEAPONS[player.weaponIdx].name : "weapon") +
+        " — the merchant has no finer weapon to sell.",
+      sold: true };
+  } else {
+    weaponEntry = { slot: 1, type: "weapon", idx: wIdx, name: WEAPONS[wIdx].name,
+      price: 25 + WEAPONS[wIdx].atk * 4 + f * 2,
+      desc: "Attack " + WEAPONS[wIdx].atk + ". Replaces your current weapon." };
+  }
   return [
     { slot: 0, type: "potion", name: "Potion", price: 15 + f * 3,
       desc: "Restores 16 HP when drunk (Q)." },
-    { slot: 1, type: "weapon", idx: wIdx, name: WEAPONS[wIdx].name,
-      price: 25 + WEAPONS[wIdx].atk * 4 + f * 2,
-      desc: "Attack " + WEAPONS[wIdx].atk + ". Replaces your current weapon." },
+    weaponEntry,
     { slot: 2, type: "relic", name: "Mystery Relic", price: 40 + f * 10,
       desc: "A relic from the merchant's hoard. (Relics: max 8 carried.)" }
   ];
@@ -85,10 +107,14 @@ function buyItem(playerArg, slot){
     if(typeof sfx !== "undefined" && sfx.bump) sfx.bump();
     return false;
   }
-  // §4.4: a relic purchase while an offer is pending is refused
-  // BEFORE deducting gold — the pending decision comes first (the
-  // merchant never charges for a relic that can never be granted).
-  if(entry.type === "relic" && p.pendingRelicOffer){
+  // §4.4: a purchase while an offer is pending is refused BEFORE
+  // deducting gold — the pending decision comes first. This covers
+  // every slot, not just relics: the dispatch gate blocks "buy" while
+  // an offer is pending, but the overlay buttons call buyItem()
+  // directly, so the seam itself must refuse (MC-123: without this,
+  // a potion bought under a pending escrow offer could spend the
+  // gold the escrowed relic is waiting for).
+  if(p.pendingRelicOffer){
     logMsg("Decide on the relic you were just offered first — the merchant waits.");
     if(typeof sfx !== "undefined" && sfx.bump) sfx.bump();
     return false;
@@ -119,14 +145,22 @@ function buyItem(playerArg, slot){
   // downgrade the player cannot undo (there is no sell-back). The bot
   // already refuses such offers (shopNow value rule); the game itself
   // must refuse them too, since the overlay buttons buy directly.
+  // MC-122: "stronger" is the shared weaponValue utility (reach /
+  // lifesteal / thorns / crit / pierce), not raw attack alone — a
+  // lower-attack weapon with a better special can be a real upgrade,
+  // and a higher-attack weapon can be a downgrade (Hexed Halberd
+  // 31.05 beats Soulrender 30.8 despite atk 27 < 28).
   if(entry.type === "weapon" && typeof entry.idx === "number"
-     && WEAPONS[entry.idx] && WEAPONS[p.weaponIdx]
-     && WEAPONS[entry.idx].atk <= WEAPONS[p.weaponIdx].atk){
-    logMsg("The " + entry.name + " (Attack " + WEAPONS[entry.idx].atk +
-      ") is no upgrade over your " + WEAPONS[p.weaponIdx].name +
-      " (Attack " + WEAPONS[p.weaponIdx].atk + ") — the merchant keeps it.");
-    if(typeof sfx !== "undefined" && sfx.bump) sfx.bump();
-    return false;
+     && WEAPONS[entry.idx] && WEAPONS[p.weaponIdx]){
+    var _wvOffered = (typeof weaponValueOrAtk === "function") ? weaponValueOrAtk(entry.idx) : WEAPONS[entry.idx].atk;
+    var _wvCurrent = (typeof weaponValueOrAtk === "function") ? weaponValueOrAtk(p.weaponIdx) : WEAPONS[p.weaponIdx].atk;
+    if(_wvOffered <= _wvCurrent){
+      logMsg("The " + entry.name + " (utility " + _wvOffered.toFixed(1) +
+        ") is no upgrade over your " + WEAPONS[p.weaponIdx].name +
+        " (utility " + _wvCurrent.toFixed(1) + ") — the merchant keeps it.");
+      if(typeof sfx !== "undefined" && sfx.bump) sfx.bump();
+      return false;
+    }
   }
   gold -= entry.price;
   if(entry.type === "potion"){
@@ -141,11 +175,19 @@ function buyItem(playerArg, slot){
     if(typeof sfx !== "undefined" && sfx.weapon) sfx.weapon();
     logMsg("You buy the " + entry.name + " for " + entry.price + " gold! Attack is now " + WEAPONS[entry.idx].atk + ". (" + gold + " gold left)");
   } else if(entry.type === "relic"){
-    // §4.4: the price rides into the offer (resolveRelicOffer needs
-    // it for the purchase-final log); the purchase itself completes
-    // here either way — at the cap the relic waits as a pending offer
-    // instead of silently retiring the oldest carried relic.
-    var relic = grantRelic("merchant", { price: entry.price });
+    // §4.4 + MC-123: the price rides into the offer (resolveRelicOffer
+    // needs it for the log). At the cap the purchase is ESCROW, not
+    // final: grantRelic opens a pending offer instead of silently
+    // retiring the oldest carried relic, and the gold is NOT spent
+    // yet — it is charged in resolveRelicOffer only when the player
+    // actually takes the relic. A reject costs nothing (the offer is
+    // simply gone); the slot is still marked sold below, so declining
+    // forfeits this offer, not the gold, and cannot re-draw for free.
+    // Below the cap the relic applies immediately and the purchase
+    // completes here, exactly as before.
+    var atCap = (typeof RELIC_MAX === "number")
+      ? ((p.relics || []).length >= RELIC_MAX) : false;
+    var relic = grantRelic("merchant", { price: entry.price, escrow: atCap });
     if(!relic){
       // Hook ran but granted nothing (e.g. relic cap / empty table):
       // refund in full rather than charging for air.
@@ -154,6 +196,20 @@ function buyItem(playerArg, slot){
       if(typeof sfx !== "undefined" && typeof sfx.coin === "function") sfx.coin();
       logMsg("The merchant shakes his head — no relic changes hands. Your gold is refunded.");
       return false;
+    }
+    if(atCap && p.pendingRelicOffer && p.pendingRelicOffer.source === "merchant"
+       && p.pendingRelicOffer.id === relic.id){
+      // Escrow: undo the deduction above — the price settles at
+      // accept time. No merchantBuys / goldSpent bump yet, no
+      // purchase chime yet; those happen in resolveRelicOffer.
+      gold += entry.price;
+      logMsg("The merchant sets the " + relic.name + " aside — " + entry.price +
+        " gold, paid only if you take it. Your satchel is full: choose a relic to give up, or keep your build and your gold.");
+      merchant.stock[slot] = { slot: entry.slot, type: entry.type, name: entry.name,
+                               price: entry.price, desc: entry.desc, sold: true };
+      updateHUD();
+      renderMerchantOverlay();
+      return true;
     }
     logMsg("You buy a relic for " + entry.price + " gold: " + relic.name + "! (" + gold + " gold left)");
   }
@@ -312,6 +368,16 @@ function rerollMerchantStock(){
     logMsg("Move next to the merchant to trade.");
     return false;
   }
+  // MC-123: a re-roll while an offer is pending would spend the gold
+  // an escrowed offer is waiting for — decide first (same rule as
+  // buyItem; the dispatch gate never reaches this direct call).
+  try{
+    if(typeof player !== "undefined" && player && player.pendingRelicOffer){
+      logMsg("Decide on the relic you were just offered first — the merchant waits.");
+      if(typeof sfx !== "undefined" && sfx.bump) sfx.bump();
+      return false;
+    }
+  }catch(e){}
   var cost = 10 + floorNum * 2;
   if(gold < cost){
     logMsg("Re-rolling the stock costs " + cost + " gold — you have " + gold + ".");
@@ -341,6 +407,15 @@ function openMerchant(){
     logMsg("Move next to the merchant to trade.");
     return false;
   }
+  // MC-125: the merchant must not open OVER a pending relic offer —
+  // its trap would replace the offer's trap and a keyboard player
+  // could no longer reach the decision. Decide first.
+  try{
+    if(typeof player !== "undefined" && player && player.pendingRelicOffer){
+      logMsg("Decide on the relic you were just offered first — the merchant waits.");
+      return false;
+    }
+  }catch(e){}
   merchantOpen = true;
   renderMerchantOverlay();
   var el = document.getElementById("merchantOverlay");
@@ -356,8 +431,31 @@ function closeMerchant(){
   if(el && el.classList) el.classList.add("hidden");
   // Phase 7 WS-3 (D-7.6): release the trap and return focus to the
   // canvas, so gameplay keys keep working after leaving the merchant.
-  try{ if(typeof releaseFocus === "function") releaseFocus(); }catch(e){}
-  try{ if(typeof focusEl === "function") focusEl(document.getElementById("game")); }catch(e){}
+  // MC-125: release ONLY when the merchant owns the trap — closing
+  // the merchant UNDER a pending relic offer must not drop the
+  // offer's trap (a keyboard player would lose the decision). And
+  // focus goes to the board only when no offer is pending; with an
+  // offer open, focus returns inside the offer (Keep Build).
+  var _offerPending = false;
+  try{
+    _offerPending = (typeof player !== "undefined" && player && !!player.pendingRelicOffer);
+  }catch(e){}
+  try{
+    if(typeof getFocusTrapState === "function" && typeof releaseFocus === "function"){
+      var _st = getFocusTrapState();
+      if(_st && _st.active && _st.overlayId === "merchantOverlay") releaseFocus();
+    }
+  }catch(e){}
+  try{
+    if(typeof focusEl === "function"){
+      if(_offerPending){
+        var _kb = document.getElementById("relicOfferKeepBtn");
+        if(_kb) focusEl(_kb);
+      } else {
+        focusEl(document.getElementById("game"));
+      }
+    }
+  }catch(e){}
   return true;
 }
 function toggleMerchant(){
@@ -378,13 +476,54 @@ function toggleMerchant(){
 // pending. Every DOM lookup is guarded so a missing element (partial
 // harness boot) never throws; a list element without appendChild
 // (stub DOM) falls back to plain text lines.
+//
+// MC-124: a carried UNIDENTIFIED relic renders as "Strange Relic
+// (unidentified)" with no name, desc or value — the old code printed
+// the full identity of every carried relic, leaking the mystery the
+// game intends to conceal until the next descend.
+// MC-125: the overlay is integrated with the focus system (focus.js):
+// opening traps Tab inside it and focuses Keep Build (the safe,
+// no-change default); closing releases the trap (focus returns to the
+// invoking element) and re-traps the merchant overlay when it is
+// still open underneath. The trap is engaged ONLY on the hidden ->
+// visible transition, so a re-render never yanks focus away from a
+// decision the player is already making, and released ONLY on the
+// visible -> hidden transition. The offer is also announced
+// assertively for screen readers (a11y.js announce()).
 function renderRelicOfferOverlay(){
   var overlay = null;
   try{ overlay = document.getElementById("relicOfferOverlay"); }catch(e){ return; }
   if(!overlay) return;
   var offer = (typeof player !== "undefined" && player) ? player.pendingRelicOffer : null;
+  var wasHidden = true;
+  try{ if(overlay.classList && typeof overlay.classList.contains === "function") wasHidden = overlay.classList.contains("hidden"); }catch(e){}
   if(!offer){
     if(overlay.classList) overlay.classList.add("hidden");
+    // MC-125: visible -> hidden transition only — release the offer's
+    // trap (focus returns to the invoking element), then re-trap the
+    // merchant overlay when it is still open underneath; otherwise
+    // focus returns to the board.
+    if(!wasHidden){
+      try{
+        if(typeof getFocusTrapState === "function" && typeof releaseFocus === "function"){
+          var st = getFocusTrapState();
+          if(st && st.active && st.overlayId === "relicOfferOverlay"){
+            releaseFocus();
+            var merchantStillOpen = false;
+            try{ merchantStillOpen = (typeof merchantOpen !== "undefined" && !!merchantOpen); }catch(e){}
+            if(merchantStillOpen){
+              var mEl = null;
+              try{ mEl = document.getElementById("merchantOverlay"); }catch(e){}
+              if(mEl && typeof trapFocus === "function") trapFocus(mEl);
+            } else if(typeof focusEl === "function"){
+              var gameEl = null;
+              try{ gameEl = document.getElementById("game"); }catch(e){}
+              if(gameEl) focusEl(gameEl);
+            }
+          }
+        }
+      }catch(e){}
+    }
     return;
   }
   if(overlay.classList) overlay.classList.remove("hidden");
@@ -393,38 +532,68 @@ function renderRelicOfferOverlay(){
   try{ incEl = document.getElementById("relicOfferIncoming"); }catch(e){}
   if(incEl){
     var incVal = (typeof relicValue === "function") ? relicValue(offer.id) : 0;
-    incEl.textContent = offer.unidentified
-      ? "A strange relic is offered — its true nature is hidden until you take it. (Value unknown)"
-      : "Offered: " + (incoming ? incoming.name : offer.id) + " — " + (incoming ? incoming.desc : "") + " (value " + incVal.toFixed(1) + ")" +
-        (offer.source === "merchant" ? " — you paid " + offer.price + " gold for it; the purchase is final." : "");
+    if(offer.unidentified){
+      incEl.textContent = "A strange relic is offered — its true nature is hidden until you take it. (Value unknown)" +
+        ((offer.source === "merchant" && offer.escrow) ? " " + offer.price + " gold held: paid only if you take it." : "");
+    } else {
+      incEl.textContent = "Offered: " + (incoming ? incoming.name : offer.id) + " — " + (incoming ? incoming.desc : "") + " (value " + incVal.toFixed(1) + ")" +
+        ((offer.source === "merchant" && offer.escrow) ? " — " + offer.price + " gold held: paid only if you take it; decline and the offer is gone, your gold stays with you." :
+         (offer.source === "merchant" ? " — you paid " + offer.price + " gold for it; the purchase is final." : ""));
+    }
   }
   var listEl = null;
   try{ listEl = document.getElementById("relicOfferList"); }catch(e){}
-  if(!listEl) return;
-  var carried = (player.relics || []).slice();
-  var lines = [];
-  for(var i = 0; i < carried.length; i++){
-    var r = (typeof getRelic === "function") ? getRelic(carried[i]) : null;
-    var v = (typeof relicValue === "function") ? relicValue(carried[i]) : 0;
-    lines.push((i + 1) + ". " + (r ? r.name : carried[i]) + " — " + (r ? r.desc : "") + " (value " + v.toFixed(1) + ")");
-  }
-  // Clear the previous buttons (real DOM) or text (stub DOM).
-  try{ listEl.innerHTML = ""; }catch(e){}
-  if(typeof listEl.appendChild === "function" && typeof document.createElement === "function"){
-    for(var j = 0; j < carried.length; j++){
-      (function(idx, rid){
-        var btn = document.createElement("button");
-        btn.textContent = lines[idx] + " — replace";
-        if(btn.classList && btn.classList.add) btn.classList.add("bigbtn");
-        btn.addEventListener("click", function(){
-          if(typeof dispatchAction === "function")
-            dispatchAction("relicOffer", { action:"replace", replaceId:rid });
-        });
-        listEl.appendChild(btn);
-      })(j, carried[j]);
+  if(listEl){
+    var carried = (player.relics || []).slice();
+    // MC-124: unidentified carried relics stay hidden here, exactly as
+    // in the inventory (screens.js showInventory) — name, desc and
+    // measured value are all concealed, not just the name.
+    var hiddenCarried = (player.unidentifiedRelics || []).slice();
+    var lines = [];
+    for(var i = 0; i < carried.length; i++){
+      if(hiddenCarried.indexOf(carried[i]) !== -1){
+        lines.push((i + 1) + ". Strange Relic (unidentified) — its nature is hidden. (value unknown)");
+        continue;
+      }
+      var r = (typeof getRelic === "function") ? getRelic(carried[i]) : null;
+      var v = (typeof relicValue === "function") ? relicValue(carried[i]) : 0;
+      lines.push((i + 1) + ". " + (r ? r.name : carried[i]) + " — " + (r ? r.desc : "") + " (value " + v.toFixed(1) + ")");
     }
-  } else {
-    listEl.textContent = lines.join("\n");
+    // Clear the previous buttons (real DOM) or text (stub DOM).
+    try{ listEl.innerHTML = ""; }catch(e){}
+    if(typeof listEl.appendChild === "function" && typeof document.createElement === "function"){
+      for(var j = 0; j < carried.length; j++){
+        (function(idx, rid){
+          var btn = document.createElement("button");
+          btn.textContent = lines[idx] + " — replace";
+          if(btn.classList && btn.classList.add) btn.classList.add("bigbtn");
+          btn.addEventListener("click", function(){
+            if(typeof dispatchAction === "function")
+              dispatchAction("relicOffer", { action:"replace", replaceId:rid });
+          });
+          listEl.appendChild(btn);
+        })(j, carried[j]);
+      }
+    } else {
+      listEl.textContent = lines.join("\n");
+    }
+  }
+  // MC-125: hidden -> visible transition only — trap Tab inside the
+  // offer, focus Keep Build (the safe default), and announce the
+  // decision assertively so a screen-reader user knows play is
+  // waiting on this choice.
+  if(wasHidden){
+    try{ if(typeof trapFocus === "function") trapFocus(overlay); }catch(e){}
+    try{
+      var kb = document.getElementById("relicOfferKeepBtn");
+      if(kb && typeof focusEl === "function") focusEl(kb);
+    }catch(e){}
+    try{
+      if(typeof announce === "function"){
+        var aName = (offer.unidentified || !incoming) ? "a strange relic" : "the " + incoming.name;
+        announce("A relic is offered: " + aName + ". Your satchel is full — choose a relic to give up for it, or keep your build.", "assertive");
+      }
+    }catch(e){}
   }
 }
 
@@ -460,8 +629,35 @@ function renderMerchantOverlay(){
   var lines = merchant.stock.map(function(entry, i){
     if(!entry) return (i + 1) + ". — sold out —";
     if(entry.sold) return (i + 1) + ". " + entry.name + " — SOLD";
-    return (i + 1) + ". " + entry.name + " — " + entry.price + " gold — " + entry.desc;
+    var line = (i + 1) + ". " + entry.name + " — " + entry.price + " gold — " + entry.desc;
+    // MC-122: a weapon offer shows the tactical comparison against
+    // what the hero carries — names, specials and the shared utility
+    // value on both sides — so the choice is intentional, not a raw
+    // attack number alone.
+    if(entry.type === "weapon" && typeof entry.idx === "number"
+       && WEAPONS[entry.idx] && typeof player !== "undefined" && player
+       && WEAPONS[player.weaponIdx]
+       && typeof weaponValueOrAtk === "function"
+       && typeof weaponSpecialText === "function"){
+      var _cur = WEAPONS[player.weaponIdx], _off = WEAPONS[entry.idx];
+      var _cv = weaponValueOrAtk(player.weaponIdx), _ov = weaponValueOrAtk(entry.idx);
+      line += " Your " + _cur.name + " (Attack " + _cur.atk + ", " + weaponSpecialText(player.weaponIdx) +
+        ") rates " + _cv.toFixed(1) + "; this one (Attack " + _off.atk + ", " + weaponSpecialText(entry.idx) +
+        ") rates " + _ov.toFixed(1) + " — " + (_ov > _cv ? "an upgrade" : "no upgrade");
+    }
+    return line;
   });
+  // MC-123: pre-purchase disclosure — while the satchel is full, the
+  // Mystery Relic is an escrow purchase, stated before the player
+  // commits any gold.
+  try{
+    if(merchant.stock[2] && !merchant.stock[2].sold
+       && typeof player !== "undefined" && player
+       && typeof RELIC_MAX === "number"
+       && (player.relics || []).length >= RELIC_MAX){
+      lines.push("Your satchel is full (8 of 8): the Mystery Relic is held, not sold outright — you pay its price only if you take it; declining forfeits this offer, not your gold.");
+    }
+  }catch(e){}
   stockEl.textContent = lines.join("\n");
 }
 
