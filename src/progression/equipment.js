@@ -3,7 +3,8 @@
  * Globals defined: WEAPONS, WEAPON_TIER_SIZE, WEAPON_MAX_TIER,
  *   tierOf, tierStart, tierForFloor, weaponIdxForFloor, weaponValue,
  *   weaponSpecialText, weaponValueOrAtk (MC-122),
- *   weaponCeilingMaxIdx, weaponDueIdxForFloor (MC-121)
+ *   weaponCeilingMaxIdx, weaponDueIdxForFloor (MC-121),
+ *   weaponNextUpgradeIdx (MC-LADDER)
  * Globals used: rnd (core/rng.js — seeded gameplay RNG)
  *
  * Owns the weapon table. Replaces the 5-sword table formerly in
@@ -30,7 +31,11 @@
  * weaponCeilingMaxIdx(f) is the highest idx permitted on floor f, and
  * weaponDueIdxForFloor(f, current) returns null when the player
  * already holds it — no out-of-tier weapon is ever generated merely
- * to satisfy the monotonic rule. Tier-1 weapons 1-3 (indices 1, 2, 3)
+ * to satisfy the monotonic rule. MC-LADDER: the due weapon is also
+ * always a UTILITY upgrade (weaponValue) over the carried weapon —
+ * the pick is advanced past the four utility inversions, and null is
+ * returned when no utility-superior weapon exists in the band
+ * (Hexed Halberd on F16-20). Tier-1 weapons 1-3 (indices 1, 2, 3)
  * are therefore not placed by genFloorAttempt(); they are the class
  * starting-weapon pool (WS-2) and merchant stock (WS-5).
  *
@@ -207,15 +212,84 @@ function weaponIdxForFloor(f){
 //     weapon is always strictly above the current weapon AND never
 //     above the ceiling. Existing equipment is never touched: the
 //     contract only governs what is newly generated or offered.
+//
+// MC-LADDER — the utility-aware ladder (W-LADDER, Wave D round 2; see
+// MC9_LADDER_EVIDENCE.md §1 for the design and the rung analysis).
+// The ceiling contract above still advances by raw INDEX, while
+// "better" is utility (MC-122 weaponValue) — and the two disagree at
+// four adjacent inversions (Ember Axe 16.1 -> Thornbrand 15.67,
+// Doomhammer 21.85 -> Bloodmoon 21.5, Hexed Halberd 31.05 ->
+// Soulrender 30.8, Bane 34.5 -> Edge 34.4). The old rule therefore
+// offered a weapon the MC-105 utility refusal would never let the
+// player take, wasting the offer slot (merchant) or the due slot
+// (floor) until the next band. The ladder rule, one helper:
+//   weaponNextUpgradeIdx(fromIdx, currentIdx, ceilingMax) — the first
+//     idx strictly above fromIdx and <= ceilingMax whose utility
+//     exceeds the utility of currentIdx, or null when none exists.
+//   weaponDueIdxForFloor — the seeded pick, clamped as before, then
+//     ADVANCED past any idx whose utility does not beat the carried
+//     weapon, up to the first utility-superior idx (or null when none
+//     exists within the ceiling). When no utility-superior weapon
+//     exists in the band at all it returns null WITHOUT drawing the
+//     pick, so the caller's cache-amount draw keeps the RNG stream
+//     aligned with the pre-ladder stream (same 1-for-1 shape as
+//     MC-121: one draw consumed in the weapon block either way).
+//   buildMerchantStock (economy.js) — the base weapon offer is the
+//     next UTILITY rung (weaponNextUpgradeIdx from the carried
+//     weapon), not idx+1; sold out exactly when no utility-superior
+//     weapon exists within the floor's ceiling.
+// The ladder SKIPS inversions instead of requiring the player to buy
+// through them: buying a utility downgrade never unlocks a better
+// next offer than holding the better weapon (same ceiling, lower
+// threshold, and the first utility-superior idx above the lower idx
+// is one the holder's own scan also reaches), so no "rung to climb"
+// purchase is ever needed, and MC-105 keeps refusing genuine
+// non-upgrades. Hexed Halberd is the only band utility-max that is
+// not the band's top idx, so holding it is the only state with no
+// next rung inside its band: merchant sold out + floor gold cache
+// until F21 — the honest "best in band" state, not a stall. The
+// within-tier random pick is preserved whenever it is already a
+// utility upgrade, so special-effect variety inside a tier is
+// unchanged. The reroll stock is NOT part of the ladder (random
+// tier-band draw, unchanged); MC-105 still refuses a lower-utility
+// reroll draw, and the comparison line still says "no upgrade" for it.
 function weaponCeilingMaxIdx(f){
   return tierStart(tierForFloor(f)) + WEAPON_TIER_SIZE - 1;
+}
+
+function weaponNextUpgradeIdx(fromIdx, currentIdx, ceilingMax){
+  var cur = Math.max(0, Math.min(WEAPONS.length - 1, Math.floor(currentIdx)));
+  var ceil = Math.max(0, Math.min(WEAPONS.length - 1, Math.floor(ceilingMax)));
+  var curVal = weaponValue(cur);
+  var start = Math.max(Math.floor(fromIdx), cur) + 1;
+  for(var i = start; i <= ceil; i++){
+    if(weaponValue(i) > curVal) return i;
+  }
+  return null;
 }
 
 function weaponDueIdxForFloor(f, currentIdx){
   var cur = Math.max(0, Math.min(WEAPONS.length - 1, Math.floor(currentIdx)));
   var ceiling = weaponCeilingMaxIdx(f);
   if(cur >= ceiling) return null;
+  // LADDER: nothing in this band beats the carried weapon — nothing
+  // is owed, and no pick is drawn (the caller's cache-amount draw
+  // keeps the RNG stream aligned; see the header comment above).
+  // The only holding this bites for is Hexed Halberd (idx 18) on
+  // F16-20: the band's utility-max, which is not its top idx.
+  if(weaponNextUpgradeIdx(cur, cur, ceiling) === null) return null;
   var pick = weaponIdxForFloor(f);
   if(pick <= cur) pick = cur + 1;
+  // LADDER: advance past any pick whose utility does not beat the
+  // carried weapon (the four inversions), up to the first
+  // utility-superior idx. Defensive null: unreachable for the
+  // current table given the pre-check above (a superior idx always
+  // exists somewhere above current), but the invariant "due is
+  // always a utility upgrade or null" must not depend on the table.
+  if(weaponValueOrAtk(pick) <= weaponValueOrAtk(cur)){
+    var nxt = weaponNextUpgradeIdx(pick, cur, ceiling);
+    if(nxt === null) return null;
+    pick = nxt;
+  }
   return pick;
 }

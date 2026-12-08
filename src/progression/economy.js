@@ -7,8 +7,9 @@
  * Globals used: floorNum, player, gold, gameState, WEAPONS, merchant,
  *   merchantOpen, isMerchantAdjacent, logMsg, updateHUD, sfx,
  *   grantRelic (progression/relics.js, WS-4 — optional at call time),
- *   weaponCeilingMaxIdx (progression/equipment.js, MC-121 — optional
- *   at call time, falls back to the last weapon),
+ *   weaponCeilingMaxIdx, weaponNextUpgradeIdx (progression/
+ *   equipment.js, MC-121 / MC-LADDER — optional at call time, fall
+ *   back to the last weapon / idx+1),
  *   document
  *
  * Load order (coordinator registers): after src/combat/combat.js (uses
@@ -29,22 +30,35 @@ var MERCHANT_FLOORS = [3, 8, 13, 18, 23];
 
 // The merchant always carries exactly 3 offers (design §1): a potion, a
 // weapon, and a relic. Prices scale with depth so gold stays meaningful
-// late in the run. Weapon offer is the next weapon up the ladder
-// (player.weaponIdx + 1) UNDER THE SAME TIER CEILING as floor
-// placement (MC-121: weaponCeilingMaxIdx) — at the ceiling top there is
-// no next weapon to sell, so the slot is sold out instead of offering
-// an out-of-tier weapon. The slot keeps its shape (type "weapon",
-// slot 1) and a floor-scaling price (the ceiling-top weapon's formula
-// price) so the 3-offer shape and the depth price scaling still hold;
-// buyItem() refuses sold slots before any gold check, so the price is
-// never charged.
+// late in the run. Weapon offer is the next weapon up the ladder UNDER
+// THE SAME TIER CEILING as floor placement (MC-121:
+// weaponCeilingMaxIdx) — and, since MC-LADDER, the next UTILITY rung
+// (equipment.js weaponNextUpgradeIdx), not raw idx+1: the first weapon
+// above the carried one whose weaponValue beats it, skipping the four
+// utility inversions (Ember->Thornbrand, Doomhammer->Bloodmoon,
+// Halberd->Soulrender, Bane->Edge) instead of offering a weapon the
+// MC-105 utility refusal would never let the player buy. When no
+// utility-superior weapon exists within the ceiling — holding the
+// ceiling-top weapon, or holding Hexed Halberd, the band's utility-max
+// — there is no next weapon to sell, so the slot is sold out instead
+// of offering an out-of-tier or downgrade weapon. The slot keeps its
+// shape (type "weapon", slot 1) and a floor-scaling price (the
+// ceiling-top weapon's formula price) so the 3-offer shape and the
+// depth price scaling still hold; buyItem() refuses sold slots before
+// any gold check, so the price is never charged. The stock stays
+// deterministic for a given floor + weapon (pure arithmetic, NO rnd
+// draw, M-01b intact). The reroll stock is NOT the ladder (random
+// tier-band draw, unchanged); MC-105 still refuses a lower-utility
+// reroll draw.
 function buildMerchantStock(floorNumArg){
   var f = (typeof floorNumArg === "number") ? floorNumArg : floorNum;
   var ceilingMax = (typeof weaponCeilingMaxIdx === "function")
     ? weaponCeilingMaxIdx(f) : WEAPONS.length - 1;
-  var wIdx = player.weaponIdx + 1;
+  var wIdx = (typeof weaponNextUpgradeIdx === "function")
+    ? weaponNextUpgradeIdx(player.weaponIdx, player.weaponIdx, ceilingMax)
+    : player.weaponIdx + 1;
   var weaponEntry;
-  if(wIdx > ceilingMax){
+  if(wIdx === null || wIdx > ceilingMax){
     weaponEntry = { slot: 1, type: "weapon", name: "No finer weapon",
       price: 25 + WEAPONS[ceilingMax].atk * 4 + f * 2,
       desc: "Nothing in this tier beats your " +
@@ -587,6 +601,16 @@ function renderRelicOfferOverlay(){
     try{
       var kb = document.getElementById("relicOfferKeepBtn");
       if(kb && typeof focusEl === "function") focusEl(kb);
+    }catch(e){}
+    // MC-125 live finding §6: focusing Keep Build scrolls the card to
+    // its bottom in a real browser (content ~925px vs a ~560px cap),
+    // hiding the title, the offered-relic line and the first replace
+    // buttons from mouse users. Reset the card to the top AFTER
+    // focusing — focus itself stays on Keep Build.
+    try{
+      var card = (overlay && typeof overlay.querySelector === "function")
+        ? overlay.querySelector(".card") : null;
+      if(card) card.scrollTop = 0;
     }catch(e){}
     try{
       if(typeof announce === "function"){
