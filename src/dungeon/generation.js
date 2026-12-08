@@ -233,12 +233,14 @@ function genFallbackFloor(){
   }
   // MC-121: the due weapon, when one is owed — the tier-ceiling
   // contract (equipment.js weaponDueIdxForFloor): null when the player
-  // already holds the ceiling-top weapon for this floor. Then the
-  // weapon's tile holds a gold cache instead (same amount formula as
-  // the floor's ordinary gold piles; the amount draw occupies the
-  // stream position of the former due-pick draw). validateFloor()
-  // requires the due weapon only when one is owed (genWeaponDueIdx
-  // non-null), so a cache floor validates green.
+  // already holds the ceiling-top weapon for this floor. MC-LADDER:
+  // also null when the player holds the band's utility-max (Hexed
+  // Halberd on F16-20) — no utility-superior weapon exists in the
+  // band. Then the weapon's tile holds a gold cache instead (same
+  // amount formula as the floor's ordinary gold piles; the amount
+  // draw occupies the stream position of the former due-pick draw).
+  // validateFloor() requires the due weapon only when one is owed
+  // (genWeaponDueIdx non-null), so a cache floor validates green.
   genWeaponCacheTile = null;
   if(!isBossFloor(floorNum) && typeof weaponDueIdxForFloor === "function"){
     genWeaponDueIdx = weaponDueIdxForFloor(floorNum, player.weaponIdx);
@@ -604,12 +606,16 @@ function genFloorAttempt(){
     // the seeded within-tier pick, clamped up to current+1 but never
     // above the floor's ceiling — or null when the player already
     // holds the ceiling-top weapon, in which case NO out-of-tier
-    // weapon is generated merely to satisfy the monotonic rule. A
-    // player who skipped a pickup is still never owed a downgrade
-    // (the due idx is strictly above the current weapon whenever one
-    // is owed). validateFloor()'s weapon-due check (genWeaponDueIdx)
-    // is unchanged: it requires the due weapon only when one is owed,
-    // so a cache floor stays green.
+    // weapon is generated merely to satisfy the monotonic rule.
+    // MC-LADDER: the pick is additionally advanced past any idx
+    // whose utility does not beat the carried weapon, and null when
+    // no utility-superior weapon exists in the band (Hexed Halberd
+    // on F16-20). A player who skipped a pickup is still never owed
+    // a downgrade (the due idx is strictly above the current weapon
+    // AND a utility upgrade whenever one is owed). validateFloor()'s
+    // weapon-due check (genWeaponDueIdx) is unchanged: it requires
+    // the due weapon only when one is owed, so a cache floor stays
+    // green.
     // The cache amount draw below occupies the stream position of the
     // former due-pick draw when no weapon is owed, so the scatter
     // draws for the weapon tile — and every downstream generation
