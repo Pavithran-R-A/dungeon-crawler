@@ -182,9 +182,11 @@ function dispatchAction(type, payload){
   // resolved via "relicOffer" (which passes this gate: it is not a
   // board action). "merchant" is NOT blocked: closing the merchant
   // overlay is UI, and buying is refused inside buyItem while an
-  // offer is pending. Pause / inventory / suspend are UI paths, not
-  // dispatch actions, so the player can always suspend with an offer
-  // pending. Resolving costs no turn.
+  // offer is pending. Pause / inventory are UI paths, not dispatch
+  // actions — but showPause / showInventory themselves refuse while
+  // an offer is pending (MC-125: the decision comes first, then the
+  // pause menu; suspend stays reachable the moment the offer is
+  // resolved). Resolving costs no turn.
   if(typeof player !== "undefined" && player && player.pendingRelicOffer){
     if(type === "move" || type === "attack" || type === "drink" ||
        type === "bomb" || type === "bandage" || type === "smoke" ||
