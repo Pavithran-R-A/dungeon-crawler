@@ -50,7 +50,10 @@
 //   V10 Potions: >=1 potion item on every floor (floor 1 and boss
 //       floors are hard guarantees; other floors place rnd(1,2)).
 //   V11 Weapon due: on non-boss floors with weaponIdx < 23, a weapon
-//       item with idx == genWeaponDueIdx (> player.weaponIdx) exists.
+//       item with idx == genWeaponDueIdx (> player.weaponIdx) exists —
+//       except (MC-121) when the player already holds the ceiling-top
+//       weapon for the floor, in which case nothing is owed and a gold
+//       cache stands in for the weapon.
 //   V12 Shrines / vaults / fountains (when present): on free floor
 //       tiles, never on the player tile or stairs; vault rect inside
 //       the grid with a relic item + elite guard.
@@ -321,10 +324,16 @@ function validateCase(G) {
   const potions = G.items.filter((i) => i.kind === 'potion').length;
   if (potions < 1) defects.push('V10 no potion on floor ' + f);
 
-  // V11: weapon due.
+  // V11: weapon due. MC-121: no weapon is owed when the player already
+  // holds the ceiling-top weapon for this floor — the gold cache stands
+  // in for the weapon, and validateFloor() requires the due weapon only
+  // when one is owed. Anything else (no due weapon while a better
+  // within-ceiling weapon exists) is still a defect.
   if (!isBoss && G.player.weaponIdx < G.WEAPONS.length - 1) {
-    if (G.genWeaponDueIdx === null || G.genWeaponDueIdx === undefined) defects.push('V11 no weapon due on floor ' + f);
-    else {
+    if (G.genWeaponDueIdx === null || G.genWeaponDueIdx === undefined) {
+      var ceilMax = (G.tierForFloor(f) - 1) * 4 + 3;
+      if (G.player.weaponIdx < ceilMax) defects.push('V11 no weapon due on floor ' + f);
+    } else {
       if (G.genWeaponDueIdx <= G.player.weaponIdx) defects.push('V11 weapon due idx ' + G.genWeaponDueIdx + ' not above current ' + G.player.weaponIdx);
       const found = G.items.some((i) => i.kind === 'weapon' && i.idx === G.genWeaponDueIdx);
       if (!found) defects.push('V11 weapon due (idx ' + G.genWeaponDueIdx + ') missing on floor ' + f);

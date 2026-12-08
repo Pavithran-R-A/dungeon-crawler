@@ -347,6 +347,17 @@ function stagedSaveWithMilestones(diff, floor, claimed, bonus) {
   G.player.milestoneBoons = claimed.slice();
   G.player.milestoneBonus = { atk: bonus.atk, maxHp: bonus.maxHp,
     potionBonus: bonus.potionBonus, thorns: bonus.thorns, lifesteal: bonus.lifesteal };
+  // MC-127: the validator now cross-checks claims against the recorded
+  // progression history (save.stats.floorsReached / bossesSlain), so
+  // the staged history must be consistent with the staged claims —
+  // exactly what a real save carries (a run on floor N reached N and
+  // slew one boss per claimed milestone). A staged save with a
+  // deliberately inconsistent history belongs in mc9-mc126-127.cjs,
+  // which owns the history-rejection cases.
+  if (G.runStats) {
+    G.runStats.floorsReached = floor;
+    G.runStats.bossesSlain = claimed.length;
+  }
   // Keep maxhp consistent with the staged bonus (a real save always is).
   const json = G.serializeRun();
   return JSON.parse(json);

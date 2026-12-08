@@ -13,7 +13,9 @@
 //   R1  relicValue ranking (shared bot + UI compare)
 //   R2  offer creation (below cap / at cap / duplicate / second offer)
 //   R3  resolve replace (exactness, MC-113 hurt case, cursed, unidentified)
-//   R4  resolve reject (build untouched, merchant purchase-final)
+//   R4  resolve reject (build untouched, merchant escrow — MC-123:
+//       a rejected merchant offer costs nothing; the price settles
+//       only on accept)
 //   R5  exactly-once resolution (double dispatch, invalid replaceId)
 //   R6  dispatch modal gate + keyboard 1-8/0 + overlay buttons
 //   R7  save round-trip: pending offer survives suspend/resume;
@@ -376,17 +378,29 @@ const BOT8 = ['golden-chalice', 'swift-boots', 'thornmail', 'keen-eye',
   check('R4 unknown action refused, offer still pending',
     bad.ok === false && p.pendingRelicOffer && p.pendingRelicOffer.id === 'titan-grip',
     JSON.stringify(bad));
-  // Merchant reject: purchase-final — gold stays spent.
+  // Merchant reject: MC-123 escrow — a merchant offer bought at the
+  // cap is held, not paid for, until accept; a reject costs nothing
+  // (the offer is simply gone). A direct (non-escrow) merchant offer
+  // keeps the old shape: gold is untouched because nothing was
+  // charged through this seam.
   const b2 = boot({ store: {} });
   startRun(b2.G, 'wanderer', 'knight', 4242);
   const p2 = b2.G.player;
   carryRelics(b2.G, EXACT8);
-  b2.G.offerRelic(p2, 'titan-grip', { source: 'merchant', price: 90 });
+  b2.G.gold = 500;
+  b2.G.offerRelic(p2, 'titan-grip', { source: 'merchant', price: 90, escrow: true });
   const goldBefore = b2.G.gold;
   const res2 = b2.G.resolveRelicOffer(p2, { action: 'reject' });
-  check('R4 merchant reject: gold unchanged (purchase-final, merchant keeps it)',
+  check('R4 merchant escrow reject: gold unchanged (never charged; the offer is gone)',
     res2.ok === true && b2.G.gold === goldBefore,
     'gold=' + b2.G.gold + '/' + goldBefore);
+  // And an escrow accept charges exactly the price, once.
+  b2.G.offerRelic(p2, 'titan-grip', { source: 'merchant', price: 90, escrow: true });
+  const goldBefore2 = b2.G.gold;
+  const res2b = b2.G.resolveRelicOffer(p2, { action: 'replace', replaceId: 'lucky-coin' });
+  check('R4 merchant escrow accept: gold charged exactly the price, once',
+    res2b.ok === true && b2.G.gold === goldBefore2 - 90 && p2.relics.includes('titan-grip'),
+    'gold=' + b2.G.gold + '/' + goldBefore2);
 })();
 
 // ================= R5: exactly-once =================
@@ -561,7 +575,8 @@ const BOT8 = ['golden-chalice', 'swift-boots', 'thornmail', 'keen-eye',
 
 // ================= R8: merchant interplay =================
 (function sectionR8() {
-  // Buy the merchant relic at the cap: purchase completes, offer pending.
+  // Buy the merchant relic at the cap: escrow opens, offer pending,
+  // gold untouched until accept (MC-123).
   const b = boot({ store: {} });
   startRun(b.G, 'delver', 'knight', 1);
   b.G.floorNum = 3;
@@ -584,19 +599,44 @@ const BOT8 = ['golden-chalice', 'swift-boots', 'thornmail', 'keen-eye',
   b.G.dispatchAction('merchant');
   check('R8 merchant overlay opens', b.G.merchantOpen === true);
   const bought = b.G.dispatchAction('buy', { slot: 2 });
-  check('R8 merchant relic buy at the cap completes (no longer refused)',
+  check('R8 merchant relic buy at the cap opens an escrow offer (MC-123: gold NOT charged yet)',
     bought === true && p.pendingRelicOffer !== null
     && p.pendingRelicOffer.source === 'merchant'
     && p.pendingRelicOffer.price === price
-    && b.G.gold === gold0 - price,
+    && p.pendingRelicOffer.escrow === true
+    && b.G.gold === gold0,
     'bought=' + bought + ' offer=' + JSON.stringify(p.pendingRelicOffer)
     + ' gold=' + b.G.gold + '/' + gold0 + ' price=' + price);
   check('R8 merchant relic slot is marked sold at buy time',
     b.G.merchant.stock[2].sold === true);
   const goldAfterBuy = b.G.gold;
   const res = b.G.dispatchAction('relicOffer', { action: 'reject' });
-  check('R8 merchant offer rejects, gold stays spent (purchase-final)',
-    res === true && b.G.gold === goldAfterBuy && p.pendingRelicOffer === null);
+  check('R8 merchant escrow offer rejects, gold never left the purse',
+    res === true && b.G.gold === goldAfterBuy && b.G.gold === gold0 && p.pendingRelicOffer === null);
+  // A fresh escrow buy settles on accept: gold leaves only then.
+  const b4 = boot({ store: {} });
+  startRun(b4.G, 'delver', 'knight', 1);
+  b4.G.floorNum = 3;
+  b4.G.genFloor();
+  b4.G.gold = 500;
+  const p4 = b4.G.player;
+  carryRelics(b4.G, EXACT8);
+  for (const [dx, dy] of dirs) {
+    const x = b4.G.merchant.x + dx, y = b4.G.merchant.y + dy;
+    if (b4.G.isFloor(x, y) && !b4.G.enemies.some((e) => e.x === x && e.y === y)) {
+      p4.x = x; p4.y = y; break;
+    }
+  }
+  b4.G.dispatchAction('merchant');
+  const gold4 = b4.G.gold;
+  const price4 = b4.G.merchant.stock[2].price;
+  const bought4 = b4.G.dispatchAction('buy', { slot: 2 });
+  const offered4 = p4.pendingRelicOffer && p4.pendingRelicOffer.id;
+  const res4 = b4.G.dispatchAction('relicOffer', { action: 'replace', replaceId: 'lucky-coin' });
+  check('R8 merchant escrow offer settles on accept (gold deducted exactly the price, at resolve)',
+    bought4 === true && res4 === true && p4.relics.includes(offered4)
+    && b4.G.gold === gold4 - price4,
+    'bought=' + bought4 + ' offered=' + offered4 + ' gold=' + b4.G.gold + '/' + gold4 + ' price=' + price4);
 
   // A pending (field) offer blocks a merchant relic buy before charging.
   const b2 = boot({ store: {} });

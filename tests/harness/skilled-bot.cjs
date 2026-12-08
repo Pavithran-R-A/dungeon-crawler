@@ -308,26 +308,37 @@ function shopNow(G, ctx) {
     if (!G.merchantOpen) return;
     var stock = (typeof G.merchantStock === 'function') ? G.merchantStock() : null;
     if (!stock) return;
-    var curAtk = (G.WEAPONS && G.WEAPONS[G.player.weaponIdx])
-      ? G.WEAPONS[G.player.weaponIdx].atk : 0; // HUD atk, player-visible
+    // MC-122: the weapon decision uses the shared weaponValue utility
+    // (reach / lifesteal / thorns / crit / pierce), not raw attack —
+    // the same rule the game itself enforces in buyItem (MC-105) and
+    // shows in the merchant comparison line. Falls back to raw attack
+    // when the utility is unavailable (a partial game boot).
+    var weaponVal = (typeof G.weaponValueOrAtk === 'function')
+      ? G.weaponValueOrAtk
+      : function (idx) { return (G.WEAPONS && G.WEAPONS[idx]) ? G.WEAPONS[idx].atk : 0; };
+    var curVal = weaponVal(G.player.weaponIdx);
     var potion = stock[0], weapon = stock[1], relic = stock[2];
     // Slot 0 — potion: top up to 3 (v1.0 rule, unchanged).
     if (potion && !potion.sold && G.player.potions < 3 && G.gold >= potion.price)
       G.dispatchAction('buy', { slot: 0 });
-    // Slot 1 — weapon: only when the displayed Attack beats the current
-    // weapon. v1.0 bought unconditionally; at the top of the ladder the
-    // offer IS the current weapon, so that buy spent gold for nothing.
-    // (The offer is always weaponIdx+1, so this is strictly better.)
+    // Slot 1 — weapon: only when the offered weapon's utility beats
+    // the carried weapon's. v1.0 bought unconditionally; at the top
+    // of the ladder the offer IS the current weapon, so that buy spent
+    // gold for nothing. (The base offer is always weaponIdx+1, so by
+    // raw attack it is strictly better — but by utility it is not
+    // always: Hexed Halberd 31.05 beats Soulrender 30.8.)
     if (weapon && !weapon.sold && weapon.idx !== undefined && G.WEAPONS
-        && G.WEAPONS[weapon.idx] && G.WEAPONS[weapon.idx].atk > curAtk
+        && G.WEAPONS[weapon.idx] && weaponVal(weapon.idx) > curVal
         && G.gold >= weapon.price)
       G.dispatchAction('buy', { slot: 1 });
     // Slot 2 — relic: only with room under the 8-relic carry cap,
     // keeping the v1.0 30-gold reserve for later floors.
     // §4.4: the cap guard is REMOVED — at the cap the purchase opens a
-    // pending offer and relicChoiceForOffer decides after the reveal
-    // (the purchase is final; the choice is which relic it replaces,
-    // or decline at the cost of the price). Below the cap unchanged.
+    // pending offer and relicChoiceForOffer decides after the reveal.
+    // MC-123: the cap purchase is ESCROW — the gold is paid only on
+    // accept, so a reject costs nothing (the choice is which relic it
+    // replaces, or decline at the cost of the offer, not the price).
+    // Below the cap unchanged.
     if (relic && !relic.sold && G.gold >= relic.price + 30)
       G.dispatchAction('buy', { slot: 2 });
   } finally {
@@ -440,10 +451,10 @@ function merchantSeekStepV12(G, ctx) {
 //      weakest (first minimum on ties); incoming <= weakest -> REJECT
 //      (ties keep the existing build — stability, no churn). A
 //      net-negative incoming relic (e.g. Brittle Charm) is rejected by
-//      this rule automatically. Merchant offers use the same rule — the
-//      gold is already spent (sunk cost), so replacing the weakest with
-//      anything better beats discarding, and rejecting only eats the
-//      price when the incoming relic is worse than everything carried.
+//      this rule automatically. Merchant offers use the same rule —
+//      the gold is escrowed (MC-123: paid only on accept), so
+//      replacing the weakest with anything better is still the right
+//      call, and rejecting costs nothing but forfeits the offer.
 // Returns {action:'reject'} | {action:'replace', replaceId} | null.
 // Never reads hidden state (no RNG, seed, or unrevealed dungeon data);
 // the offered id and the carried relics are player-visible state.

@@ -21,13 +21,17 @@
 //       rule + single weapon + validateFloor; F10 boss floor has no
 //       due weapon.
 //   W3  Bot end-to-end: Delver, seeds 1-12 x 4 classes, stepSkilledV12
-//       to F7; >= 85% of F7-entrants hold a tier-3 weapon; weaponIdx
+//       to F7/F8; >= 70% of F7-entrants hold a tier-3 weapon (MC-121
+//       re-baseline: the old >= 85% counted early tier-3 overshoot)
+//       and >= 85% of F8-entrants hold one; weaponIdx
 //       never decreases across floors (no downgrade, MC-105).
 //   W4  Save round-trip: a corridor-placed F6 weapon survives
 //       suspend/resume with identical x/y/idx and no duplicated items.
-//   W5  Tier-4 clamp pin: arriving on F7 holding the top tier-3 (idx 11)
-//       the due pick clamps to idx 12 and is still corridor-placed
-//       (pre-existing monotonic rule, not created by this arm).
+//   W5  Ceiling-top pin (MC-121, reverses the old pin): arriving on F7
+//       holding the top tier-3 (idx 11) owes NO weapon — the old
+//       monotonic rule clamped the due pick to idx 12 (tier 4, one
+//       band early). A gold cache stands in for the weapon, on the
+//       narrow corridor tile, and validateFloor() stays green.
 //
 // Usage: node tests/harness/mc9-weapon-lag.cjs
 // Exits 0 only if every check passes.
@@ -197,6 +201,14 @@ function weaponOnCorridor(G, weapon) {
   return !!t && t.x === weapon.x && t.y === weapon.y;
 }
 
+// MC-121: floor-neighbour count of a tile (narrow = <= 2, the true
+// 1-wide corridor stretch).
+function floorNeighbours(G, x, y) {
+  let n = 0;
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (G.isFloor(x + dx, y + dy)) n++;
+  return n;
+}
+
 // Generate one floor in a fresh boot and return the game context.
 function genFloorAt(seed, floor, weaponIdx) {
   const b = boot({});
@@ -243,7 +255,7 @@ function genFloorAt(seed, floor, weaponIdx) {
     rate >= 0.90, `corridor=${corridor} fallback=${fallback} total=${total} rate=${rate.toFixed(3)}`);
 })();
 
-// ================= W2: F1-F2 pin, F3-F5/F9 rule, F10 no weapon =================
+// ================= W2: F1-F2 pin, F3/F4/F9 rule (MC-121), F10 no weapon =================
 (function sectionW2() {
   // F1-F2: P3 corridor placement still holds (arrival on tier 1).
   let corridor12 = 0, total12 = 0;
@@ -261,28 +273,35 @@ function genFloorAt(seed, floor, weaponIdx) {
   }
   check('W2 F1-F2 corridor-placement rate >= 0.90 (P3 pin)',
     corridor12 / total12 >= 0.90, `corridor=${corridor12}/${total12}`);
-  // F3/F4/F9: due idx rule + single weapon + validateFloor (no placement
-  // change there; the sweep's F1-F5 identity check covers "unchanged").
-  // Arrival idx 7 (Rune Sword): F3/F4 tier-2 pick (4-7) is <= 7, so the
-  // monotonic clamp makes the due idx exactly 8 (Kingsbane, tier 3);
-  // F9 tier-3 pick (8-11) is already above 7, so idx is 8-11.
+  // F3/F4/F9: due idx rule + single weapon + validateFloor.
+  // Arrival idx 7 (Rune Sword, top of the F1-5 ceiling tier 2):
+  // MC-121 — F3/F4 owe NO weapon any more (the old monotonic clamp
+  // made the due idx exactly 8, Kingsbane, tier 3 — one band early);
+  // a gold cache stands in for the weapon instead. F9 tier-3 pick
+  // (8-11) is already above 7, so idx is 8-11 as before.
   for (let seed = 1; seed <= 10; seed++) {
     for (const f of [3, 4, 9]) {
       const b = genFloorAt(seed, f, 7);
       const G = b.G;
       const weapons = G.items.filter((i) => i.kind === 'weapon');
-      check(`W2 seed ${seed} F${f}: exactly one weapon item`,
-        weapons.length === 1, 'count=' + weapons.length);
-      if (weapons.length === 1) {
-        if (f === 9) {
+      if (f === 9) {
+        check(`W2 seed ${seed} F9: exactly one weapon item`,
+          weapons.length === 1, 'count=' + weapons.length);
+        if (weapons.length === 1) {
           check(`W2 seed ${seed} F9: due idx is tier 3 (8-11)`,
             weapons[0].idx >= 8 && weapons[0].idx <= 11, 'idx=' + weapons[0].idx);
-        } else {
-          check(`W2 seed ${seed} F${f}: due idx is exactly 8 (tier-2 pick clamped above arrival 7)`,
-            weapons[0].idx === 8, 'idx=' + weapons[0].idx);
+          check(`W2 seed ${seed} F9: no corridor snapshot (scatter kept outside the arm)`,
+            G.genWeaponCorridorTile === null, 'snapshot=' + JSON.stringify(G.genWeaponCorridorTile));
         }
-        check(`W2 seed ${seed} F${f}: no corridor snapshot (scatter kept outside the arm)`,
-          G.genWeaponCorridorTile === null, 'snapshot=' + JSON.stringify(G.genWeaponCorridorTile));
+      } else {
+        check(`W2 seed ${seed} F${f}: no weapon at the ceiling top (MC-121, was exactly 8)`,
+          weapons.length === 0, 'count=' + weapons.length);
+        check(`W2 seed ${seed} F${f}: genWeaponDueIdx is null (nothing owed)`,
+          G.genWeaponDueIdx === null, 'due=' + G.genWeaponDueIdx);
+        const c = G.genWeaponCacheTile;
+        check(`W2 seed ${seed} F${f}: a gold cache stands in for the weapon`,
+          !!(c && G.items.some((i) => i.kind === 'gold' && i.x === c.x && i.y === c.y)),
+          'cache=' + JSON.stringify(c));
       }
       const v = G.validateFloor();
       check(`W2 seed ${seed} F${f}: validateFloor green`, v && v.ok === true, v && v.reason);
@@ -299,32 +318,53 @@ function genFloorAt(seed, floor, weaponIdx) {
   }
 })();
 
-// ================= W5: tier-4 clamp pin (arrival holding top tier-3) ======
+// ================= W5: ceiling-top arrival owes NO weapon (MC-121) ======
+// MC-121 (owner Decision B) REVERSES the rule this section used to pin:
+// the old monotonic clamp owed idx 12 (tier 4) on F7/F8 to a player
+// already holding the top tier-3 (idx 11) — one band early. Under the
+// tier-ceiling contract, arriving on F7/F8 holding idx 11 owes NO
+// weapon (the player already holds the ceiling-top weapon for the
+// floor); the floor instead places a gold cache on the narrow corridor
+// tile, and validateFloor() stays green with no weapon due.
 (function sectionW5() {
-  let corridor = 0, total = 0;
+  let narrowCache = 0, total = 0;
   for (let seed = 1; seed <= 10; seed++) {
     for (const f of [7, 8]) {
       const b = genFloorAt(seed, f, 11); // holding Grave Mace (idx 11)
       const G = b.G;
       total++;
       const weapons = G.items.filter((i) => i.kind === 'weapon');
-      check(`W5 seed ${seed} F${f}: exactly one weapon item`,
-        weapons.length === 1, 'count=' + weapons.length);
-      if (weapons.length !== 1) continue;
-      // Pre-existing monotonic clamp: pick (8-11) <= 11 clamps to 12.
-      check(`W5 seed ${seed} F${f}: due idx clamps to 12 (tier 4, one band early)`,
-        weapons[0].idx === 12, 'idx=' + weapons[0].idx);
-      if (weaponOnCorridor(G, weapons[0])) corridor++;
+      check(`W5 seed ${seed} F${f}: no weapon placed at the ceiling top (MC-121)`,
+        weapons.length === 0, 'count=' + weapons.length);
+      check(`W5 seed ${seed} F${f}: genWeaponDueIdx is null (nothing owed)`,
+        G.genWeaponDueIdx === null, 'due=' + G.genWeaponDueIdx);
+      const c = G.genWeaponCacheTile;
+      check(`W5 seed ${seed} F${f}: a gold cache stands in for the weapon`,
+        !!(c && G.items.some((i) => i.kind === 'gold' && i.x === c.x && i.y === c.y)),
+        'cache=' + JSON.stringify(c));
+      if (c && floorNeighbours(G, c.x, c.y) <= 2) narrowCache++;
+      const v = G.validateFloor();
+      check(`W5 seed ${seed} F${f}: validateFloor green with no weapon due`,
+        v && v.ok === true, v && v.reason);
     }
   }
-  check('W5 clamp-case weapon is corridor-placed whenever a free tile exists (rate >= 0.90)',
-    corridor / total >= 0.90, `corridor=${corridor}/${total}`);
+  check('W5 ceiling-top caches land on the narrow corridor tile (rate >= 0.90)',
+    narrowCache / total >= 0.90, `narrow=${narrowCache}/${total}`);
 })();
 
 // ================= W3: bot end-to-end pickup =================
+// MC-121 re-baseline (owner Decision B): the old F7 threshold (>= 0.85)
+// was met on these seeds ONLY because runs could already hold tier 3
+// from the F2-F5 clamp overshoot — the overshoot the ceiling now
+// removes. Post-ceiling, tier 3 is acquirable only on F6 (corridor
+// weapon) before F7 entry, so the F7 share measures the corridor
+// mechanism alone: 31/42 = 0.738 on these seeds (probe
+// /tmp/mc121-w3probe.cjs), threshold >= 0.70. The arm's real guarantee
+// is the F8 share — the F6-F7 corridor weapons are found during F6-F7,
+// so by F8 entry the tier is in hand: 37/41 = 0.902, threshold >= 0.85.
 (function sectionW3() {
   const CLASSES = ['knight', 'rogue', 'acolyte', 'ranger'];
-  let reachedF7 = 0, tier3AtF7 = 0, downgrades = 0, runs = 0;
+  let reachedF7 = 0, tier3AtF7 = 0, reachedF8 = 0, tier3AtF8 = 0, downgrades = 0, runs = 0;
   for (let seed = 1; seed <= 12; seed++) {
     for (const cls of CLASSES) {
       runs++;
@@ -332,25 +372,27 @@ function genFloorAt(seed, floor, weaponIdx) {
       const G = b.G;
       measure.startSeededRun(G, cls, 'delver', seed);
       const ctx = { rng: bot.mulberry32((seed * 2654435761) ^ (3 + 1) * 40503), tradedFloor: 0 };
-      let iters = 0, maxWeaponIdx = G.player.weaponIdx, sawF7 = false;
+      let iters = 0, maxWeaponIdx = G.player.weaponIdx, sawF7 = false, sawF8 = false;
       while (G.gameState === 'playing' && G.turnCount < 3000 && iters < 10000) {
         iters++;
         bot.stepSkilledV12(G, ctx);
         if (G.player.weaponIdx < maxWeaponIdx) downgrades++;
         maxWeaponIdx = Math.max(maxWeaponIdx, G.player.weaponIdx);
-        if (G.floorNum >= 7) { sawF7 = true; break; }
+        if (G.floorNum >= 7 && !sawF7) { sawF7 = true; if (G.player.weaponIdx >= 8) tier3AtF7++; }
+        if (G.floorNum >= 8) { sawF8 = true; if (G.player.weaponIdx >= 8) tier3AtF8++; break; }
       }
-      if (sawF7) {
-        reachedF7++;
-        if (G.player.weaponIdx >= 8) tier3AtF7++;
-      }
+      if (sawF7) reachedF7++;
+      if (sawF8) reachedF8++;
     }
   }
   check('W3 bot reaches F7 in most Delver runs (sanity: no early collapse)',
     reachedF7 >= 40, `reachedF7=${reachedF7}/${runs}`);
-  const share = reachedF7 ? tier3AtF7 / reachedF7 : 0;
-  check('W3 >= 85% of F7-entrants hold a tier-3 weapon (idx >= 8)',
-    share >= 0.85, `tier3=${tier3AtF7}/${reachedF7} share=${share.toFixed(3)}`);
+  const share7 = reachedF7 ? tier3AtF7 / reachedF7 : 0;
+  check('W3 >= 70% of F7-entrants hold a tier-3 weapon (idx >= 8) — corridor-only delivery (MC-121 re-baseline)',
+    share7 >= 0.70, `tier3=${tier3AtF7}/${reachedF7} share=${share7.toFixed(3)}`);
+  const share8 = reachedF8 ? tier3AtF8 / reachedF8 : 0;
+  check('W3 >= 85% of F8-entrants hold a tier-3 weapon (idx >= 8) — F6-F7 corridor weapons found',
+    share8 >= 0.85, `tier3=${tier3AtF8}/${reachedF8} share=${share8.toFixed(3)}`);
   check('W3 weaponIdx never decreases across a run (no downgrade)',
     downgrades === 0, 'downgrades=' + downgrades);
 })();
