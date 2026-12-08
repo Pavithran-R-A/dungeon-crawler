@@ -1,0 +1,165 @@
+{
+ "driver": "mc9-f16telem.cjs",
+ "summary": {
+  "runs": 144,
+  "wins": 2,
+  "deaths": 142,
+  "stalled": 0,
+  "allAttemptWinRate": 0.0139,
+  "byDiff": {
+   "delver": {
+    "runs": 48,
+    "wins": 2,
+    "deaths": 46,
+    "stalled": 0,
+    "deepRuns": 24,
+    "meanFloors": 14.25
+   },
+   "wanderer": {
+    "runs": 48,
+    "wins": 0,
+    "deaths": 48,
+    "stalled": 0,
+    "deepRuns": 8,
+    "meanFloors": 9.65
+   },
+   "nightmare": {
+    "runs": 48,
+    "wins": 0,
+    "deaths": 48,
+    "stalled": 0,
+    "deepRuns": 2,
+    "meanFloors": 5.73
+   }
+  },
+  "deepRuns": 34,
+  "deepDelver": 24,
+  "deepDelverDeaths": 22,
+  "deepDelverWins": 2,
+  "deepDeathFloorDist": {
+   "16": 2,
+   "17": 5,
+   "18": 4,
+   "19": 3,
+   "22": 5,
+   "23": 1,
+   "24": 2
+  },
+  "deepDeathPotionsLeftMean": 24.18,
+  "deepDeathGoldLeftMean": 3086.45,
+  "deepDeathModeBurst": 18,
+  "deepDeathModeAttrition": 4,
+  "predAccAll": {
+   "phases": 50570,
+   "meanPredU": 2.89,
+   "meanAct": 2.76,
+   "meanDodged": 0.08,
+   "violations": 0,
+   "losMismatch": 0,
+   "escapeMismatch": 0,
+   "geometrySweep": 543448,
+   "geometryMismatch": 0
+  },
+  "predAccF16": {
+   "phases": 8313,
+   "meanPredU": 6.51,
+   "meanAct": 6.29
+  },
+  "mode": "f16telem",
+  "model": "f16telem",
+  "seeds": "13-24",
+  "wallSec": 1151.9,
+  "exceptions": 0,
+  "invalidRuns": 0,
+  "botVersion": "MC9-1.2",
+  "gameCommit": "411eaf55bc1426e16678622388b50e320ea76de4",
+  "gameCommitSource": "git",
+  "capKind": "adaptive-bounded",
+  "baseCap": 1200,
+  "hardCeiling": 3000,
+  "noProgressCutTurns": 300,
+  "stallWindow": 100,
+  "iterCap": 10000,
+  "traceMinFloor": 11,
+  "pairedCellCheck": {
+   "cells": 144,
+   "match": 144,
+   "mismatches": []
+  },
+  "bandVerdict": {
+   "pass": false,
+   "failures": [
+    {
+     "difficulty": "delver",
+     "rate": 0.0417,
+     "wins": 2,
+     "attempts": 48,
+     "band": [
+      0.1,
+      0.25
+     ]
+    },
+    {
+     "difficulty": "wanderer",
+     "rate": 0,
+     "wins": 0,
+     "attempts": 48,
+     "band": [
+      0.03,
+      0.1
+     ]
+    }
+   ],
+   "perDiff": {
+    "delver": {
+     "attempts": 48,
+     "wins": 2,
+     "deaths": 46,
+     "stalled": 0,
+     "allAttemptWinRate": 0.0417,
+     "completedRunWinRate": 0.0417,
+     "stalledProgressing": 0,
+     "stalledLooping": 0,
+     "stallEvents": 0,
+     "band": [
+      0.1,
+      0.25
+     ],
+     "met": false
+    },
+    "wanderer": {
+     "attempts": 48,
+     "wins": 0,
+     "deaths": 48,
+     "stalled": 0,
+     "allAttemptWinRate": 0,
+     "completedRunWinRate": 0,
+     "stalledProgressing": 0,
+     "stalledLooping": 0,
+     "stallEvents": 0,
+     "band": [
+      0.03,
+      0.1
+     ],
+     "met": false
+    },
+    "nightmare": {
+     "attempts": 48,
+     "wins": 0,
+     "deaths": 48,
+     "stalled": 0,
+     "allAttemptWinRate": 0,
+     "completedRunWinRate": 0,
+     "stalledProgressing": 0,
+     "stalledLooping": 0,
+     "stallEvents": 0,
+     "band": [
+      0,
+      0.05
+     ],
+     "met": true
+    }
+   }
+  }
+ }
+}
