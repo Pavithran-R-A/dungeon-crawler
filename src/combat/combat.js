@@ -316,6 +316,161 @@ function mc9F6DoseApply(dmg){
   return dmg - cut;
 }
 
+// MC9 §7.3 Arm A (W-ARMA): F16-F19 incoming-damage dose — ONE parameter,
+// ONE call site. A 28% cut to incoming damage on floors 16-19 only
+// (MC9_F6DOSE_DESIGN.md §3 arm A; dose sized in MC9_ARMA_EVIDENCE.md §2
+// from the re-pinned Wave 8 tip: F16 damage/turn 6.05 -> target ~4.36,
+// the design R2 target of -26-29%). Enemy identity is preserved
+// exactly: types, counts, unlocks, composition unchanged — only the
+// damage numbers passing through enemyDamagePlayer are cut. Same
+// integer-residue aggregate form as the F6 dose (see above): the cut
+// is deterministic, consumes no RNG, resets on floor change, never
+// reduces a hit below 1, and accounts only the cut actually applied.
+// Traps are NOT scaled (separate path — triggerTrap in features.js).
+// The F6 dose and this dose never overlap (floors 6-9 vs 16-19), so no
+// hit is ever double-cut (tests/harness/mc9-arma.cjs A10). Revert:
+// delete the mc9ArmaApply call below (or set MC9_ARMA_CUT_PERCENT to 0).
+var MC9_ARMA_CUT_PERCENT = 28; // dose = 28% of incoming damage, F16-F19 only
+var MC9_ARMA_FLOOR_MIN = 16;
+var MC9_ARMA_FLOOR_MAX = 19;
+var _mc9ArmaAcc = 0; // integer percent-points of cut owed (0-99 + carry)
+var _mc9ArmaFloor = -1;
+function mc9ArmaApply(dmg){
+  if(typeof floorNum !== "number") return dmg;
+  if(_mc9ArmaFloor !== floorNum){ _mc9ArmaFloor = floorNum; _mc9ArmaAcc = 0; }
+  if(floorNum < MC9_ARMA_FLOOR_MIN || floorNum > MC9_ARMA_FLOOR_MAX) return dmg;
+  if(!(dmg > 0)) return dmg;
+  _mc9ArmaAcc += dmg * MC9_ARMA_CUT_PERCENT;
+  var cut = Math.floor(_mc9ArmaAcc / 100);
+  if(cut > dmg - 1) cut = dmg - 1; // never reduce a hit below 1
+  _mc9ArmaAcc -= cut * 100;
+  return dmg - cut;
+}
+
+// MC9 §7.5 F21MECH (W-F21MECH): F21-F24 incoming-damage dose — ONE
+// parameter, ONE call site. A 28% cut to incoming damage on floors
+// 21-24 only (re-pin grounding in MC9_F21MECH_EVIDENCE.md §1, Arm B tip
+// c3a12b6, seeds 13-24, bot v1.2): F21 is a step change, not a diluted
+// F19 — Delver dmg/turn 3.72 -> 8.92, damage-to-clear 5.5 -> 11.3 per
+// combat turn, enemy count 38 -> 42, atkSum 309 -> 391, biome fungal ->
+// bone (aura 0.00 on F21-24); Wanderer F21 22.11 dmg/turn with mean
+// 2.75 adjacent attackers and 0.19 kills/combat-turn. Dose-response
+// (lethal turns, cap-adjusted dealt, both bounds agree): Delver F21-24
+// flips plateau 7/13 at 15-30%; Wanderer F21 (pessimistic bound) flips
+// 4/7 at 15%, 5/7 at 25-28%, 6/7 at 40% — 28% sits on the Delver
+// plateau and near the top of the Wanderer curve. True potion heal is
+// 16 + relic potionBonus + milestone potionBonus (mean ~28-30 HP at
+// F21): Wanderer F21 mean healing margin +5.89 (thinnest in the band)
+// -> +12.08 at 28%. 28% is the already-proven Arm A dose value — one
+// dose for the whole deep game, no new value invented. Enemy identity
+// is preserved exactly: types, counts, unlocks, composition unchanged
+// — only the damage numbers passing through enemyDamagePlayer are cut.
+// Same integer-residue aggregate form as the Arm A dose (see above):
+// the cut is deterministic, consumes no RNG, resets on floor change,
+// never reduces a hit below 1, and accounts only the cut actually
+// applied. Traps are NOT scaled (separate path — triggerTrap in
+// features.js). The Arm A dose and this dose never overlap (floors
+// 16-19 vs 21-24), so no hit is ever double-cut
+// (tests/harness/mc9-f21mech.cjs F10). Boss floors F20/F25 are outside
+// the band by scope, so boss identity is untouched by construction.
+// The Arm B cap still applies to the strikes that DO land
+// (tests/harness/mc9-f21mech.cjs F12). Revert: delete the
+// mc9F21Apply call below (or set MC9_F21MECH_CUT_PERCENT to 0).
+var MC9_F21MECH_CUT_PERCENT = 28; // dose = 28% of incoming damage, F21-F24 only
+var MC9_F21MECH_FLOOR_MIN = 21;
+var MC9_F21MECH_FLOOR_MAX = 24;
+var _mc9F21Acc = 0; // integer percent-points of cut owed (0-99 + carry)
+var _mc9F21Floor = -1;
+function mc9F21Apply(dmg){
+  if(typeof floorNum !== "number") return dmg;
+  if(_mc9F21Floor !== floorNum){ _mc9F21Floor = floorNum; _mc9F21Acc = 0; }
+  if(floorNum < MC9_F21MECH_FLOOR_MIN || floorNum > MC9_F21MECH_FLOOR_MAX) return dmg;
+  if(!(dmg > 0)) return dmg;
+  _mc9F21Acc += dmg * MC9_F21MECH_CUT_PERCENT;
+  var cut = Math.floor(_mc9F21Acc / 100);
+  if(cut > dmg - 1) cut = dmg - 1; // never reduce a hit below 1
+  _mc9F21Acc -= cut * 100;
+  return dmg - cut;
+}
+
+
+// MC9_ARMB_MAX_ADJ_STRIKES adjacent ordinary melee attackers may land a
+// blow in one enemy phase on floors MC9_ARMB_FLOOR_MIN and up (16+).
+// Re-pin grounding (MC9_ARMB_EVIDENCE.md §1, Arm A tip 11e0ee1, seeds
+// 13-24, bot v1.2): lethal-phase predicted damage by adjacent count
+// (all F16-19 combat phases, Delver deep runs, n=4,976, attempted
+// scale) is adj 0 -> 1.89, adj 1 -> 2.99, adj 2 -> 10.51, adj 3 ->
+// 16.79, adj 4 -> 31.45 — the 3rd/4th adjacent attacker is the lethal
+// excess over the ~18-20 HP drink headroom, and only 7.8% of phases
+// have >=3 adjacent, so capping at 2 removes exactly the lethal tail.
+// Mean damage/phase under the cap is -12.0% on F16-19 (aM basis) — a
+// surgical tail cut, NOT another damage dose (the rejected alternate,
+// attack-every-other-turn, would cut -46.5%). Scope is floors 16+
+// (not 16-19 only): the F21-24 second wall is the same burst shape
+// with MORE adjacent attackers (lethal adjN 3.33 vs 2.13), so the cap
+// addresses the burst mechanism wherever it binds instead of
+// re-displacing the wall one band deeper. F1-F15 are bit-identical.
+// The two strikers are the two ADJACENT ordinary enemies with the
+// highest attack (ties keep list order — equal atk means equal damage,
+// so the total is order-independent). Bosses are exempt (they always
+// strike; the cap never consumes a boss's blow). Ranged attacks and
+// auras are NOT melee strikes and are untouched. The Arm A dose still
+// applies to the strikes that DO land (tests/harness/mc9-armb.cjs B4).
+// No RNG is consumed: the snapshot is a pure function of phase-start
+// positions/attacks, and the gate sits AFTER the dodge roll in
+// enemyDamagePlayer so a suppressed strike still consumes its dodge
+// roll exactly as the baseline would (B8). No enemy state is mutated.
+// Revert: delete the mc9ArmbBeginPhase call in enemyTurn and the gate
+// in enemyDamagePlayer (or set MC9_ARMB_MAX_ADJ_STRIKES to a large
+// number — the cap then never binds).
+var MC9_ARMB_MAX_ADJ_STRIKES = 2; // simultaneous adjacent melee blows per enemy phase, F16+
+var MC9_ARMB_FLOOR_MIN = 16;
+var _mc9ArmbAllowed = []; // enemy refs allowed to land a melee blow this phase
+var _mc9ArmbInPhase = false; // true only between mc9ArmbBeginPhase and enemyTurn end
+// Snapshot, at phase start, the adjacent ordinary melee attackers that may
+// strike this phase: the MC9_ARMB_MAX_ADJ_STRIKES highest-atk enemies at
+// Manhattan distance exactly 1 from the hero. Phase-start positions are
+// what the branches use (d is computed per enemy before its branch runs,
+// and only that enemy's own step moves it), so the snapshot is exact.
+// Smoked enemies are excluded (they do not act this phase — same rule as
+// the loop below); bosses are excluded (exempt, they always strike).
+function mc9ArmbBeginPhase(){
+  _mc9ArmbAllowed = [];
+  _mc9ArmbInPhase = true;
+  if(typeof floorNum !== "number" || floorNum < MC9_ARMB_FLOOR_MIN) return;
+  if(typeof enemies === "undefined" || !enemies) return;
+  if(typeof player === "undefined" || !player) return;
+  if(typeof dist !== "function") return;
+  var cands = [];
+  for(var i = 0; i < enemies.length; i++){
+    var e = enemies[i];
+    if(!e || e.boss) continue;
+    if(e.smokeUntil !== undefined && typeof turnCount === "number" && turnCount <= e.smokeUntil) continue;
+    if(dist(e.x, e.y, player.x, player.y) !== 1) continue;
+    cands.push(e);
+  }
+  cands.sort(function(a, b){ return b.atk - a.atk; });
+  _mc9ArmbAllowed = cands.slice(0, MC9_ARMB_MAX_ADJ_STRIKES);
+}
+// True when this attempted strike must be crowded out: an adjacent melee
+// blow (damage passed is the enemy's own melee damage — ogre slam:
+// atk+2) by an ordinary enemy that is NOT among this phase's allowed
+// strikers, during an enemy phase on F16+. Everything else passes:
+// ranged shots land at d>=2 (excluded by the distance check); auras pass
+// a fixed 2, which never equals an ordinary enemy's atk on F16+ (min
+// melee atk there is 6: mite 1+floor(16/3)); boss bites/specials are
+// exempt; death blasts run outside enemy phases (flag false).
+function mc9ArmbStrikeSuppressed(e, dmg){
+  if(!_mc9ArmbInPhase) return false;
+  if(typeof floorNum !== "number" || floorNum < MC9_ARMB_FLOOR_MIN) return false;
+  if(typeof gameState !== "undefined" && gameState !== "playing") return false;
+  if(!e || e.boss) return false;
+  if(typeof dist !== "function" || typeof player === "undefined" || !player) return false;
+  if(dist(e.x, e.y, player.x, player.y) !== 1) return false;
+  if(!(dmg === e.atk || dmg === e.atk + 2)) return false;
+  return _mc9ArmbAllowed.indexOf(e) === -1;
+}
+
 // Phase 4 WS-1: optional 4th arg sourceKind — "enemy" (default) or
 // "blast" (exploder death blast, passed by onEnemyDeath). It decides
 // the death cause the recap reports; it never changes the damage.
@@ -339,10 +494,29 @@ function enemyDamagePlayer(e, dmg, label, sourceKind){
     if(typeof bumpStat === "function") bumpStat("dodges", 1);
     return;
   }
+  // MC9 §7.3 Arm B (W-ARMB): simultaneous-attack-pressure cap. The gate
+  // sits AFTER the dodge roll on purpose: a suppressed strike still
+  // consumes its dodge roll exactly as the baseline would, so the RNG
+  // stream is preserved (tests/harness/mc9-armb.cjs B8). A crowded-out
+  // blow deals no damage, triggers no thorns, sets no lastDamageSource,
+  // and logs one line instead of a hit line (log volume unchanged).
+  if(mc9ArmbStrikeSuppressed(e, dmg)){
+    logMsg("The " + e.name + " is crowded out and cannot land a blow!");
+    return;
+  }
   // MC9 Wave D (F6DOSE): the dose lands here, after the dodge roll (a
   // dodged hit deals no damage) and before damageTaken is counted, so
   // the stats and the float/log all show the scaled damage.
   dmg = mc9F6DoseApply(dmg);
+  // MC9 §7.3 Arm A (W-ARMA): the F16-F19 dose lands at the same funnel,
+  // immediately after the F6 dose (floors never overlap, so no hit is
+  // ever double-cut — tests/harness/mc9-arma.cjs A10).
+  dmg = mc9ArmaApply(dmg);
+  // MC9 §7.5 F21MECH (W-F21MECH): the F21-F24 dose lands at the same
+  // funnel, immediately after the Arm A dose (floors 16-19 vs 21-24
+  // never overlap, so no hit is ever double-cut — tests/harness/
+  // mc9-f21mech.cjs F10). Boss floors F20/F25 are outside the band.
+  dmg = mc9F21Apply(dmg);
   // Phase 4 WS-1: record who hit the player last, and how much damage
   // the player has taken. Set BEFORE the lethal check so a killing
   // blow is attributed to its source.
@@ -462,6 +636,9 @@ function enemyTurn(){
   // stepToward() call below; a missing/stale field falls back to the
   // per-enemy BFS inside stepToward().
   if(typeof beginEnemyTurnPathfinding === "function") beginEnemyTurnPathfinding();
+  // MC9 §7.3 Arm B (W-ARMB): snapshot this phase's allowed melee strikers
+  // (top-2 adjacent ordinary attackers by atk) before any enemy acts.
+  if(typeof mc9ArmbBeginPhase === "function") mc9ArmbBeginPhase();
   // iterate over a copy — enemies may die only on the player's turn, but be safe
   var list = enemies.slice();
   for(var i=0;i<list.length;i++){
@@ -802,4 +979,10 @@ function enemyTurn(){
       }
     }
   }
+  // MC9 §7.3 Arm B (W-ARMB): the phase is over — the strike budget does
+  // not carry into the next phase (or onto the player's turn, where
+  // death blasts call enemyDamagePlayer outside any enemy phase).
+  // (Early returns inside the loop all imply the run ended, and the gate
+  // also requires gameState === 'playing', so a stale flag is harmless.)
+  _mc9ArmbInPhase = false;
 }
