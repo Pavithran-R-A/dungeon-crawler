@@ -423,12 +423,38 @@ function mc9F21Apply(dmg){
 // Revert: delete the mc9ArmbBeginPhase call in enemyTurn and the gate
 // in enemyDamagePlayer (or set MC9_ARMB_MAX_ADJ_STRIKES to a large
 // number — the cap then never binds).
+// MC9 §7 Alternate 1 (W-ALT1): difficulty-scoped loosening of the Arm B
+// cap. On Delver ONLY, floors F16-F24, the cap is 3 adjacent ordinary
+// melee strikers per enemy phase (from 2); Wanderer and Nightmare stay
+// at 2 on all floors, and F25 stays at 2 on ALL difficulties (so the
+// Sovereign-mite interaction from INT-09-01 and the F25 result are
+// untouched). Boss exemption, ranged/aura exemption, and both doses
+// (F6 10%, F16-19 28%, F21-24 28%) are unchanged. The cap is read
+// through mc9ArmbMaxStrikes(), which consults effectiveDifficultyId()
+// — the run's difficulty while a run is in progress (runDifficulty),
+// the selection otherwise — so the harness and the sweep both scope by
+// the run difficulty, never by the start-screen selection. Deterministic,
+// no RNG, no global retune. Revert: delete the Alt1 constants/helper
+// (the cap then reads MC9_ARMB_MAX_ADJ_STRIKES = 2 everywhere, as Arm B).
 var MC9_ARMB_MAX_ADJ_STRIKES = 2; // simultaneous adjacent melee blows per enemy phase, F16+
+var MC9_ALT1_MAX_ADJ_STRIKES_DELVER = 3; // Alt1: Delver cap on F16-24 only
+var MC9_ALT1_FLOOR_MAX = 24; // Alt1 scope ends at F24; F25 stays max-2 on all difficulties
 var MC9_ARMB_FLOOR_MIN = 16;
+// The cap in force this phase: 3 on Delver F16-24, 2 everywhere else
+// the cap applies (Wanderer/Nightmare all floors; F25 all difficulties;
+// F20 is inside F16-24, so Delver F20 ordinary adds also cap at 3).
+function mc9ArmbMaxStrikes(){
+  if(typeof floorNum !== "number" || floorNum < MC9_ARMB_FLOOR_MIN || floorNum > MC9_ALT1_FLOOR_MAX) return MC9_ARMB_MAX_ADJ_STRIKES;
+  var d = null;
+  if(typeof effectiveDifficultyId === "function"){ try{ d = effectiveDifficultyId(); }catch(e){ d = null; } }
+  if(d === null && typeof runDifficulty === "string") d = runDifficulty;
+  if(d === null && typeof difficultyId === "string") d = difficultyId;
+  return d === "delver" ? MC9_ALT1_MAX_ADJ_STRIKES_DELVER : MC9_ARMB_MAX_ADJ_STRIKES;
+}
 var _mc9ArmbAllowed = []; // enemy refs allowed to land a melee blow this phase
 var _mc9ArmbInPhase = false; // true only between mc9ArmbBeginPhase and enemyTurn end
 // Snapshot, at phase start, the adjacent ordinary melee attackers that may
-// strike this phase: the MC9_ARMB_MAX_ADJ_STRIKES highest-atk enemies at
+// strike this phase: the mc9ArmbMaxStrikes() highest-atk enemies at
 // Manhattan distance exactly 1 from the hero. Phase-start positions are
 // what the branches use (d is computed per enemy before its branch runs,
 // and only that enemy's own step moves it), so the snapshot is exact.
@@ -450,7 +476,7 @@ function mc9ArmbBeginPhase(){
     cands.push(e);
   }
   cands.sort(function(a, b){ return b.atk - a.atk; });
-  _mc9ArmbAllowed = cands.slice(0, MC9_ARMB_MAX_ADJ_STRIKES);
+  _mc9ArmbAllowed = cands.slice(0, mc9ArmbMaxStrikes());
 }
 // True when this attempted strike must be crowded out: an adjacent melee
 // blow (damage passed is the enemy's own melee damage — ogre slam:
