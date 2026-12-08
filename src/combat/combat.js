@@ -275,6 +275,47 @@ function tryRangedAttack(dx, dy){
   return true;
 }
 
+// MC9 Wave D (W-F6DOSE-EXEC): F6-F9 incoming-damage dose — ONE parameter,
+// ONE call site. A 10% cut to incoming damage on floors 6-9 only
+// (MC9_F6DOSE_DESIGN.md §2.2; dose re-derived and FROZEN at 10% on the
+// MC-121 corrected baseline in MC9_F6DOSE_EXEC_EVIDENCE.md §1). Every
+// enemy damage branch funnels through enemyDamagePlayer, so the dose is
+// applied here and nowhere else: no density change, no enemy-stat
+// change, no boss change, no other balance change. Traps are NOT scaled
+// (separate path — triggerTrap in features.js — environmental damage).
+//   Why a residue, not per-hit rounding: plain Math.round(dmg*0.9)
+//   cannot deliver a 10% aggregate cut on small hits — a 4-5 damage hit
+//   rounds back to itself, so it realizes only ~5% on Delver and ~9% on
+//   Wanderer (count-weighted on the corrected baseline; evidence §2.1).
+//   The cut is therefore applied with a deterministic residue carried
+//   across landed hits WITHIN one floor (reset on ANY floor change), so
+//   the aggregate cut over a floor is exactly 10% (±1 HP residue) on
+//   every difficulty. No RNG is consumed, so paired F1-F5 cells stay
+//   identical; a dodged hit never reaches the residue. The residue is
+//   kept in INTEGER percent-points (dmg * CUT_PERCENT per hit, cut =
+//   floor(acc / 100)) — never in floats, because (1 - 0.9) is
+//   0.09999999999999998 in binary and a float residue under-delivers by
+//   1 HP per 10-hit run (caught by tests/harness/mc9-f6dose.cjs D3/D7
+//   on the first implementation). A hit is never reduced below 1, and
+//   the residue accounts only the cut actually applied. Revert: delete
+//   the mc9F6DoseApply call below (or set MC9_F6DOSE_CUT_PERCENT to 0).
+var MC9_F6DOSE_CUT_PERCENT = 10; // dose = 10% of incoming damage, F6-F9 only
+var MC9_F6DOSE_FLOOR_MIN = 6;
+var MC9_F6DOSE_FLOOR_MAX = 9;
+var _mc9F6DoseAcc = 0; // integer percent-points of cut owed (0-99 + carry)
+var _mc9F6DoseFloor = -1;
+function mc9F6DoseApply(dmg){
+  if(typeof floorNum !== "number") return dmg;
+  if(_mc9F6DoseFloor !== floorNum){ _mc9F6DoseFloor = floorNum; _mc9F6DoseAcc = 0; }
+  if(floorNum < MC9_F6DOSE_FLOOR_MIN || floorNum > MC9_F6DOSE_FLOOR_MAX) return dmg;
+  if(!(dmg > 0)) return dmg;
+  _mc9F6DoseAcc += dmg * MC9_F6DOSE_CUT_PERCENT;
+  var cut = Math.floor(_mc9F6DoseAcc / 100);
+  if(cut > dmg - 1) cut = dmg - 1; // never reduce a hit below 1
+  _mc9F6DoseAcc -= cut * 100;
+  return dmg - cut;
+}
+
 // Phase 4 WS-1: optional 4th arg sourceKind — "enemy" (default) or
 // "blast" (exploder death blast, passed by onEnemyDeath). It decides
 // the death cause the recap reports; it never changes the damage.
@@ -298,6 +339,10 @@ function enemyDamagePlayer(e, dmg, label, sourceKind){
     if(typeof bumpStat === "function") bumpStat("dodges", 1);
     return;
   }
+  // MC9 Wave D (F6DOSE): the dose lands here, after the dodge roll (a
+  // dodged hit deals no damage) and before damageTaken is counted, so
+  // the stats and the float/log all show the scaled damage.
+  dmg = mc9F6DoseApply(dmg);
   // Phase 4 WS-1: record who hit the player last, and how much damage
   // the player has taken. Set BEFORE the lethal check so a killing
   // blow is attributed to its source.
