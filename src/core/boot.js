@@ -62,7 +62,31 @@ floorNum = 1; kills = 0; gold = 0;
 // fixed for the run; a later rotation only re-lays-out (see resize), it
 // never regenerates the dungeon (G13).
 if(window.innerHeight > window.innerWidth){ COLS = 15; ROWS = 24; }
-genFloor();           // a backdrop dungeon behind the start screen
+// MC-126: the backdrop generation can fail outright (every attempt +
+// the fallback fail). The old bare genFloor() call let the throw escape
+// boot, so a broken generator left the application unusable before the
+// start screen ever appeared. genFloor() now reports instead of
+// throwing; on failure build a minimal static backdrop (an all-floor
+// room with the hero at the spawn and stairs at the far corner —
+// plain data, no generator or validator involved) so boot always
+// completes and the start screen stays usable. A failed backdrop is
+// recorded in lastGenFailure; a new run re-runs generation normally.
+var _bootGen = null;
+try{ _bootGen = genFloor(); }catch(e){ _bootGen = { ok:false, reason:"generation threw: " + (e && e.message ? e.message : String(e)) }; }
+if(!(_bootGen && _bootGen.ok)){
+  try{
+    grid = []; enemies = []; items = []; floats = [];
+    for(var _by = 0; _by < ROWS; _by++){
+      var _brow = [];
+      for(var _bx = 0; _bx < COLS; _bx++) _brow.push(TILE_FLOOR);
+      grid.push(_brow);
+    }
+    if(player){ player.x = 1; player.y = 1; }
+    stairs = { x: COLS - 2, y: ROWS - 2 };
+    if(typeof console !== "undefined" && console.warn)
+      console.warn("boot: backdrop dungeon could not be generated (" + ((_bootGen && _bootGen.reason) || "unknown") + "); using a minimal static backdrop.");
+  }catch(e){}
+}
 updateHUD();
 updateDifficultyDisplay(false); // show the default difficulty on the start screen
 updateClassDisplay(); // Phase 3 WS-2: show the class list on the start screen

@@ -30,12 +30,26 @@ var lastGenAttempts = 0;
    placement on floors 1-2, relocate on floors 6-8); read by harnesses
    only — gameplay never uses it. Null outside a generation attempt. */
 var genWeaponCorridorTile = null;
+/* MC-121: the tile ({x, y}) and amount of the gold cache placed when
+   no weapon is due (the player already holds the ceiling-top weapon
+   for this floor), or null when a weapon was due instead. Set by
+   genFloorAttempt() / genFallbackFloor(); read by harnesses only —
+   gameplay never uses it. Null outside a generation attempt. */
+var genWeaponCacheTile = null;
 /* MC-102: true when the last genFloor() fell back to the guaranteed-valid
    rescue floor because every attempt failed validation (see
    generation.js genFallbackFloor). Reset by every genFloor() call; a
    harness can assert it stays false across normal generation, so the
    fallback can never silently mask a systematic generation failure. */
 var lastGenFallback = false;
+/* MC-126: the last total generation failure ({reason, floor, attempts,
+   at}), or null when the last genFloor() succeeded. Set only when every
+   attempt AND the fallback failed — the previous floor was restored
+   (see generation.js) and the caller owns the customer-facing
+   recovery. Never set by a successful generation (not even a fallback
+   success). Read by harnesses and by any UI that reports the failure;
+   gameplay never branches on it. */
+var lastGenFailure = null;
 /* MC-087: whether the current generation attempt plans a vault (and
    therefore reserves one enemy-budget point for its elite guard).
    Set by genFloorAttempt() before enemy placement; read by
@@ -84,7 +98,7 @@ function resetRun(classId, seedOverride){
              relics:[], bonusMaxHp:0, bonusAtk:0, potionBonus:0, goldMult:1,
              critChance:0, dodgeChance:0, lifesteal:0, thorns:0, relicDeltas:{},
              milestoneBoons:[], milestoneBonus:{atk:0, maxHp:0, potionBonus:0, thorns:0, lifesteal:0},
-             pendingRelicOffer:null,
+             pendingRelicOffer:null, deferredTileEntry:null,
              consumables:{bomb:1, bandage:1, smoke:0} };
   gameState = "playing";
   if(typeof resetRunStats === "function") resetRunStats();
@@ -101,7 +115,29 @@ function resetRun(classId, seedOverride){
     runStats.classId = classId;
     runStats.difficultyId = difficultyId;
   }
-  genFloor();
+  // MC-126: generation can fail outright (every attempt + the fallback
+  // fail). The old code let the throw escape resetRun, which left the
+  // application unusable. genFloor() now restores the previous floor
+  // and reports instead of throwing. A generation failure on an
+  // UNSEEDED run is usually seed-specific, so retry twice with fresh
+  // random seeds before giving up; a SEEDED run is never silently
+  // re-seeded (the requested seed is part of the run's identity — a
+  // daily seed must stay the daily layout — so a seeded failure is
+  // reported, not papered over). On total failure the run never
+  // starts: gameState returns to "start" (the start screen over the
+  // restored backdrop) and the caller gets {ok:false, reason}.
+  var _seeded = (typeof seedOverride !== "undefined" && seedOverride !== null && seedOverride !== "");
+  var _gen = genFloor();
+  for(var _gr = 0; _gr < 2 && !_seeded && !(_gen && _gen.ok); _gr++){
+    try{ RNG.setSeed((Math.floor(Math.random()*4294967295) >>> 0) || 1); }catch(e){}
+    _gen = genFloor();
+  }
+  if(!(_gen && _gen.ok)){
+    gameState = "start";
+    if(typeof logMsg === "function") logMsg("The crypt could not be opened (" + ((_gen && _gen.reason) || "generation failed") + "). Nothing was lost — try again.");
+    if(typeof updateHUD === "function"){ try{ updateHUD(); }catch(e){} }
+    return { ok:false, reason:(_gen && _gen.reason) || "generation failed" };
+  }
   messages = [];
   logMsg("You descend into the Mossy Crypt as a " + cls.name + ". Find the stairs down.");
   // Phase 4 WS-5: apply the selected starting boon (if any) to the fresh
@@ -124,6 +160,12 @@ function resetRun(classId, seedOverride){
     runStats.startingBoonId = boonId;
   }
   updateHUD();
+  // MC-120: a fresh run never inherits a stale relic-offer overlay —
+  // the player is new (pendingRelicOffer null above), so the overlay
+  // renders itself hidden. Guarded: a partial harness boot may not
+  // have the overlay module loaded.
+  try{ if(typeof renderRelicOfferOverlay === "function") renderRelicOfferOverlay(); }catch(e){}
+  return { ok:true };
 }
 
 

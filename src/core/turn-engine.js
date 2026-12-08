@@ -65,6 +65,8 @@ function tryMove(dx, dy){
     // MC-105: a floor weapon no stronger than the equipped weapon is
     // never auto-equipped — stepping on it leaves it where it lies,
     // instead of silently downgrading the player's equipment.
+    // MC-122: "stronger" is the shared weaponValue utility (reach /
+    // lifesteal / thorns / crit / pierce), not raw attack alone.
     var potionCap = (typeof POTION_MAX === "number") ? POTION_MAX : 99;
     var consumableCap = (typeof CONSUMABLE_MAX === "number") ? CONSUMABLE_MAX : 99;
     var takeIt = true;
@@ -75,7 +77,8 @@ function tryMove(dx, dy){
       takeIt = false;
       logMsg("You carry as many " + CONSUMABLE_NAMES[it.sub] + "s as you can hold — you leave it.");
     } else if(it.kind === "weapon" && WEAPONS[it.idx] && WEAPONS[player.weaponIdx]
-        && WEAPONS[it.idx].atk <= WEAPONS[player.weaponIdx].atk){
+        && (typeof weaponValueOrAtk === "function" ? weaponValueOrAtk(it.idx) : WEAPONS[it.idx].atk)
+        <= (typeof weaponValueOrAtk === "function" ? weaponValueOrAtk(player.weaponIdx) : WEAPONS[player.weaponIdx].atk)){
       takeIt = false;
       logMsg("The " + WEAPONS[it.idx].name + " is no upgrade over your " + WEAPONS[player.weaponIdx].name + " — you leave it.");
     }
@@ -98,24 +101,70 @@ function tryMove(dx, dy){
     }
   }
 
-  // §4.4 relic choice: a grant at the 8-relic cap opens a pending
-  // offer instead of retiring the oldest relic — the hero stops to
-  // decide (same stop-the-step shape as the MC-108 shrine guard
-  // below); traps, fountains and stairs wait until the offer is
-  // resolved, so the hero can never descend with an offer pending.
-  if(player.pendingRelicOffer){ endTurn(); return; }
+  // §4.4 relic choice (MC-119): a grant at the 8-relic cap opens a
+  // pending offer instead of retiring the oldest relic — the hero stops
+  // to decide. The rest of the step's tile-entry events are DEFERRED,
+  // not dropped: the step is recorded (resume from the shrine) and
+  // completed exactly once when the offer resolves
+  // (resumeDeferredTileEntry, called from resolveRelicOffer), so the
+  // hero can never descend with an offer pending, and a trap / shrine /
+  // fountain / secret room / stairs underfoot can never be silently
+  // skipped. The turn is spent here, as before; the resume spends none.
+  if(player.pendingRelicOffer){
+    player.deferredTileEntry = { x: nx, y: ny, from: "shrine" };
+    endTurn(); return;
+  }
+  var _tileEntry = completeTileEntry(nx, ny, "shrine", true);
+  if(_tileEntry === "deferred"){
+    // A shrine grant at the cap opened an offer mid-step (the shrine
+    // itself is spent and paid — resume after it, at the trap).
+    player.deferredTileEntry = { x: nx, y: ny, from: "trap" };
+    endTurn(); return;
+  }
+  // "done" (turn spent inside) or "terminal" (run ended mid-step):
+  // nothing more to do.
+}
 
-  // Phase 4 WS-3: stepping onto a shrine pays its stated cost and grants
-  // its stated effect (once, then spent); an unaffordable shrine costs
-  // nothing and stays unspent.
-  if(typeof stepOnShrine === "function") stepOnShrine(nx, ny);
-  // MC-108: a shrine payment can (defensively) end the run — stop this
-  // step here instead of processing traps, fountains and stairs for a
-  // dead hero.
-  if(gameState !== "playing") return;
-  // §4.4: a shrine grant at the cap opens a pending offer — stop the
-  // step here too (same shape as the pickup guard above).
-  if(player.pendingRelicOffer){ endTurn(); return; }
+/* completeTileEntry(nx, ny, from, spendTurn) — MC-119. The post-pickup
+ * tile-entry sequence of one step, in the frozen order: shrine, trap,
+ * fountain, secret-room discovery, adjacent-shrine offers, stairs.
+ * Extracted verbatim from tryMove so the same sequence runs for a fresh
+ * step and for a step resumed after a relic decision — one ordering,
+ * one implementation, no drift between the two paths.
+ *   from: "shrine" — run the shrine step first; "trap" — the shrine
+ *     step already ran (the offer opened after it), resume at the trap.
+ *   spendTurn: true when this call owns the step's turn (a fresh
+ *     tryMove step — the stairs branch and the fall-through end the
+ *     turn, exactly as before); false when the turn was already spent
+ *     by the interrupted step (a resume after offer resolution) — the
+ *     resumed events must not spend a second turn.
+ * Returns "done" | "deferred" | "terminal":
+ *   "done" — every event ran; the turn was ended inside iff spendTurn.
+ *   "deferred" — a relic offer opened mid-sequence (a shrine grant at
+ *     the cap); the caller records the deferral (resuming at the trap)
+ *     and spends the turn. The shrine itself is spent and paid — the
+ *     resume never re-runs it.
+ *   "terminal" — gameState left "playing" mid-sequence (a lethal
+ *     shrine payment or trap); no turn is spent, no later event runs.
+ * The trap / fountain overlap the old comment claimed impossible
+ * (placeFountain excludes trap tiles) CAN be built by later systems
+ * (a kill drop, a harness, a future placer): both branches run in
+ * order here, each exactly once, so no ordering assumption is
+ * load-bearing any more. */
+function completeTileEntry(nx, ny, from, spendTurn){
+  if(from === "shrine"){
+    // Phase 4 WS-3: stepping onto a shrine pays its stated cost and grants
+    // its stated effect (once, then spent); an unaffordable shrine costs
+    // nothing and stays unspent.
+    if(typeof stepOnShrine === "function") stepOnShrine(nx, ny);
+    // MC-108: a shrine payment can (defensively) end the run — stop this
+    // step here instead of processing traps, fountains and stairs for a
+    // dead hero.
+    if(gameState !== "playing") return "terminal";
+    // §4.4: a shrine grant at the cap opens a pending offer — stop the
+    // step here too (same shape as the pickup guard above).
+    if(player.pendingRelicOffer) return "deferred";
+  }
   // WS-5: traps trigger on step (after pickup, before stairs); a lethal
   // trap ends the run here, so the stairs check is gameState-guarded.
   var steppedTrap = (typeof trapAt === "function") ? trapAt(nx, ny) : null;
@@ -125,14 +174,12 @@ function tryMove(dx, dy){
     if(gameState === "playing"){ if(typeof bumpStat === "function") bumpStat("trapsSurvived", 1); if(typeof fireAchievementEvent === "function") fireAchievementEvent("trapSurvived"); }
     // MC-108: a lethal trap ends the step here — no fountain, secret
     // room, shrine-offer or stairs processing for a dead hero.
-    if(gameState !== "playing") return;
+    if(gameState !== "playing") return "terminal";
   }
   // WS-4 (Phase 4): fountains heal once per floor, then run dry — same
   // step-on shape as the trap branch above (after pickup, before
   // stairs). drinkFromFountain() only consumes the fountain when it
   // actually heals, so stepping on one at full health wastes nothing.
-  // A fountain tile can never also hold a trap (placeFountain excludes
-  // trap tiles), so the two branches never fire on the same step.
   var steppedFountain = (typeof fountainAt === "function") ? fountainAt(nx, ny) : null;
   if(steppedFountain && !steppedFountain.used && typeof drinkFromFountain === "function"){
     drinkFromFountain(steppedFountain);
@@ -152,8 +199,45 @@ function tryMove(dx, dy){
   // once in the log; walking away costs nothing.
   if(typeof checkShrineOffers === "function") checkShrineOffers();
   // Stairs — descending costs a turn: the dungeon acts while you climb down
-  if(stairs && nx === stairs.x && ny === stairs.y && gameState === "playing"){ descend(); endTurn(); return; }
-  endTurn();
+  if(stairs && nx === stairs.x && ny === stairs.y && gameState === "playing"){
+    descend();
+    if(spendTurn) endTurn();
+    return "done";
+  }
+  if(spendTurn) endTurn();
+  return "done";
+}
+
+/* resumeDeferredTileEntry() — MC-119. Called from resolveRelicOffer
+ * after a pending relic decision resolves (either action): completes
+ * the step the offer interrupted, exactly once. The deferral is
+ * cleared FIRST (a second resolution finds nothing to resume), and
+ * the hero must still be standing on the deferred tile in a live run
+ * — board input is inert while an offer is pending, so that is the
+ * normal case; a deferral whose hero has somehow left the tile is
+ * discarded, never run for a tile the hero is not on. If the resume
+ * itself opens a fresh offer (a shrine grant at the cap while resuming
+ * from the shrine stage), the step is interrupted again and re-recorded
+ * resuming after the shrine. Returns true when a deferral was
+ * completed (or re-recorded), false when there was nothing to resume.
+ * Never throws. */
+function resumeDeferredTileEntry(){
+  try{
+    if(typeof player === "undefined" || !player) return false;
+    var d = player.deferredTileEntry;
+    if(!d) return false;
+    if(gameState !== "playing") return false;
+    if(player.pendingRelicOffer) return false;
+    if(player.x !== d.x || player.y !== d.y){ player.deferredTileEntry = null; return false; }
+    var from = (d.from === "shrine" || d.from === "trap") ? d.from : "trap";
+    player.deferredTileEntry = null;
+    var r = (typeof completeTileEntry === "function")
+      ? completeTileEntry(d.x, d.y, from, false) : "done";
+    if(r === "deferred"){
+      player.deferredTileEntry = { x: d.x, y: d.y, from: "trap" };
+    }
+    return true;
+  }catch(e){ return false; }
 }
 
 // MC-078: the EXPLICIT attack input (dispatchAction "attack";
@@ -235,6 +319,60 @@ function onBossKilled(){
 
 function descend(){
   floorNum++;
+  // MC-126: generate BEFORE any progression is recorded. The old order
+  // incremented the floor, synced floorsReached and fired the descend /
+  // floorReach achievements, and only then called genFloor() — so a
+  // generation failure (which used to throw) left the run on a floor
+  // that was never entered, with achievements already paid for it.
+  // genFloor() now never throws and restores the previous floor on
+  // total failure; a failure here rolls the descend back entirely:
+  // floorNum, stats and achievements are untouched, and the player
+  // keeps the floor they were on. The player stepped onto the stairs
+  // tile to trigger this descend, so on an ordinary floor they are
+  // left standing on it — nudge them to a neighbouring free tile,
+  // because a save with the player on the stairs is invalid and a
+  // suspend from there would fail. Stepping on the stairs again
+  // retries the descend (each attempt draws fresh RNG).
+  var _gen = null;
+  try{ _gen = genFloor(); }catch(e){ _gen = { ok:false, reason:"generation threw: " + (e && e.message ? e.message : String(e)) }; }
+  if(!(_gen && _gen.ok)){
+    floorNum--;
+    // A boss floor has no stairs: the boss is dead, so the restored
+    // floor is boss-less and the player has no way down. Regenerate
+    // the same boss floor once, in place, so a live boss returns and
+    // the player can re-kill it and retry the descend (the milestone
+    // grant is already claimed, so the re-kill cannot re-grant). If
+    // that regeneration fails too the generator itself is broken and
+    // no floor can be built — the run stays alive in memory on the
+    // restored floor with the failure reported (see the limitation
+    // in MC9_MC126_128_EVIDENCE.md); a new run can still be started.
+    if(typeof isBossFloor === "function" && isBossFloor(floorNum)){
+      var _hasBoss = false;
+      try{ for(var _bi = 0; _bi < enemies.length; _bi++) if(enemies[_bi].boss){ _hasBoss = true; break; } }catch(e){}
+      if(!_hasBoss){
+        var _regen = null;
+        try{ _regen = genFloor(); }catch(e){ _regen = { ok:false, reason:"generation threw: " + (e && e.message ? e.message : String(e)) }; }
+        if(_regen && _regen.ok){
+          if(typeof logMsg === "function") logMsg("The way down crumbles — the crypt reshapes itself and the boss stirs again. Slay it to try the descent once more.");
+          if(typeof updateHUD === "function"){ try{ updateHUD(); }catch(e){} }
+          return;
+        }
+      }
+    } else if(stairs && player && player.x === stairs.x && player.y === stairs.y){
+      var _dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+      for(var _di = 0; _di < _dirs.length; _di++){
+        var _nx = player.x + _dirs[_di][0], _ny = player.y + _dirs[_di][1];
+        try{
+          if(typeof freeTile === "function" ? freeTile(_nx, _ny) : (typeof isFloor === "function" && isFloor(_nx, _ny))){
+            player.x = _nx; player.y = _ny; break;
+          }
+        }catch(e){}
+      }
+    }
+    if(typeof logMsg === "function") logMsg("The way down crumbles before you — you stay on floor " + floorNum + ". (generation failed: " + ((_gen && _gen.reason) || "unknown") + ")");
+    if(typeof updateHUD === "function"){ try{ updateHUD(); }catch(e){} }
+    return;
+  }
   // Live-sync floorsReached: achievements (delver / deep-delver /
   // floor-25) test runStats.floorsReached on the descend/floorReach
   // events fired below. runSummary() also syncs it, but only at run end,
@@ -242,7 +380,6 @@ function descend(){
   try{ if(typeof runStats !== "undefined" && runStats && floorNum > runStats.floorsReached) runStats.floorsReached = floorNum; }catch(e){}
   if(typeof fireAchievementEvent === "function"){ fireAchievementEvent("descend"); fireAchievementEvent("floorReach"); }
   sfx.stairs();
-  genFloor();
   // Phase 4 WS-3: descending identifies every carried unidentified
   // relic at once, and announces any shrine beside the new spawn.
   if(typeof identifyRelics === "function") identifyRelics();

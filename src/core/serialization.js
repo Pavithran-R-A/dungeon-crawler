@@ -613,6 +613,23 @@ function _validateRelicDeltas(p){
  *      claimed floors at the save's difficulty (milestoneBonusFor) —
  *      exact, like the relic receipts. A tampered ledger can never
  *      validate, and a legitimate ledger can never fail it.
+ *   5. (MC-127) Every claimed floor < save.stats.floorsReached when
+ *      that history is present — the claim must agree with the
+ *      recorded progression history, not just with floorNum (which a
+ *      tampered save can inflate on its own). A boss kill descends
+ *      immediately, so claiming F requires having reached F+1.
+ *      Saves without stats degrade to rules 3+4, never to a false
+ *      rejection. bossesSlain is DELIBERATELY not gated: the
+ *      sanctioned killBossAt model drives onBossKilled without
+ *      resolveKill, so a harness-legitimate save can hold claims
+ *      with bossesSlain 0 (see tests/harness/mc9-mc126-127.cjs
+ *      127-B) — gating on it would break the validator's own promise
+ *      that a legitimate ledger can never fail it.
+ *   6. (MC-127) The difficulty for rule 4 is save.difficultyId,
+ *      falling back to save.stats.difficultyId (the same fallback
+ *      the boss-stat check already uses) — a save whose top-level
+ *      difficulty is missing must not degrade to the loose envelope
+ *      check while its stats still name the difficulty.
  * Without the milestone table (partial harness boot) the check
  * degrades to the per-field envelope (the largest total any
  * difficulty can grant) — never to a false rejection.
@@ -646,10 +663,18 @@ function _validateMilestoneBoons(p, save){
     prev = fl;
     if(save && typeof save.floorNum === "number" && fl >= save.floorNum)
       return "milestone floor " + fl + " claimed before reaching it (floor " + save.floorNum + ")";
+    // MC-127 rule 5: the claim must agree with the recorded
+    // progression history, not just with floorNum.
+    if(save && save.stats && typeof save.stats.floorsReached === "number" && fl >= save.stats.floorsReached)
+      return "milestone floor " + fl + " claimed but progression history reaches only floor " + save.stats.floorsReached;
   }
-  if(typeof milestoneBonusFor === "function" && save && typeof save.difficultyId === "string"){
+  // MC-127 rule 6: the difficulty for the exact-sum check is the
+  // save's difficulty, falling back to the stats difficulty.
+  var _milestoneDiff = (save && typeof save.difficultyId === "string") ? save.difficultyId
+    : (save && save.stats && typeof save.stats.difficultyId === "string") ? save.stats.difficultyId : null;
+  if(typeof milestoneBonusFor === "function" && _milestoneDiff){
     var expected = null;
-    try{ expected = milestoneBonusFor(claimed, save.difficultyId); }catch(e){ expected = null; }
+    try{ expected = milestoneBonusFor(claimed, _milestoneDiff); }catch(e){ expected = null; }
     if(expected){
       for(var ei = 0; ei < fields.length; ei++){
         var ef = fields[ei];
@@ -904,8 +929,35 @@ function _validateSave(save){
         return "invalid pending relic offer price: " + _po.price;
       if(typeof _po.unidentified !== "boolean")
         return "invalid pending relic offer unidentified flag";
+      // MC-123: the escrow flag rides in the offer (a merchant relic
+      // bought at the cap is paid for only on accept). Absent is a
+      // pre-escrow offer (allowed); present must be a boolean.
+      if(_po.escrow !== undefined && typeof _po.escrow !== "boolean")
+        return "invalid pending relic offer escrow flag";
       if(Array.isArray(p.relics) && p.relics.indexOf(_po.id) !== -1)
         return "pending relic offer duplicates a carried relic: " + _po.id;
+    }
+    // MC-119: the deferred tile-entry step (player.deferredTileEntry)
+    // rides in the save on the player object, with the offer it belongs
+    // to — validate it like the offer: an in-bounds tile, a legal
+    // resume stage, and the deferred tile is the tile the hero stands
+    // on. A deferral without a pending offer is corrupt: every
+    // deferral is created together with an offer and cleared with it
+    // (resolution, run end, quit), so one without an offer can only be
+    // a stale or hand-made record. null / missing is a run with no
+    // step deferred (pre-fix saves).
+    if(p.deferredTileEntry !== undefined && p.deferredTileEntry !== null){
+      var _dt = p.deferredTileEntry;
+      if(!_dt || typeof _dt !== "object" || Array.isArray(_dt))
+        return "invalid player deferredTileEntry";
+      if(!_inBounds(_dt.x, _dt.y))
+        return "invalid deferred tile entry position: " + _dt.x + "," + _dt.y;
+      if(_dt.from !== "shrine" && _dt.from !== "trap")
+        return "invalid deferred tile entry stage: " + _dt.from;
+      if(!p.pendingRelicOffer)
+        return "deferred tile entry without a pending relic offer";
+      if(_dt.x !== p.x || _dt.y !== p.y)
+        return "deferred tile entry is not the hero's tile";
     }
     // §4.5 M1 (MC-112): Boss Milestone Boons ledger. Missing both
     // fields is a pre-milestone save (allowed); a present ledger must
@@ -919,7 +971,18 @@ function _validateSave(save){
     // synchronously) or on the merchant tile (bumping it opens the
     // shop instead of moving), so a save with the player on either is
     // corrupt, not mid-step.
-    if(save.stairs && p.x === save.stairs.x && p.y === save.stairs.y) return "player is on the stairs tile";
+    // MC-119 carve-out: a hero standing on the stairs WITH a pending
+    // relic offer and a deferred tile entry for that exact tile is a
+    // legitimate interrupted step (the relic pickup opened the offer
+    // before the stairs branch ran) — the step completes when the
+    // offer resolves. Anything else on the stairs is still corrupt.
+    // (The deferred entry was already shape-validated above, so the
+    // offer + matching-tile test here is exact.)
+    if(save.stairs && p.x === save.stairs.x && p.y === save.stairs.y){
+      var _onStairsOk = !!p.pendingRelicOffer && !!p.deferredTileEntry
+        && p.deferredTileEntry.x === p.x && p.deferredTileEntry.y === p.y;
+      if(!_onStairsOk) return "player is on the stairs tile";
+    }
     if(save.merchant && p.x === save.merchant.x && p.y === save.merchant.y) return "player is on the merchant tile";
     var isBoss = false;
     try{
@@ -1455,11 +1518,35 @@ function restoreRun(json){
     if(next.difficultyId && runStats) runStats.difficultyId = next.difficultyId;
     if(next.classId && player) player.classId = next.classId;
     if(next.relics && player) player.relics = next.relics;
+    // MC-127: a pre-milestone save gains its empty ledger HERE, at
+    // restore — not as an incidental side effect of the trailing
+    // updateHUD() (which defaults it only via getPlayerAtk ->
+    // ensureRelicFields). The ledger is defaulted, never overwritten:
+    // a present ledger was already validated exact above, so
+    // ensureMilestoneFields can only fill fields a legitimate
+    // pre-milestone save lacks. Likewise the recorded history is
+    // normalised: a restored run on floor N has by definition
+    // reached N, so a stale floorsReached (pre-milestone saves can
+    // carry one) is raised to floorNum — the next suspend then
+    // records a history its own claims agree with. bossesSlain is
+    // NOT raised: it counts kills, and the restore cannot know how
+    // many bosses a pre-milestone run slew.
+    if(player && typeof ensureMilestoneFields === "function") ensureMilestoneFields(player);
+    if(runStats){
+      if(typeof runStats.floorsReached === "number" && floorNum > runStats.floorsReached) runStats.floorsReached = floorNum;
+      else if(typeof runStats.floorsReached !== "number") runStats.floorsReached = floorNum;
+    }
   }catch(e){
     return { ok:false, reason:"restore failed: " + e.message };
   }
   try{ if(typeof resize === "function") resize(); }catch(e){}
   try{ if(typeof updateHUD === "function") updateHUD(); }catch(e){}
+  // MC-120: a resumed pending offer must be VISIBLE and actionable —
+  // the overlay is re-rendered from the restored state (offer text +
+  // replace buttons for the restored build). With no offer pending it
+  // renders itself hidden. Guarded: a partial harness boot may not
+  // have the overlay module loaded.
+  try{ if(typeof renderRelicOfferOverlay === "function") renderRelicOfferOverlay(); }catch(e){}
   return next.migrated ? { ok:true, migratedFrom:1 } : { ok:true };
 }
 
