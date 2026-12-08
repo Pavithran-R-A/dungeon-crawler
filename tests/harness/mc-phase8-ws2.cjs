@@ -53,7 +53,10 @@
 //       item with idx == genWeaponDueIdx (> player.weaponIdx) exists —
 //       except (MC-121) when the player already holds the ceiling-top
 //       weapon for the floor, in which case nothing is owed and a gold
-//       cache stands in for the weapon.
+//       cache stands in for the weapon — and except (MC-LADDER,
+//       W-LADDER) when the player holds the band's utility-max
+//       (Hexed Halberd idx 18 on F16-20), where likewise no
+//       utility-superior weapon exists within the ceiling.
 //   V12 Shrines / vaults / fountains (when present): on free floor
 //       tiles, never on the player tile or stairs; vault rect inside
 //       the grid with a relic item + elite guard.
@@ -327,12 +330,22 @@ function validateCase(G) {
   // V11: weapon due. MC-121: no weapon is owed when the player already
   // holds the ceiling-top weapon for this floor — the gold cache stands
   // in for the weapon, and validateFloor() requires the due weapon only
-  // when one is owed. Anything else (no due weapon while a better
-  // within-ceiling weapon exists) is still a defect.
+  // when one is owed. MC-LADDER (W-LADDER): likewise no weapon is owed
+  // when the player holds the band's utility-max (Hexed Halberd idx 18
+  // on F16-20) — no utility-superior weapon exists within the ceiling,
+  // so the null due + gold cache is the intended state, not a defect.
+  // Anything else (no due weapon while a better within-ceiling weapon
+  // exists) is still a defect.
   if (!isBoss && G.player.weaponIdx < G.WEAPONS.length - 1) {
     if (G.genWeaponDueIdx === null || G.genWeaponDueIdx === undefined) {
       var ceilMax = (G.tierForFloor(f) - 1) * 4 + 3;
-      if (G.player.weaponIdx < ceilMax) defects.push('V11 no weapon due on floor ' + f);
+      if (G.player.weaponIdx < ceilMax) {
+        var superiorExists = false;
+        for (var si = G.player.weaponIdx + 1; si <= ceilMax; si++) {
+          if (G.weaponValue(si) > G.weaponValue(G.player.weaponIdx)) { superiorExists = true; break; }
+        }
+        if (superiorExists) defects.push('V11 no weapon due on floor ' + f);
+      }
     } else {
       if (G.genWeaponDueIdx <= G.player.weaponIdx) defects.push('V11 weapon due idx ' + G.genWeaponDueIdx + ' not above current ' + G.player.weaponIdx);
       const found = G.items.some((i) => i.kind === 'weapon' && i.idx === G.genWeaponDueIdx);

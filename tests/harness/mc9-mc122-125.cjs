@@ -367,39 +367,71 @@ function freshMerchantAtCap() {
 })();
 
 // ================= W2: bot policy + MC-105 use weaponValue =================
+// ================= W2: bot policy + MC-105 use weaponValue =================
 (function sectionW2() {
-  // Bot: carrying Hexed Halberd (31.05), the base stock offers
-  // Soulrender (30.8) — raw attack says buy (28 > 27); utility says
-  // refuse. This is the decisive red/green case for the bot policy.
+  // INT-07-01 (W-LADDER): the original W2 setups forced weaponIdx 18/11
+  // on floor 3, where the MC-121 ceiling is idx 7 — an illegitimate
+  // state (a weapon that floor could never have offered), so the base
+  // stock came back sold out and 8 checks failed on the integrated
+  // tree. Restaged on floors where the idx is within the ceiling, and
+  // asserting the NEW ladder behaviour (MC-LADDER): the merchant now
+  // offers the next UTILITY rung, not idx+1, so holding Hexed Halberd
+  // on F18 the slot is sold out (best in band) instead of offering the
+  // Soulrender downgrade. The Soulrender refusal itself still lives
+  // here, on the direct buyItem path (b3), where the offer is injected
+  // — MC-105 refusal semantics are unchanged.
   // NOTE: weaponIdx is set BEFORE genFloor — the stock is built at
-  // genFloor time from weaponIdx+1. Potions are topped up and the
+  // genFloor time from the ladder rule. Potions are topped up and the
   // relic slot pre-sold so the weapon decision is isolated (gold and
   // the sold flag then speak only about the weapon slot).
+  //
+  // Bot: carrying Hexed Halberd (31.05) on F18, the weapon slot is
+  // sold out — nothing in the F16-20 band beats it — so the bot buys
+  // no weapon and its gold stays put.
   const b = boot({ store: {} });
   startRun(b.G, 'delver', 'knight', 1);
   b.G.player.weaponIdx = 18; // Hexed Halberd
-  b.G.floorNum = 3;
+  b.G.floorNum = 18;
   b.G.genFloor();
   b.G.gold = 500;
   b.G.player.potions = 3;
   b.G.merchant.stock[2].sold = true;
   const G = b.G, p = G.player;
   check('W2 setup: hero adjacent to the merchant', standByMerchant(b));
-  check('W2 setup: stock weapon is Soulrender (weaponIdx+1)',
-    G.merchant.stock[1].idx === 19, 'idx=' + G.merchant.stock[1].idx);
+  check('W2 setup: stock weapon slot is sold out (Halberd is best in band, no finer weapon)',
+    G.merchant.stock[1].sold === true, 'slot=' + JSON.stringify(G.merchant.stock[1]));
   const ctx = { tradedFloor: 0 };
   const gold0 = G.gold, buys0 = (G.runStats.merchantBuys || 0);
   bot.shopNow(G, ctx);
-  check('W2 bot REFUSES Soulrender over Hexed Halberd (utility 30.8 < 31.05, despite atk 28 > 27)',
-    p.weaponIdx === 18 && G.merchant.stock[1].sold !== true
-    && G.gold === gold0 && (G.runStats.merchantBuys || 0) === buys0,
+  check('W2 bot buys no weapon holding Hexed Halberd on F18 (slot sold out, utility 31.05 unbeaten in band)',
+    p.weaponIdx === 18 && G.gold === gold0 && (G.runStats.merchantBuys || 0) === buys0,
     'weaponIdx=' + p.weaponIdx + ' sold=' + G.merchant.stock[1].sold + ' gold=' + G.gold + '/' + gold0);
+  // Ladder skip-forward: carrying Ember Axe (16.1) on F8, the merchant
+  // offers Grave Mace (17.2) — skipping Thornbrand (15.67) — and the
+  // bot buys it.
+  const bE = boot({ store: {} });
+  startRun(bE.G, 'delver', 'knight', 1);
+  bE.G.player.weaponIdx = 9; // Ember Axe
+  bE.G.floorNum = 8;
+  bE.G.genFloor();
+  bE.G.gold = 500;
+  bE.G.player.potions = 3;
+  bE.G.merchant.stock[2].sold = true;
+  check('W2 ladder setup: hero adjacent to the merchant', standByMerchant(bE));
+  check('W2 ladder setup: stock weapon is Grave Mace (skip-forward over Thornbrand)',
+    bE.G.merchant.stock[1].idx === 11, 'idx=' + bE.G.merchant.stock[1].idx);
+  const ctxE = { tradedFloor: 0 };
+  bot.shopNow(bE.G, ctxE);
+  check('W2 bot BUYS Grave Mace over Ember Axe (utility 17.2 > 16.1, skipping Thornbrand 15.67)',
+    bE.G.player.weaponIdx === 11 && bE.G.merchant.stock[1].sold === true,
+    'weaponIdx=' + bE.G.player.weaponIdx + ' sold=' + bE.G.merchant.stock[1].sold);
   // Control: Grave Mace (17.2) -> Floodcaller Spear (19.5) is a real
-  // upgrade by both rules; the bot still buys it.
+  // upgrade by both rules; the bot still buys it. Restaged on F13
+  // (ceiling 15), where Grave Mace is within the ceiling.
   const b2 = boot({ store: {} });
   startRun(b2.G, 'delver', 'knight', 1);
   b2.G.player.weaponIdx = 11; // Grave Mace
-  b2.G.floorNum = 3;
+  b2.G.floorNum = 13;
   b2.G.genFloor();
   b2.G.gold = 500;
   b2.G.player.potions = 3;
@@ -413,9 +445,11 @@ function freshMerchantAtCap() {
     b2.G.player.weaponIdx === 12 && b2.G.merchant.stock[1].sold === true,
     'weaponIdx=' + b2.G.player.weaponIdx + ' sold=' + b2.G.merchant.stock[1].sold);
   // MC-105 merchant refusal, direct buyItem path: same inversion.
+  // Restaged on F18 (ceiling 19), where both Halberd and Soulrender
+  // are legitimate holdings; the offer is injected, as before.
   const b3 = boot({ store: {} });
   startRun(b3.G, 'delver', 'knight', 1);
-  b3.G.floorNum = 3;
+  b3.G.floorNum = 18;
   b3.G.genFloor();
   b3.G.gold = 500;
   b3.G.player.weaponIdx = 18;
@@ -445,29 +479,48 @@ function freshMerchantAtCap() {
 
 // ================= W3: merchant UI comparison =================
 (function sectionW3() {
+  // INT-07-01 (W-LADDER): restaged like W2 (F3 -> F18/F13/F8 — the
+  // floors where the staged idx is within the ceiling) and asserting
+  // the NEW ladder behaviour: holding Halberd on F18 the stock line
+  // is the sold-out slot, not a "no upgrade" downgrade line; holding
+  // Ember Axe on F8 the line shows the skipped-to Grave Mace as an
+  // upgrade with both utility values.
   const b = boot({ store: {} });
   startRun(b.G, 'delver', 'knight', 1);
   b.G.player.weaponIdx = 18; // Hexed Halberd — before genFloor (stock built from it)
-  b.G.floorNum = 3;
+  b.G.floorNum = 18;
   b.G.genFloor();
   b.G.gold = 500;
   check('W3 setup: hero adjacent to the merchant', standByMerchant(b));
   b.G.dispatchAction('merchant');
   const stockText = b.G.document.getElementById('merchantStock').textContent || '';
-  check('W3 merchant stock line names the offered weapon and its special',
-    stockText.indexOf('Soulrender') !== -1 && /crit/i.test(stockText),
+  check('W3 merchant stock line shows the weapon slot sold out for the best-in-band Halberd',
+    stockText.indexOf('No finer weapon') !== -1 && stockText.indexOf('SOLD') !== -1,
     stockText.split('\n')[1] || stockText);
-  check('W3 merchant stock line names the carried weapon and shows both utility values',
-    stockText.indexOf('Hexed Halberd') !== -1
-    && stockText.indexOf('31.1') !== -1 && stockText.indexOf('30.8') !== -1,
-    stockText.split('\n')[1] || stockText);
-  check('W3 merchant stock line says "no upgrade" for the value downgrade',
-    /no upgrade/i.test(stockText), stockText.split('\n')[1] || stockText);
+  // Ladder skip-forward line: Ember Axe over Grave Mace reads as an
+  // upgrade with both values.
+  const bE = boot({ store: {} });
+  startRun(bE.G, 'delver', 'knight', 1);
+  bE.G.player.weaponIdx = 9; // Ember Axe — before genFloor (stock built from it)
+  bE.G.floorNum = 8;
+  bE.G.genFloor();
+  bE.G.gold = 500;
+  check('W3 ladder setup: hero adjacent to the merchant', standByMerchant(bE));
+  bE.G.dispatchAction('merchant');
+  const stockTextE = bE.G.document.getElementById('merchantStock').textContent || '';
+  check('W3 ladder: Ember holder is offered Grave Mace (skipped over Thornbrand)',
+    stockTextE.indexOf('Grave Mace') !== -1,
+    stockTextE.split('\n')[1] || stockTextE);
+  check('W3 ladder: Grave Mace line shows both utility values 16.1 and 17.2 and reads as an upgrade',
+    stockTextE.indexOf('16.1') !== -1 && stockTextE.indexOf('17.2') !== -1
+    && /an upgrade/i.test(stockTextE),
+    stockTextE.split('\n')[1] || stockTextE);
   // Control: over Grave Mace the same offer reads as an upgrade.
+  // Restaged on F13 (ceiling 15).
   const b2 = boot({ store: {} });
   startRun(b2.G, 'delver', 'knight', 1);
   b2.G.player.weaponIdx = 11; // Grave Mace — before genFloor (stock built from it)
-  b2.G.floorNum = 3;
+  b2.G.floorNum = 13;
   b2.G.genFloor();
   b2.G.gold = 500;
   check('W3 control setup: hero adjacent to the merchant', standByMerchant(b2));
@@ -478,8 +531,10 @@ function freshMerchantAtCap() {
     && stockText2.indexOf('17.2') !== -1 && stockText2.indexOf('19.5') !== -1,
     stockText2.split('\n')[1] || stockText2);
   // Inventory weapon line carries the same comparison data.
+  // Restaged on F18 so holding Halberd is a legitimate state.
   const b3 = boot({ store: {} });
   startRun(b3.G, 'delver', 'knight', 4242);
+  b3.G.floorNum = 18;
   b3.G.player.weaponIdx = 18;
   b3.G.showInventory();
   const invText = b3.elements.inventoryBody.children.map((c) => c.textContent || '').join(' | ');
@@ -487,6 +542,7 @@ function freshMerchantAtCap() {
     invText.indexOf('Hexed Halberd') !== -1 && /pierce/i.test(invText)
     && invText.indexOf('31.1') !== -1, invText.split(' | ')[0] || invText);
 })();
+
 
 // ================= W4: floor pickup uses weaponValue =================
 (function sectionW4() {
@@ -1035,6 +1091,27 @@ function freshMerchantAtCap() {
   check('A10 setup: offer resolved', res10 === true);
   check('A10 merchant opens normally once the offer is resolved',
     b10.G.openMerchant() === true && b10.G.merchantOpen === true);
+  // A11 (MC-125 live finding §6): the offer card opens scrolled to the
+  // top, not to the bottom. In a real browser, focusing Keep Build
+  // scrolls the capped card (content ~925px, cap ~560px) to its
+  // maximum scroll, hiding the title, the offered-relic line and
+  // replace buttons 1-2 from mouse users. The stub has no layout, so
+  // the test pre-sets the card's scrollTop to 365 (the live-measured
+  // maximum) to simulate the browser's focus-scroll, then asserts the
+  // open resets it to 0 — while focus stays on Keep Build.
+  const b11 = boot({ store: {} });
+  startRun(b11.G, 'delver', 'knight', 4242);
+  const p11 = b11.G.player;
+  carryRelics(b11.G, EXACT8);
+  const card11 = { scrollTop: 365, scrollHeight: 925, clientHeight: 560 };
+  b11.elements.relicOfferOverlay.querySelector = (sel) =>
+    (sel === '.card' ? card11 : null);
+  b11.G.offerRelic(p11, 'titan-grip', { source: 'field' });
+  check('A11 offer opens with the card scrolled to the top (scrollTop 0)',
+    card11.scrollTop === 0, 'scrollTop=' + card11.scrollTop);
+  check('A11 the scroll reset does not move focus off Keep Build',
+    b11.activeElement() === b11.elements.relicOfferKeepBtn,
+    'active=' + (b11.activeElement() && b11.activeElement().id));
 })();
 
 // ================= summary =================

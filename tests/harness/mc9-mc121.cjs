@@ -26,6 +26,12 @@
 //     satisfy the monotonic rule); otherwise the seeded within-tier
 //     pick, clamped up to current+1 (still <= ceilingMax), so the due
 //     weapon is always strictly above current and never above ceiling.
+//     MC-LADDER (W-LADDER): the due is additionally always a UTILITY
+//     upgrade — the pick is advanced past the four utility inversions,
+//     and null is returned when no utility-superior weapon exists in
+//     the band (Hexed Halberd on F16-20). C1 + C4 updated accordingly
+//     (see MC9_LADDER_EVIDENCE.md §6); the merchant base offer is the
+//     next utility rung, not idx+1.
 //   Floor placement (generation.js, both sites): a null due places a
 //     GOLD CACHE — one ordinary gold pile (same amount formula as the
 //     floor's other gold piles) at the tile the weapon would have
@@ -112,22 +118,34 @@ function floorNeighbours(G, x, y) {
     check(`C1 ceilingMax F${f} = ${CEIL_MAX(f)} (tier ${CEIL_TIER(f)})`,
       G.weaponCeilingMaxIdx(f) === CEIL_MAX(f), 'got ' + G.weaponCeilingMaxIdx(f));
   }
+  // MC-LADDER (W-LADDER): the due rule is now utility-aware — the due
+  // is null not only at/above the ceiling but also when no
+  // utility-superior weapon exists within the ceiling (holding the
+  // band's utility-max: Hexed Halberd idx 18 on F16-20, the only such
+  // holding — every other band's utility-max is its top idx). Below
+  // the ceiling with a superior weapon available, the due is a utility
+  // upgrade strictly above current and within the ceiling.
   let bad = 0, n = 0;
   for (let f = 1; f <= 25; f++) {
     for (let cur = 0; cur <= 23; cur++) {
       n++;
       const due = G.weaponDueIdxForFloor(f, cur);
-      if (cur >= CEIL_MAX(f)) {
+      let superiorExists = false;
+      for (let i = cur + 1; i <= CEIL_MAX(f); i++) {
+        if (G.weaponValue(i) > G.weaponValue(cur)) { superiorExists = true; break; }
+      }
+      if (cur >= CEIL_MAX(f) || !superiorExists) {
         if (due !== null) { bad++; if (bad <= 3) console.log(`  C1 violation: F${f} cur=${cur} due=${due} (expected null)`); }
       } else {
-        if (due === null || !(due > cur) || due > CEIL_MAX(f) || TIER(due) > CEIL_TIER(f)) {
+        if (due === null || !(due > cur) || due > CEIL_MAX(f) || TIER(due) > CEIL_TIER(f)
+            || !(G.weaponValue(due) > G.weaponValue(cur))) {
           bad++;
-          if (bad <= 3) console.log(`  C1 violation: F${f} cur=${cur} due=${due} (expected (${cur},${CEIL_MAX(f)}])`);
+          if (bad <= 3) console.log(`  C1 violation: F${f} cur=${cur} due=${due} (expected a utility upgrade in (${cur},${CEIL_MAX(f)}])`);
         }
       }
     }
   }
-  check('C1 due rule holds for all 25 floors x 24 idx (null at/above ceiling; (cur,ceiling] below)',
+  check('C1 due rule holds for all 25 floors x 24 idx (null at/above ceiling or with no utility-superior weapon in band; utility upgrade in (cur,ceiling] otherwise)',
     bad === 0, `bad=${bad}/${n}`);
   // Determinism note: the due pick draws seeded rnd; the property above
   // holds for every draw, so no seed sweep is needed here.
@@ -274,13 +292,24 @@ function floorNeighbours(G, x, y) {
         }
       }
     }
-    // One below the top: offer is exactly arrival+1, within ceiling.
+    // One below the top: offer is exactly arrival+1, within ceiling —
+    // MC-LADDER: except on F18, where arrival 18 is Hexed Halberd
+    // (utility 31.05, the band's utility-max) and the next idx (19,
+    // Soulrender 30.8) is a utility DOWNGRADE, so the ladder offers
+    // nothing and the slot is sold out instead. On every other floor
+    // arrival+1 is a utility upgrade, so the offer is unchanged.
     for (let seed = 1; seed <= 10; seed++) {
       const G = merchantAt(boot(script), seed, f, CEIL_MAX(f) - 1);
       const stock = G.buildMerchantStock(f);
-      check(`C4 seed ${seed} F${f} arr=${CEIL_MAX(f) - 1}: weapon offer is arrival+1 within the ceiling`,
-        !!(stock && stock[1] && stock[1].idx === CEIL_MAX(f) && stock[1].sold !== true),
-        'slot=' + JSON.stringify(stock && stock[1]));
+      if (f === 18) {
+        check(`C4 seed ${seed} F${f} arr=${CEIL_MAX(f) - 1} (Hexed Halberd, band utility-max): weapon slot is sold out, not a Soulrender downgrade`,
+          !!(stock && stock[1] && stock[1].sold === true),
+          'slot=' + JSON.stringify(stock && stock[1]));
+      } else {
+        check(`C4 seed ${seed} F${f} arr=${CEIL_MAX(f) - 1}: weapon offer is arrival+1 within the ceiling`,
+          !!(stock && stock[1] && stock[1].idx === CEIL_MAX(f) && stock[1].sold !== true),
+          'slot=' + JSON.stringify(stock && stock[1]));
+      }
     }
     // Reroll: never offers above the ceiling, at ceiling-top or mid-tier arrival.
     for (let seed = 1; seed <= 10; seed++) {
