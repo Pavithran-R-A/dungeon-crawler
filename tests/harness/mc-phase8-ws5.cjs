@@ -31,10 +31,12 @@
 //       5-turn cycle, giving a 10-turn ebb period of 3*atk+bonus.
 //       Sovereign (mite): GRAVE CALL raises 1 mite per telegraph
 //       (turns 5/10/15/20); mites bite for 9 (floor-25 mite atk,
-//       1+floor(25/3), NOT difficulty-scaled) from turns 9/14/23, and
+//       1+floor(25/3), NOT difficulty-scaled) from turns 9/14, and
 //       from turn 23 three mites hold all 3 free escape tiles, so the
-//       escape-aware guard blocks every later telegraph and the fight
-//       locks at atk+27/turn. The boss's OWN cycle is unchanged
+//       escape-aware guard blocks every later telegraph; the Arm B cap
+//       (max 2 adjacent ordinary melee strikers, F16+) crowds out the
+//       3rd mite, so the fight locks at atk+18/turn (boss bite + 2
+//       mites). The boss's OWN cycle is unchanged
 //       (telegraph 0 / strike atk+bonus / bite atk); the mites are
 //       purely additive. Bone King / Matriarch / Spore Mother keep the
 //       original model (their MC-091 behaviors cannot fire while the
@@ -299,20 +301,23 @@ function alignedCycles(seq) {
 // boss's own tile, so BFS detours: mite #1 bites from turn 9, #2
 // from turn 14, #3 from turn 23 (7 steps, detouring around #1/#2).
 // Only 3 tiles adjacent to the hero are free (the 4th is the boss),
-// so at most 3 mites ever bite; the 4th mite strands at (13,11).
-// From turn 23 the 3 biting mites occupy (11,9), (11,11), (10,10)
+// so at most 3 mites ever reach biting position; the 4th mite
+// strands at (13,11). The Arm B cap (MC9_ARMB_MAX_ADJ_STRIKES = 2,
+// F16+) then crowds out the 3rd mite: only 2 mites ever STRIKE, so
+// the striking count caps at 2 from turn 23.
+// From turn 23 the 3 mites occupy (11,9), (11,11), (10,10)
 // — every free escape tile — so bossEscapeExists() is false and no
 // telegraph ever arms again: the boss bites every turn and the
-// fight locks at atk+27/turn. Boss-only per-turn damage: 0 on
+// fight locks at atk+18/turn (boss bite + 2 mites). Boss-only per-turn damage: 0 on
 // turnCount 5/10/15/20, atk+bonus on 6/11/16/21, atk otherwise.
-// 120-turn totals: 4037/4385/4733 (delver/wanderer/nightmare).
-// Offset drift is exactly +27 per offset step: each step drops one
-// leading atk-only turn and appends one trailing (atk+27) turn,
+// 120-turn totals: 3155/3503/3851 (delver/wanderer/nightmare).
+// Offset drift is exactly +18 per offset step: each step drops one
+// leading atk-only turn and appends one trailing (atk+18) turn,
 // the boss's own total being unchanged (112 bites + 4 strikes at
 // every offset). The 24-enemy cap never binds (5 enemies max).
 // ------------------------------------------------------------
 const MITE_ATK_F25 = 9; // 1 + floor(25/3); raised mites are not difficulty-scaled
-const SOVEREIGN_LOCK_TURN = 23; // first turn dealing exactly atk+27
+const SOVEREIGN_LOCK_TURN = 23; // first turn dealing exactly atk+18
 function duchessExpected(atk, bonus, tc) { // tc = turnCount, 1-based
   if (tc > 1 && tc % 10 === 1) return atk + bonus; // strike (telegraph was the turn before)
   if (tc % 10 === 1 || tc % 10 === 4 || tc % 10 === 7) return atk; // bite
@@ -328,11 +333,12 @@ function sovereignBoss(atk, bonus, tc) { // the boss's OWN damage on turnCount t
   if (tc === 6 || tc === 11 || tc === 16 || tc === 21) return atk + bonus; // strike
   return atk; // bite (after turn 20 the telegraph is escape-blocked, so bite every turn)
 }
-function sovereignBiting(t) { // mites in biting position on window turn t (1-based)
+function sovereignBiting(t) { // mites STRIKING on window turn t (1-based) — the Arm B cap
   if (t <= 8) return 0;
   if (t <= 13) return 1; // mite #1 reaches the hero on turn 9
   if (t <= 22) return 2; // mite #2 reaches the hero on turn 14
-  return 3; // mite #3 reaches the hero on turn 23; the 4th never can
+  return 2; // mite #3 reaches the hero on turn 23 but the Arm B cap (max 2 adjacent
+  // ordinary melee strikers) crowds it out — only 2 ever strike; the 4th never can
 }
 function sovereignExpected(atk, bonus, t) {
   return sovereignBoss(atk, bonus, t) + MITE_ATK_F25 * sovereignBiting(t);
@@ -421,7 +427,7 @@ for (const floor of BOSS_FLOORS) {
       const expectedSeq = [];
       for (let t = 1; t <= DPS_TURNS; t++) expectedSeq.push(sovereignExpected(r0.atk, r0.sp.bonus, t));
       const seqOk = JSON.stringify(seq) === JSON.stringify(expectedSeq);
-      check('DPS ' + BOSS_NAMES[floor] + ' / ' + diff + ': per-turn total is exactly boss(tc) + 9*biting(t) (boss tele tc 5/10/15/20, strike next turn, bite else; mites biting 0/1/2/3 from turns 9/14/23)',
+      check('DPS ' + BOSS_NAMES[floor] + ' / ' + diff + ': per-turn total is exactly boss(tc) + 9*biting(t) (boss tele tc 5/10/15/20, strike next turn, bite else; mites striking 0/1/2 from turns 9/14 — capped at 2 by the Arm B cap, the 3rd mite crowded out from turn 23)',
         seqOk, 'atk=' + r0.atk + ' bonus=' + r0.sp.bonus + ' total=' + total + ' expectedTotal=' + expectedSeq.reduce((a, b) => a + b, 0));
       // The telegraph arms exactly 4 times and then never again: from
       // turn 23 the mites hold all 3 free escape tiles, so the
@@ -431,18 +437,18 @@ for (const floor of BOSS_FLOORS) {
       const teleOk = teleCount === 4 && JSON.stringify(teleIdx) === JSON.stringify([5, 10, 15, 20]);
       check('DPS ' + BOSS_NAMES[floor] + ' / ' + diff + ': telegraph arms exactly 4 times (turns 5,10,15,20) and never again — mites hold all 3 escape tiles from turn 23',
         teleOk, 'teleTurns=' + teleIdx.join(','));
-      // Locked steady state: every turn from 23 on deals exactly atk+27.
+      // Locked steady state: every turn from 23 on deals exactly atk+18.
       let lockOk = true;
       for (let t = SOVEREIGN_LOCK_TURN; t <= DPS_TURNS; t++) {
-        if (seq[t - 1] !== r0.atk + 3 * MITE_ATK_F25) { lockOk = false; break; }
+        if (seq[t - 1] !== r0.atk + 2 * MITE_ATK_F25) { lockOk = false; break; }
       }
-      check('DPS ' + BOSS_NAMES[floor] + ' / ' + diff + ': locked steady state from turn 23 — every turn deals exactly atk+27=' + (r0.atk + 27) + ' (boss bite + 3 mites)',
+      check('DPS ' + BOSS_NAMES[floor] + ' / ' + diff + ': locked steady state from turn 23 — every turn deals exactly atk+18=' + (r0.atk + 18) + ' (boss bite + 2 mites — the 3rd is crowded out by the Arm B cap)',
         lockOk, 'turns 23-30: ' + seq.slice(22, 30).join(','));
-      // Offset drift is exactly +27 per step: each step drops one
-      // leading atk-only turn and appends one trailing (atk+27) turn.
-      const driftOk = offsetTotals[0] === total + 27
-        && offsetTotals[1] === total + 54 && offsetTotals[2] === total + 81;
-      check('DPS ' + BOSS_NAMES[floor] + ' / ' + diff + ': long-run total drifts exactly +27 per turnCount offset (one steady-state turn replaces one opening turn)',
+      // Offset drift is exactly +18 per step: each step drops one
+      // leading atk-only turn and appends one trailing (atk+18) turn.
+      const driftOk = offsetTotals[0] === total + 18
+        && offsetTotals[1] === total + 36 && offsetTotals[2] === total + 54;
+      check('DPS ' + BOSS_NAMES[floor] + ' / ' + diff + ': long-run total drifts exactly +18 per turnCount offset (one steady-state turn replaces one opening turn)',
         driftOk, 'totals off0=' + total + ' off1-3=' + offsetTotals.join(','));
       // Exactly one mite per telegraph: 2/3/4/5 enemies after turns
       // 5/10/15/20, and none raised after lock-in (the 24-cap never binds).
@@ -552,7 +558,7 @@ console.log('\n=== (A) BOSS DPS vs STATIONARY HERO — 120 enemy turns/run, seed
 console.log('Boss damage is fully deterministic given difficulty + turnCount alignment (no RNG in the boss branch while adjacent).');
 console.log('per-4-turn = total damage over 120 enemy turns scaled to 4 turns. cycle = one aligned telegraph-to-telegraph cycle,');
 console.log('EXCEPT Duchess: cycle dmg is per 10-turn EBB period (2 special cycles, 3*atk+bonus); Sovereign: cycle dmg is BOSS-ONLY');
-console.log('per 5-turn cycle (4*atk+bonus) — its per-4-turn column includes the mites, steady state atk+27/turn from turn 23.');
+console.log('per 5-turn cycle (4*atk+bonus) — its per-4-turn column includes the mites, steady state atk+18/turn from turn 23.');
 console.log('Window-edge note: the 120-turn per-4-turn and the cycle damage differ slightly — Duchess: the OPENING period is');
 console.log('partial (3 bites, no strike yet); Sovereign: the window total is dominated by the mite ramp (turns 1-22).');
 console.log('The cycle is the exact per-cycle figure; G09 % is computed on it.');
