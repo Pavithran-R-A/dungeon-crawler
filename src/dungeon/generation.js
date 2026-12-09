@@ -1,5 +1,6 @@
 /* src/dungeon/generation.js
- * Globals defined: GEN_MAX_ATTEMPTS, genFloor, validateFloor, genFloorAttempt
+ * Globals defined: GEN_MAX_ATTEMPTS, genFloor, validateFloor, genFloorAttempt,
+ *   genStaticBossFloor
  * Globals used: ROWS, COLS, TILE_WALL, TILE_FLOOR, grid, player, enemies, items,
  *   floats, stairs, floorNum, LAST_FLOOR, lastGenAttempts, genPotionsBefore,
  *   genDrunkBefore, genPotionsPlaced, genWeaponDueIdx, totalPotionsDrunk, rnd,
@@ -121,6 +122,7 @@ function genFloor(){
   // stands. Guarded: pacing.js may be absent in a partial harness boot.
   var reliefBefore = (typeof lastReliefFloor !== "undefined") ? lastReliefFloor : 0;
   if(typeof lastGenFallback !== "undefined") lastGenFallback = false;
+  if(typeof lastGenStaticArena !== "undefined") lastGenStaticArena = false;
   if(typeof lastGenFailure !== "undefined") lastGenFailure = null;
   for(var attempt = 1; attempt <= GEN_MAX_ATTEMPTS; attempt++){
     lastGenAttempts = attempt;
@@ -254,6 +256,143 @@ function genFallbackFloor(){
   }
   items.push({ kind:"potion", x:1, y:2 });
   genPotionsPlaced = 1;
+}
+
+/* MC-135 — the static boss-floor arena: the LAST resort when the
+ * generator cannot build any floor at all (every attempt AND the
+ * fallback failed, and the same-floor regeneration in descend() failed
+ * too). A boss floor with no boss and no stairs is a permanent
+ * softlock, so the recovery must not depend on the same broken
+ * generator: this builder uses no generation, no validation and no
+ * RNG — one open all-floor room, the floor's boss at the corner
+ * farthest from the hero, three ordinary adds beside it, one potion,
+ * no stairs, no features — so it succeeds exactly when the generator
+ * has failed. It honours every contract validateFloor() enforces for
+ * a boss floor (player on a floor tile, all tiles reachable, exactly
+ * one boss of the floor's type with table-exact difficulty-scaled
+ * stats, no overlaps, the potion accounting), so the recovered floor
+ * validates and suspends like any other boss floor. The hero is NOT
+ * moved (the snapshot restore already put them back where they killed
+ * the boss); the boss corner is chosen farthest from them, and no add
+ * or potion ever lands on their tile. Rewards attach to boss
+ * INSTANCES, milestones to FLOORS: the arena boss is a distinct
+ * encounter whose single kill pays once (resolveKill / MC-086), and
+ * the milestone for this floor is granted by onBossKilled only once
+ * the run actually leaves the floor — never while it is still
+ * standing on it (a claim for the current floor fails _validateSave).
+ * Returns {ok:true} on success, {ok:false, reason} otherwise. Never
+ * throws: any failure is reported, and descend() then keeps the run
+ * alive on the restored floor with the failure reported (the previous
+ * terminal behaviour). Sets lastGenStaticArena so the recovery stays
+ * observable; lastGenFailure (set by the failed genFloor) is left
+ * standing — the failure did happen. */
+function _staticBossObject(x, y){
+  // The normal constructors first (difficulty-scaled, table-exact);
+  // a literal table-data boss if they throw — a broken constructor
+  // must not take the recovery down with it.
+  try{
+    var b = null;
+    if(floorNum === 5) b = makeEnemy("king", x, y);
+    else if(typeof makeBoss === "function") b = makeBoss(floorNum, x, y);
+    if(!b) b = makeEnemy("king", x, y);
+    if(typeof applyDifficultyToEnemy === "function") b = applyDifficultyToEnemy(b);
+    if(b && b.boss === true) return b;
+  }catch(e){}
+  try{
+    var def = (floorNum !== 5 && typeof BOSS_TABLE !== "undefined" && BOSS_TABLE[floorNum])
+      ? BOSS_TABLE[floorNum] : null;
+    var hp = def ? def.hp : 50, atk = def ? def.atk : 6;
+    try{
+      if(typeof effectiveDifficultyId === "function" && typeof getDifficulty === "function"){
+        var dd = getDifficulty(effectiveDifficultyId());
+        if(dd){
+          if(typeof dd.enemyHpMult === "number") hp = Math.max(1, Math.round(hp * dd.enemyHpMult));
+          if(typeof dd.enemyAtkMult === "number") atk = Math.max(1, Math.round(atk * dd.enemyAtkMult));
+        }
+      }
+    }catch(e2){}
+    var lit = { type:(def ? def.type : "king"), name:(def ? def.name : "The Bone King"),
+      glyph:(def ? def.glyph : "👑"), x:x, y:y,
+      hp:hp, maxhp:hp, atk:atk, color:(def ? def.color : "#e9c46a"), flash:0, boss:true,
+      behavior:"boss", armor:0, splitsInto:null,
+      telegraph:false, lastSpit:-99, lastShot:-99, lastSpecial:-99, alerted:false };
+    if(def){
+      lit.specialName = def.specialName; lit.specialCycle = def.specialCycle;
+      lit.specialRange = def.specialRange; lit.specialBonus = def.specialBonus;
+    }
+    return lit;
+  }catch(e3){ return null; }
+}
+function genStaticBossFloor(){
+  try{
+    if(typeof floorNum !== "number" || typeof isBossFloor !== "function" || !isBossFloor(floorNum))
+      return { ok:false, reason:"not a boss floor" };
+    if(!player || typeof ROWS !== "number" || typeof COLS !== "number" || COLS < 3 || ROWS < 3)
+      return { ok:false, reason:"no live run" };
+    grid = []; enemies = []; items = []; floats = [];
+    if(typeof traps !== "undefined"){ traps = []; secretRoom = null; merchant = null; merchantOpen = false; }
+    if(typeof shrines !== "undefined") shrines = [];
+    if(typeof vaults !== "undefined") vaults = [];
+    if(typeof fountains !== "undefined") fountains = [];
+    genPotionsBefore = player.potions;
+    genDrunkBefore = totalPotionsDrunk;
+    genPotionsPlaced = 0;
+    genWeaponDueIdx = null;
+    genWeaponCorridorTile = null;
+    genWeaponCacheTile = null;
+    if(typeof genVaultPlanned !== "undefined") genVaultPlanned = null;
+    for(var y=0;y<ROWS;y++){ grid.push(new Array(COLS).fill(TILE_FLOOR)); }
+    // Boss at the corner farthest from the hero (never the hero's tile).
+    var corners = [[1,1],[COLS-2,1],[1,ROWS-2],[COLS-2,ROWS-2]];
+    var bi = -1, bd = -1;
+    for(var ci=0;ci<corners.length;ci++){
+      if(corners[ci][0] === player.x && corners[ci][1] === player.y) continue;
+      var cd = Math.abs(corners[ci][0]-player.x) + Math.abs(corners[ci][1]-player.y);
+      if(cd > bd){ bd = cd; bi = ci; }
+    }
+    if(bi === -1) return { ok:false, reason:"no free corner for the boss" };
+    var bx = corners[bi][0], by = corners[bi][1];
+    var boss = _staticBossObject(bx, by);
+    if(!boss) return { ok:false, reason:"could not build the boss" };
+    enemies.push(boss);
+    // Three ordinary adds on free tiles beside the boss (fewer if the
+    // hero stands on one of them — the count is cosmetic, the boss is
+    // the contract).
+    var dirs = [[1,0],[0,1],[1,1],[-1,0],[0,-1],[-1,-1],[1,-1],[-1,1]];
+    var placed = 0;
+    for(var di=0;di<dirs.length && placed<3;di++){
+      var ax = bx + dirs[di][0], ay = by + dirs[di][1];
+      if(ax < 0 || ay < 0 || ax >= COLS || ay >= ROWS) continue;
+      if(ax === player.x && ay === player.y) continue;
+      var ae = null;
+      try{ ae = makeEnemy("skeleton", ax, ay); }catch(e){ ae = null; }
+      if(!ae) continue;
+      try{ if(typeof applyDifficultyToEnemy === "function") ae = applyDifficultyToEnemy(ae); }catch(e){}
+      enemies.push(ae);
+      placed++;
+    }
+    // One potion on the first free tile (row-major), never the hero's,
+    // the boss's or an add's tile — the accounting below matches
+    // validateFloor's exactly (placed 1, before = potions carried).
+    var potionPlaced = false;
+    for(var py=0;py<ROWS && !potionPlaced;py++){
+      for(var px=0;px<COLS && !potionPlaced;px++){
+        if(px === player.x && py === player.y) continue;
+        var occupied = false;
+        for(var ei=0;ei<enemies.length;ei++) if(enemies[ei].x === px && enemies[ei].y === py){ occupied = true; break; }
+        if(occupied) continue;
+        items.push({ kind:"potion", x:px, y:py });
+        potionPlaced = true;
+      }
+    }
+    if(!potionPlaced) return { ok:false, reason:"no free tile for the arena potion" };
+    stairs = null;
+    genPotionsPlaced = 1;
+    if(typeof lastGenStaticArena !== "undefined") lastGenStaticArena = true;
+    return { ok:true };
+  }catch(e){
+    return { ok:false, reason:"static arena failed: " + (e && e.message ? e.message : String(e)) };
+  }
 }
 
 /* G04 — validate the freshly generated floor against the progression
