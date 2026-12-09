@@ -3,6 +3,9 @@
  * Globals defined: DIRS, BINDINGS, INPUT_REPEAT_MS, windowFocused, __inputLastMoveAt,
  *   setWindowFocused, dispatchAction, __attackModeArmed, updateAttackModeBtn,
  *   __padPrev, __padLastMove, __padLastDir,
+ *   __PAD_MENU_BUTTONS, __PAD_MENU_CLOSE, __padOpenScreenButtons,
+ *   __padMenuMove, __padMenuActivate, __padMenuClose,
+ *   __padAdjustFocusedSlider,
  *   pollGamepad, startGame
  * Globals used: gameState, tryMove, tryAttack, drinkPotion, resetRun, focusEl, toggleMute, draw,
  *   logMsg, document, window, navigator
@@ -296,6 +299,68 @@ document.addEventListener("keydown", function(ev){
     dispatchAction("relicOffer", { action:"reject" });
     return;
   }
+  // MC-136: while an offer is pending, the arrow keys move the
+  // selection cursor (Left/Up back, Right/Down forward, wrapping)
+  // and Enter confirms it — the keyboard twin of the gamepad
+  // D-pad + A path in pollGamepad. 1-8 / 0 above still address
+  // options directly.
+  if(gameState === "playing" && typeof player !== "undefined" && player && player.pendingRelicOffer){
+    if(key === "ArrowLeft" || key === "ArrowUp"){
+      if(typeof moveRelicOfferSelection === "function") moveRelicOfferSelection(-1);
+      ev.preventDefault(); return;
+    }
+    if(key === "ArrowRight" || key === "ArrowDown"){
+      if(typeof moveRelicOfferSelection === "function") moveRelicOfferSelection(1);
+      ev.preventDefault(); return;
+    }
+    if(key === "Enter" && !ev.repeat){
+      if(typeof confirmRelicOfferSelection === "function") confirmRelicOfferSelection();
+      ev.preventDefault(); return;
+    }
+  }
+  // MC-136: merchant open (no offer — the offer branch above owns
+  // that state): arrows move the buy cursor, Enter buys the selected
+  // slot. 1-3 above still buy directly.
+  if(gameState === "playing" && typeof merchantOpen !== "undefined" && merchantOpen &&
+     !(typeof player !== "undefined" && player && player.pendingRelicOffer)){
+    if(key === "ArrowLeft" || key === "ArrowUp"){
+      if(typeof moveMerchantSelection === "function") moveMerchantSelection(-1);
+      ev.preventDefault(); return;
+    }
+    if(key === "ArrowRight" || key === "ArrowDown"){
+      if(typeof moveMerchantSelection === "function") moveMerchantSelection(1);
+      ev.preventDefault(); return;
+    }
+    if(key === "Enter" && !ev.repeat){
+      if(typeof dispatchAction === "function" && typeof getMerchantSelection === "function")
+        dispatchAction("buy", { slot: getMerchantSelection() });
+      ev.preventDefault(); return;
+    }
+  }
+  // MC-136: start-screen arrows — Left/Right cycle the class pick,
+  // Up/Down cycle difficulty (the keyboard twin of the gamepad
+  // start-screen path). Skipped while typing in a field, so the seed
+  // box keeps its arrows.
+  if(gameState === "start"){
+    var _ae0 = null;
+    try{ _ae0 = document.activeElement; }catch(e){}
+    var _typing = !!(_ae0 && _ae0.tagName &&
+      (_ae0.tagName === "INPUT" || _ae0.tagName === "TEXTAREA" || _ae0.tagName === "SELECT"));
+    if(!_typing){
+      if(key === "ArrowLeft"){
+        if(typeof cycleClass === "function") cycleClass(-1);
+        ev.preventDefault(); return;
+      }
+      if(key === "ArrowRight"){
+        if(typeof cycleClass === "function") cycleClass(1);
+        ev.preventDefault(); return;
+      }
+      if(key === "ArrowUp" || key === "ArrowDown"){
+        if(!ev.repeat) dispatchAction("difficulty");
+        ev.preventDefault(); return;
+      }
+    }
+  }
   // WS-5: keys 1-3 buy merchant slots 0-2 while the overlay is open.
   // (On the start screen 1-4 select a class — WS-2 — so this is gated
   // on playing + overlay open.)
@@ -417,6 +482,131 @@ function updateAttackModeBtn(){
 document.getElementById("drinkBtn").addEventListener("click", function(){ dispatchAction("drink"); });
 document.getElementById("muteBtn").addEventListener("click", toggleMute);
 
+/* MC-136 — gamepad navigation of the Phase 7 menu screens.
+ * The overlay buttons are real <button> elements; the pad moves DOM
+ * focus between them (Up/Down, wrapping), A activates the focused
+ * button, B closes the screen (Resume on pause, Cancel on the quit
+ * confirmation). The registry below is the single list of navigable
+ * buttons per overlay — the same ids buildScreens() wires — so the
+ * pad can never focus a button that does nothing. Single-button
+ * screens (tutorial / achievements / stats / credits / inventory)
+ * need no movement: A or B both close them. */
+var __PAD_MENU_BUTTONS = {
+  pauseOverlay: ["resumeBtn", "suspendQuitBtn", "quitMenuBtn"],
+  tutorialOverlay: ["tutorialCloseBtn"],
+  inventoryOverlay: ["inventoryCloseBtn"],
+  achievementsOverlay: ["achievementsCloseBtn"],
+  statsOverlay: ["statsCloseBtn"],
+  creditsOverlay: ["creditsCloseBtn"]
+};
+var __PAD_MENU_CLOSE = {
+  pauseOverlay: "resumeBtn",
+  tutorialOverlay: "tutorialCloseBtn",
+  inventoryOverlay: "inventoryCloseBtn",
+  achievementsOverlay: "achievementsCloseBtn",
+  statsOverlay: "statsCloseBtn",
+  creditsOverlay: "creditsCloseBtn"
+};
+/* The buttons of the currently open Phase 7 screen, or null. The
+ * pause menu grows the quit-confirmation buttons while its inline
+ * confirm row is visible. Never throws. */
+function __padOpenScreenButtons(){
+  var id = null;
+  try{ if(typeof getOpenScreenId === "function") id = getOpenScreenId(); }catch(e){}
+  if(!id || !__PAD_MENU_BUTTONS[id]) return null;
+  var list = __PAD_MENU_BUTTONS[id].slice();
+  if(id === "pauseOverlay"){
+    try{
+      var row = document.getElementById("quitConfirmRow");
+      if(row && row.classList && typeof row.classList.contains === "function" &&
+         !row.classList.contains("hidden"))
+        list.push("quitConfirmYes", "quitConfirmNo");
+    }catch(e){}
+  }
+  return { id: id, buttons: list };
+}
+function __padMenuMove(dy){
+  var m = __padOpenScreenButtons();
+  if(!m || !m.buttons.length) return false;
+  var cur = -1;
+  try{
+    var ae = document.activeElement;
+    if(ae && ae.id){
+      for(var i = 0; i < m.buttons.length; i++) if(m.buttons[i] === ae.id){ cur = i; break; }
+    }
+  }catch(e){}
+  var next = (cur + (dy >= 0 ? 1 : -1) + m.buttons.length) % m.buttons.length;
+  var el = null;
+  try{ el = document.getElementById(m.buttons[next]); }catch(e){}
+  if(el && typeof focusEl === "function") focusEl(el);
+  return true;
+}
+/* A on a menu: activate the focused button; when focus sits nowhere
+ * navigable, focus the screen's first button instead (never a dead
+ * press — the next A then activates it). */
+function __padMenuActivate(){
+  try{
+    var ae = document.activeElement;
+    if(ae && ae.tagName === "BUTTON" && typeof ae.click === "function"){ ae.click(); return true; }
+  }catch(e){}
+  var m = __padOpenScreenButtons();
+  if(!m || !m.buttons.length) return false;
+  var el = null;
+  try{ el = document.getElementById(m.buttons[0]); }catch(e){}
+  if(el && typeof focusEl === "function") focusEl(el);
+  return true;
+}
+/* B on a menu: close the screen (Resume on pause). While the pause
+ * quit-confirmation row is visible, B cancels it instead — the run
+ * is never quit by a cancel button. */
+function __padMenuClose(){
+  var m = __padOpenScreenButtons();
+  if(!m) return false;
+  if(m.id === "pauseOverlay"){
+    try{
+      var row = document.getElementById("quitConfirmRow");
+      if(row && row.classList && typeof row.classList.contains === "function" &&
+         !row.classList.contains("hidden")){
+        var no = null;
+        try{ no = document.getElementById("quitConfirmNo"); }catch(e){}
+        if(no && typeof no.click === "function"){ no.click(); return true; }
+      }
+    }catch(e){}
+  }
+  var el = null;
+  try{ el = document.getElementById(__PAD_MENU_CLOSE[m.id]); }catch(e){}
+  if(el && typeof el.click === "function"){ el.click(); return true; }
+  return false;
+}
+/* MC-136: on the start screen, a focused volume / accessibility
+ * slider is adjusted by D-pad left/right instead of cycling the
+ * class — the pad's only way to reach the settings. Steps by the
+ * slider's own step, clamps to min/max, and fires the "input" event
+ * the settings listeners read, so the change applies and persists
+ * exactly like dragging. Returns false when no range input is
+ * focused. Never throws. */
+function __padAdjustFocusedSlider(dx){
+  try{
+    var ae = document.activeElement;
+    if(!ae || ae.tagName !== "INPUT" || ae.type !== "range") return false;
+    var step = parseFloat(ae.step);
+    if(!(step > 0)) step = 1;
+    var min = parseFloat(ae.min); if(isNaN(min)) min = 0;
+    var max = parseFloat(ae.max); if(isNaN(max)) max = 100;
+    var v = parseFloat(ae.value); if(isNaN(v)) v = min;
+    v = Math.max(min, Math.min(max, v + dx * step));
+    ae.value = String(v);
+    if(typeof ae.setAttribute === "function") ae.setAttribute("aria-valuetext", v + "%");
+    if(typeof ae.dispatchEvent === "function"){
+      try{
+        var Ctor = (typeof window !== "undefined" && window.Event) ? window.Event : null;
+        if(Ctor) ae.dispatchEvent(new Ctor("input", { bubbles: true }));
+      }catch(e){}
+    }
+    return true;
+  }catch(e){ return false; }
+}
+
 /* ================= Gamepad ================= */
 // Standard-mapping pad, polled once per animation frame from draw().
 // D-pad (12/13/14/15) or left stick moves — the same dispatchAction()
@@ -431,6 +621,27 @@ document.getElementById("muteBtn").addEventListener("click", toggleMute);
 // turns in a single frame.
 // A missing or broken gamepad API must never break the game: every access
 // is guarded and the whole poll is try/catch-wrapped.
+//
+// MC-136: the pad is context-routed, in priority order — a relic offer
+// first (it is modal: nothing else may run until it resolves), then the
+// merchant, then any Phase 7 screen, then the start screen, then play:
+//   offer    D-pad left/right moves the relic cursor (Keep <-> carried),
+//            A confirms the cursor, B / Start rejects (keeps the build)
+//   merchant D-pad left/right moves the buy cursor, A buys, X re-rolls,
+//            B / Start leaves
+//   screens  D-pad up/down moves focus between the screen's buttons,
+//            A activates the focused button, B closes the screen
+//            (Resume on pause, Cancel on the quit confirmation)
+//   start    D-pad left/right cycles the class (or adjusts a focused
+//            volume / accessibility slider), up/down cycles difficulty,
+//            Y cycles the starting boon, A / Start enters the crypt
+//   playing  Start pauses, Back (8) opens the inventory, X / B drinks;
+//            movement, Y+direction attack and the ~170 ms held repeat
+//            are unchanged from before
+// The direction (D-pad or stick) is computed once per poll with the
+// same ~170 ms held repeat in every context, so a held direction
+// walks a cursor steadily and never steps the hero the moment an
+// overlay closes under a still-held stick.
 var __padPrev = { buttons: [] };
 var __padLastMove = 0, __padLastDir = "";
 function pollGamepad(now){
@@ -439,56 +650,118 @@ function pollGamepad(now){
     var pads = navigator.getGamepads();
     var gp = null;
     for(var i=0;i<pads.length;i++){ if(pads[i] && pads[i].connected){ gp = pads[i]; break; } }
-    if(!gp){ __padPrev = { buttons: [] }; return; }
+    if(!gp){ __padPrev = { buttons: [] }; __padLastDir = ""; return; }
     var b = gp.buttons || [];
     function pressed(idx){ return !!(b[idx] && b[idx].pressed); }
     function edge(idx){ return pressed(idx) && !__padPrev.buttons[idx]; }
-    // §4.4 relic choice: a gamepad-only player must never be soft-locked
-    // by a pending offer (the modal gate blocks every board action).
-    // A (or Start) keeps the current build — the safe, reversible
-    // decision; choosing WHICH relic to replace needs keyboard, mouse
-    // or touch in this arm (same input surface as the merchant overlay).
+    function savePrev(){ __padPrev = { buttons: b.map(function(x){ return !!x.pressed; }) }; }
+    // Shared direction: D-pad first, else the left stick past its
+    // 0.5 deadzone. dirFresh is the edge-or-repeat gate — true on a
+    // fresh direction and on each ~170 ms held repeat, false between.
+    var dx = 0, dy = 0;
+    if(pressed(14)) dx = -1; else if(pressed(15)) dx = 1;
+    else if(pressed(12)) dy = -1; else if(pressed(13)) dy = 1;
+    else {
+      var ax = (gp.axes && gp.axes[0]) || 0, ay = (gp.axes && gp.axes[1]) || 0;
+      if(Math.abs(ax) > 0.5 || Math.abs(ay) > 0.5){
+        if(Math.abs(ax) > Math.abs(ay)) dx = ax > 0 ? 1 : -1; else dy = ay > 0 ? 1 : -1;
+      }
+    }
+    var dirKey = dx + "," + dy;
+    var dirFresh = false;
+    if(dx || dy){
+      var t = (typeof now === "number") ? now : 0;
+      if(dirKey !== __padLastDir || t - __padLastMove >= 170){
+        dirFresh = true; __padLastDir = dirKey; __padLastMove = t;
+      }
+    } else { __padLastDir = ""; }
+    // 1. Relic offer — modal: a controller-only player must be able
+    // to CHOOSE which relic to replace, not only reject. A confirms
+    // the cursor (Keep by default, so A alone still keeps the build);
+    // B / Start rejects outright.
     if(typeof player !== "undefined" && player && player.pendingRelicOffer){
-      if(edge(0) || edge(9)) dispatchAction("relicOffer", { action:"reject" });
-      __padPrev = { buttons: b.map(function(x){ return !!x.pressed; }) };
+      if(dirFresh && dx !== 0 && typeof moveRelicOfferSelection === "function")
+        moveRelicOfferSelection(dx);
+      if(edge(0) && typeof confirmRelicOfferSelection === "function")
+        confirmRelicOfferSelection();
+      else if(edge(1) || edge(9))
+        dispatchAction("relicOffer", { action:"reject" });
+      savePrev();
       return;
     }
-    // Start / confirm: A or Start. Potion: X or B. Both route through
-    // dispatchAction(), which enforces menu gating, the focus gate and
-    // edge-triggering. At most ONE action per poll: a button press plus
-    // a held direction in the same frame spends one turn, never two.
+    // 2. Merchant — the cursor buys, X re-rolls, B / Start leaves.
+    if(typeof merchantOpen !== "undefined" && merchantOpen){
+      if(dirFresh && dx !== 0 && typeof moveMerchantSelection === "function")
+        moveMerchantSelection(dx);
+      if(edge(0) && typeof getMerchantSelection === "function")
+        dispatchAction("buy", { slot: getMerchantSelection() });
+      else if(edge(1) || edge(9)){
+        if(typeof closeMerchant === "function") closeMerchant();
+      }
+      else if(edge(2)){
+        if(typeof rerollMerchantStock === "function") rerollMerchantStock();
+      }
+      savePrev();
+      return;
+    }
+    // 3. Phase 7 screen — focus-cycling menu navigation.
+    if(typeof isAnyScreenOpen === "function" && isAnyScreenOpen()){
+      if(dirFresh && dy !== 0) __padMenuMove(dy);
+      if(edge(0)) __padMenuActivate();
+      else if(edge(1)) __padMenuClose();
+      savePrev();
+      return;
+    }
+    // 4. Start screen — class / difficulty / boon selection, plus
+    // slider adjustment when a settings slider has focus.
+    if(gameState === "start"){
+      if(dirFresh){
+        if(dx !== 0){
+          if(!__padAdjustFocusedSlider(dx) && typeof cycleClass === "function")
+            cycleClass(dx);
+        } else if(dy !== 0){
+          dispatchAction("difficulty");
+        }
+      }
+      if(edge(3)) dispatchAction("cycle-boon");
+      if(edge(0) || edge(9)) dispatchAction("start");
+      savePrev();
+      return;
+    }
+    // 5. Playing (and the end screens, where only "start" applies):
+    // Start pauses, Back opens the inventory, X / B drinks — all
+    // through dispatchAction(), which enforces menu gating, the focus
+    // gate and edge-triggering. At most ONE action per poll: a button
+    // press plus a held direction in the same frame spends one turn,
+    // never two.
     var acted = false;
-    if(edge(0) || edge(9)){ acted = dispatchAction("start"); }
+    if(edge(9)){
+      // MC-136: Start is the pause button mid-run (the standard
+      // mapping); on the end screens it still restarts, as before.
+      // A (0) is NOT a pause button: while playing it does nothing,
+      // exactly as before — it only confirms / starts.
+      acted = (gameState === "playing") ? dispatchAction("pause") : dispatchAction("start");
+    }
+    else if(edge(0)){ acted = dispatchAction("start"); }
+    else if(edge(8)){ acted = dispatchAction("inventory"); }
     else if(edge(2) || edge(1)){ acted = dispatchAction("drink"); }
     // Movement
     if(gameState === "playing" && !acted){
-      var dx = 0, dy = 0;
-      if(pressed(14)) dx = -1; else if(pressed(15)) dx = 1;
-      else if(pressed(12)) dy = -1; else if(pressed(13)) dy = 1;
-      else {
-        var ax = (gp.axes && gp.axes[0]) || 0, ay = (gp.axes && gp.axes[1]) || 0;
-        if(Math.abs(ax) > 0.5 || Math.abs(ay) > 0.5){
-          if(Math.abs(ax) > Math.abs(ay)) dx = ax > 0 ? 1 : -1; else dy = ay > 0 ? 1 : -1;
-        }
-      }
-      var dirKey = dx + "," + dy;
       if(dx || dy){
-        var t = (typeof now === "number") ? now : 0;
-        if(dirKey !== __padLastDir || t - __padLastMove >= 170){
-          __padLastDir = dirKey; __padLastMove = t;
+        if(dirFresh){
           // MC-078: holding Y (button 3) turns the direction into the
           // explicit ATTACK input (Ranger / reach 2-tile shot);
           // direction alone is a move and never attacks at range.
           if(pressed(3)) dispatchAction("attack", { dx: dx, dy: dy });
           else dispatchAction("move", { dx: dx, dy: dy });
         }
-      } else { __padLastDir = ""; }
+      }
     }
-    __padPrev = { buttons: b.map(function(x){ return !!x.pressed; }) };
+    savePrev();
   }catch(e){ /* a broken gamepad must never break the game */ }
 }
 window.addEventListener("gamepadconnected", function(ev){
-  try{ logMsg("Gamepad connected — D-pad / stick moves, A starts, X drinks a potion, Y + direction attacks at range."); }catch(e){}
+  try{ logMsg("Gamepad connected — D-pad / stick moves, A starts, X drinks a potion, Y + direction attacks at range. Start pauses, Back opens the inventory; on a relic offer D-pad chooses the relic and A confirms, B keeps your build; at the merchant D-pad chooses the ware, A buys, X re-rolls, B leaves."); }catch(e){}
 });
 
 /* Phase 6 WS-3: start the menu motif after the first gesture on the
