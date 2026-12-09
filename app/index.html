@@ -192,7 +192,7 @@
         <div><b>Drink potion</b> — Q &nbsp;·&nbsp; <b>Stairs</b> — walk onto them to descend</div>
         <div><b>Bomb / Bandage / Smoke</b> — B / N / V &nbsp;·&nbsp; <b>Merchant</b> — M near a merchant</div>
         <div><b>Touch</b> — on-screen pad on phones</div>
-        <div><b>Gamepad</b> — D-pad / left stick to move, A to start, X to drink a potion, Y + direction to attack at range</div>
+        <div><b>Gamepad</b> — D-pad / left stick to move, A to start, X to drink a potion, Y + direction to attack at range · Start pauses, Back opens the inventory · on the start screen D-pad left/right chooses a class, up/down changes difficulty, Y cycles the boon · on a relic offer D-pad chooses the relic, A confirms, B keeps your build · at the merchant D-pad chooses the ware, A buys, X re-rolls, B leaves · in menus D-pad up/down moves between buttons, A activates, B closes</div>
       </div>
       <div class="controls" id="classSelect"></div>
       <div class="controls"><div><b>Choose your class</b> — press 1 Knight, 2 Rogue, 3 Acolyte, 4 Ranger (default Knight)</div></div>
@@ -264,7 +264,7 @@
         <button class="bigbtn ghostbtn" id="merchantRerollBtn">Re-roll wares</button>
         <button class="bigbtn ghostbtn" id="merchantCloseBtn">Leave (M / Esc)</button>
       </p>
-      <p style="font-size:13px;color:var(--dim)">Keys 1–3 buy · M or Esc closes · buying costs no turn, only gold.</p>
+      <p style="font-size:13px;color:var(--dim)">Keys 1–3 buy · arrows + Enter choose and buy · M or Esc closes · gamepad: D-pad chooses the ware, A buys, X re-rolls, B leaves · buying costs no turn, only gold.</p>
     </div>
   </div>
 
@@ -277,7 +277,7 @@
       <p>
         <button class="bigbtn ghostbtn" id="relicOfferKeepBtn">Keep my build (0)</button>
       </p>
-      <p style="font-size:13px;color:var(--dim)">Keys 1–8 replace that relic · 0 keeps your build · gamepad A keeps your build · you must decide before moving on.</p>
+      <p style="font-size:13px;color:var(--dim)">Keys 1–8 replace that relic · 0 keeps your build · arrows + Enter choose and confirm · gamepad: D-pad chooses the relic, A confirms, B keeps your build · you must decide before moving on.</p>
     </div>
   </div>
 
@@ -303,12 +303,12 @@
         <div><b>Move / Attack</b> — Arrow keys or WASD. Bump an enemy to hit it. Walk onto the stairs to descend. <b>Ranged attack</b> — Shift + direction shoots from 2 tiles (Ranger / reach weapons); Y + direction on gamepad, ATK + D-pad on touch. A plain move never attacks at range, so you can always step past a foe.</div>
         <div><b>Potion</b> — Q drinks a potion and heals 16 HP (relics can raise this). Walk over potions on the floor to pick them up.</div>
         <div><b>Consumables</b> — B throws a bomb (8 damage to every adjacent enemy) · N uses a bandage (+8 HP) · V throws a smoke bomb (nearby alerted enemies lose track of you).</div>
-        <div><b>Merchant</b> — The wandering merchant appears on floors 3, 8, 13, 18 and 23. Press M nearby to trade; keys 1–3 buy, M or Esc closes. Buying costs no turn, only gold.</div>
+        <div><b>Merchant</b> — The wandering merchant appears on floors 3, 8, 13, 18 and 23. Press M nearby to trade; keys 1–3 buy (or arrows + Enter), M or Esc closes. Gamepad: D-pad chooses the ware, A buys, X re-rolls, B leaves. Buying costs no turn, only gold.</div>
         <div><b>Shrines</b> — Step onto a shrine to accept its offer (or walk away, free): Ember Shrine — 10 gold for +2 attack · Blood Shrine — 8 max HP for +10% lifesteal · Shrine of the Nameless — 1 potion for a strange, unidentified relic.</div>
         <div><b>Relics</b> — Won from elites, bosses, the merchant, shrines and secret rooms. You carry at most 8; a 9th retires the oldest, and its power fades with it. A strange relic reveals its true name when you descend to the next floor.</div>
         <div><b>Daily runs</b> — Press Y on the start screen for today's daily run: Knight, Wanderer, no starting boon — the same seed and the same challenge for every player, with your best result tracked for the day.</div>
-        <div><b>Pause / Inventory</b> — P pauses the game (or the Pause button above) · I shows your inventory. From the pause menu you can Suspend &amp; Quit to save the run, or Quit to Menu — quitting without suspending loses the run.</div>
-        <div><b>Start screen</b> — 1–4 choose a class · D changes difficulty · U cycles your starting boon · type a seed to replay a dungeon.</div>
+        <div><b>Pause / Inventory</b> — P pauses the game (or the Pause button above) · I shows your inventory. Gamepad: Start pauses, Back shows the inventory; in menus D-pad up/down moves between buttons, A activates, B closes. From the pause menu you can Suspend &amp; Quit to save the run, or Quit to Menu — quitting without suspending loses the run.</div>
+        <div><b>Start screen</b> — 1–4 choose a class · D changes difficulty · U cycles your starting boon · type a seed to replay a dungeon. Gamepad: D-pad left/right chooses a class, up/down changes difficulty, Y cycles the boon; on a focused volume slider D-pad left/right adjusts it. Arrow keys do the same as the D-pad.</div>
       </div>
       <p><button class="bigbtn" id="tutorialCloseBtn">Close</button></p>
     </div>
