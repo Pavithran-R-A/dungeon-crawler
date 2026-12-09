@@ -4,7 +4,7 @@
  *   togglePause, isPaused, resumeGame, showInventory, toggleInventory,
  *   showAchievements, showRunStats, showCredits, refreshContinueButton,
  *   buildScreens, suspendAndQuit, quitToMenu, showQuitConfirm,
- *   hideQuitConfirm
+ *   hideQuitConfirm, getOpenScreenId (MC-136)
  * Uses: gameState, player, gold, WEAPONS, getPlayerAtk, getRelic,
  *   ACHIEVEMENTS, achievements, loadMeta, newTotals, hasSuspendedRun,
  *   resumeRun, suspendRun, storageRemove, SUSPEND_KEY, updateHUD,
@@ -184,6 +184,10 @@ function closeOverlay(id){
  * screen overlay is visible. The merchant overlay is NOT in this list
  * (pre-existing Phase 3 behaviour — the game stays live behind it). */
 function isAnyScreenOpen(){ return _anyScreenOpen(); }
+/* MC-136: which Phase 7 screen is open (one of _SCREEN_IDS), or null.
+ * The gamepad menu navigation in input.js needs the id to know whose
+ * buttons to cycle; the gate above only says that one is open. */
+function getOpenScreenId(){ return _openScreenId; }
 /* Close every Phase 7 overlay. Used when opening one screen so two
  * overlays never stack. Returns how many were open. */
 function _closeAllScreens(){
