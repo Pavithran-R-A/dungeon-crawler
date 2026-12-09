@@ -616,3 +616,203 @@ Next: M2 combined arm, then §4.6 experiment #2 (F6–F9 damage dose
 **LADDER-STALL follow-up (round-2 item, NOT fixed here):** the merchant's `weaponIdx + 1` offer and the due-pick `> weaponIdx` clamp assume utility is monotonic in index; the two MC-122 inversions break that assumption and stall a bot (or utility-following player) holding Hexed Halberd on F16–20 until F21. A fix touches the MC-105 pin, weapon-lag W5 and `validateFloor` — needs its own task + harness updates.
 
 **Balance remains PROMOTION-FAILED (0/400 Delver, 0/400 Wanderer — and 0/144 on the frozen 411eaf5 baseline, 2/144 pre-correction).** Next: M2 combined arm, then the LADDER-STALL follow-up + §4.6 experiment #2 (F6–F9 damage dose ~10%). Bands unchanged. Verdict remains **NOT RELEASE-QUALIFIED**.
+
+## Wave 8 — F6 dose + weapon ladder + M2 measured (2026-12-08, branch `ws-mc9-integrated-wave8`, tip `14e5875`)
+
+Full records: `MC9_WAVE8_INTEGRATED_EVIDENCE.md`, `MC9_M2_EVIDENCE.md`,
+`MC9_F6DOSE_CONFIRM_EVIDENCE.md`.
+
+**M2 combined arm — FAILS as a balance fix (measured on `abb40c0`,
+paired seeds 13–24, bot v1.2, 144 runs).** Delver **0/48**, Wanderer 0/48,
+Nightmare 0/48; Delver mean floors 12.94 — BELOW M1 alone (13.02). The
+combined effect is **SUB-ADDITIVE**: stacking milestones + §4.4 + weapon
+accessibility + tier limits produces less than the sum — the MC-121 clamp
+takes back more deep-game power than weapon accessibility added, because
+M1's deep gains were partly tier-4-driven. φ = 0.00 (F10+→F25 0/29
+Delver, 0/18 Wanderer): no F6 lever can rescue wins when the deep-game
+conversion is zero. The binding constraint is unambiguously the deep game
+(F16–19 wall + F21–24 second wall), not F6. Held-out seeds NOT run (gate
+not met). No retune attempted.
+
+**§4.6 experiment #2 — F6–F9 damage dose 10%: KEPT (confirmed).** One
+parameter `MC9_F6DOSE_CUT_PERCENT = 10`, one call site in
+`enemyDamagePlayer`, integer-residue aggregate (resets on floor change,
+never reduces a hit below 1, no RNG). Paired seeds 13–24: Delver F6→F10
+0.630 → **0.783**, Wanderer 0.500 → 0.639 (dose-only) / 0.611
+(dose+ladder); F6–F9 deaths 42 → 31 / 32. Dose effect preserved exactly
+on the integrated tip.
+
+**Utility-aware weapon ladder: FIXED (LADDER-STALL closed).**
+`weaponNextUpgradeIdx()` + `weaponCeilingMaxIdx()`; the merchant stocks
+the next-utility-rung weapon instead of `weaponIdx + 1`. The ladder's
+incremental sweep effect is within noise (mean floors +0.11 / 0.00 /
+−0.03 vs dose-only) — it is a correctness/progression fix, not a balance
+lever. INT-07-01 CLOSED as a consequence: `mc9-mc122-125.cjs` 122/130 →
+**136/136** (restaged W2/W3 setups + the MC-125 live scroll fix's A11).
+
+**Wave 8 baseline sweep (dose + ladder + scroll fix, seeds 13–24, 144
+runs):** Delver **1/48 = 2.08%**, Wanderer 0/48, Nightmare 0/48; mean
+floors 14.44 / 9.85 / 5.63; F6→F10 Delver 0.783 / Wanderer 0.611 /
+Nightmare 0.467; tier-4 share at F9/F10 entry **0.000** on all
+difficulties (MC-121 ceiling holds). Bands still FAIL — a baseline
+measurement, not a regression.
+
+**Suite:** 14/27/4/0 — IDENTICAL to the Wave 6 and Wave 7 baselines, zero
+exit-code moves. **Balance remains PROMOTION-FAILED.** Verdict remains
+**NOT RELEASE-QUALIFIED**.
+
+## Wave 9 — Arm A + Arm B + F21 mechanism + fresh seeds 25–36 (2026-12-08, branch `ws-mc9-integrated-wave9`, tip `b5c00ec`)
+
+Full records: `MC9_WAVE9_INTEGRATED_EVIDENCE.md`,
+`MC9_BALANCE_ANALYSIS_WAVE9.md`.
+
+**§7.3 Arm A — F16–19 damage dose 28%: KEPT as a component.**
+`MC9_ARMA_CUT_PERCENT = 28`, same integer-residue form as the F6 dose.
+F16 damage/turn 6.05 → ~4.36 (design R2 target −26–29%). Enemy identity
+preserved exactly. Harness `mc9-arma.cjs` 24/24.
+
+**§7.3 Arm B — max-2 adjacent melee strikers, F16+: KEPT as a
+component.** Boss/ranged/aura exempt; budget resets each phase; no RNG.
+`mc9-armb.cjs` re-baselined in Wave 9 for the F21 dose numbers (12/13 →
+**25/25**; every failing expectation re-derived by hand against the dose
+model, cap-selection assertions intact).
+
+**§7.5 F21 mechanism — F21–24 damage dose 28%: KEPT as a component.**
+`MC9_F21MECH_CUT_PERCENT = 28`. Paired seeds 13–24, bot v1.2, 144 runs:
+Delver **11/48 = 22.92% (in band)**, Wanderer 1/48 = 2.08% (below band),
+Nightmare 0/48; F20+→F25 Delver 0.611, Wanderer 0.143; F25 deaths 0.
+Reproduction on the Wave 9 tip: **144/144 cells identical** to the F21
+arm JSON. Harness `mc9-f21mech.cjs` 25/25.
+
+**Fresh seeds 25–36 (first off-tuning-set measurement, 144 runs): the
+candidate does NOT reproduce its tuning-set band position off the tuning
+set.** Delver **21/48 = 43.75% (ABOVE the 25% band top; Wilson [30.7%,
+57.7%] entirely above it)**, Wanderer 3/48 = 6.25% (IN band — first
+Wanderer in-band result on any candidate), Nightmare 1/48 = 2.08% (in
+band; first Nightmare win on this line). The gap is deep-game conversion,
+not early game (Delver F6→F10 0.787 fresh vs 0.783 tuning; F16+→F20+
+0.964 vs 0.783; F20+→F25 0.778 vs 0.611). The 21-vs-11 win gap is too
+large to be noise at n=48 (p ≈ 0.001 if the true rate were the tuning
+22.9%). No parameter change was made from the fresh measurement.
+
+**Band verdict per seed set (Delver / Wanderer / Nightmare):** tuning
+13–24: IN (22.92%) / BELOW (2.08%) / IN (0.00%) — overall FAIL.
+Fresh 25–36: ABOVE (43.75%) / IN (6.25%) / IN (2.08%) — overall FAIL.
+The candidate is not band-passing on either seed set, in opposite
+directions per difficulty. A single global dose change cannot fix both
+directions at once.
+
+**Suite:** 12/29/4/0 (vs Wave 8 baseline 14/27/4/0). Two moves, both
+dispositioned: `mc-phase8-ws4` 0 → 1 in the suite run only (individual
+re-run 22/0 — transient); `mc-phase8-ws5` 0 → 1 — GENUINE, INT-09-01:
+the Sovereign DPS model is stale under the Arm B cap (3rd mite crowded
+out from turn 23; probe 28 = 10 + 2×9) — harness-update debt, NOT a game
+regression, NOT fixed in Wave 9. **Balance remains PROMOTION-FAILED.**
+Verdict remains **NOT RELEASE-QUALIFIED**.
+
+## Wave 10 — Alt1 integrated + fresh seeds 61–84 + pooled n=288 (2026-12-08, branch `ws-mc9-integrated-wave10`, tip `d279b8f`)
+
+Full records: `MC9_WAVE10_INTEGRATED_EVIDENCE.md`,
+`MC9_ALT1_EVIDENCE.md`, `MC9_VALIDATE_37_60_EVIDENCE.md`.
+
+**§7 Alternate 1 — difficulty-scoped Arm B cap: PARTIAL, 2 of 3
+acceptance criteria met; NOT accepted as a complete fix; KEPT as a
+component (coordinator §13 decision).** Delver only: max-3 adjacent
+ordinary melee strikers per enemy phase on F16–24 (from max-2).
+Wanderer/Nightmare stay max-2; F25 stays max-2 on all difficulties.
+Pooled n=192: Delver wins 61/192 = 31.77% → **39/192 = 20.31%**
+(Wilson [15.2%, 26.6%] — point estimate in band, CI straddles the 25%
+top); Wanderer byte-identical 8/192 = 4.17% (**0/288 paired
+divergences** — Delver-only scoping proven, not assumed); F25 deaths
+2 → 1. Criterion (i) FAILS: pooled Delver F16→F20 only 0.902 → 0.794
+(bar ≤0.70) — the cap moves wins mostly through F20→F25 (0.663 →
+0.481), not the F16→F20 conversion it was sized to move. The falsifier
+does NOT fire (tuning F16→F20 0.652 < 0.75, tuning wins 6/48 < 9/48) —
+the cap IS a binding constraint, just not a sufficient one pooled. Per
+the strategy-change rule: no second mechanism, no escalation to max-4.
+Harness `mc9-alt1.cjs` 25/25 (red run 11/14 on `b5c00ec`).
+
+**Seeds 13–24 reproduction on the integrated tip: EXACT — 144/144
+per-run records identical** to the Alt1 arm JSON (excluding only the
+`gameCommit` stamp).
+
+**Fresh seeds 61–84 (first use of the reserved range, 288 runs): the
+batch alone PASSES bands (driver exit 0).** Delver **22/96 = 22.92%**
+(Wilson [15.6%, 32.3%]), Wanderer 4/96 = 4.17%, Nightmare 0/96.
+Measurement only; no parameter was changed based on it. One Delver F25
+death (acolyte, seed 65, melee, turn 1259) — first Delver F25 death on
+the Alt1 candidate, on seeds with no baseline arm (fresh-seed
+observation, not a paired increase).
+
+**POOLED — all four seed sets (13–24 + 25–36 + 37–60 + 61–84;
+n=288/difficulty, 864 runs) — the CURRENT balance figures:**
+
+| Difficulty | Wins | Wilson 95% | Band | Verdict |
+|---|---|---|---|---|
+| Delver | **61/288 = 21.18%** | [16.9%, 26.3%] | 10–25% | **Point estimate in band; CI STILL STRADDLES the 25% top → "in band" is NOT confirmed** |
+| Wanderer | **12/288 = 4.17%** | [2.4%, 7.1%] | 3–10% | Point estimate in band (CI lower bound dips below 3% — pre-existing condition; the coordinator's substance guard is the point estimate ≥3%, met) |
+| Nightmare | **1/288 = 0.35%** | [0.1%, 1.9%] | 0–5% | **In band CONFIRMED** (CI entirely inside the band) |
+
+Pooled funnels (Delver): F6→F10 225/271 = 0.830; F10+→F15+ 152/225 =
+0.676; F16→F20 121/150 = 0.807; F20→F25 (wins) 61/121 = 0.504. Pooled
+F25 deaths: D 1 / W 1 / N 0 (total 2 — the same total as the Alt1
+baseline pooled). 0 stalled/ERROR runs, 0 invalid transitions, in all
+864 pooled runs. Tier-4 share at F9/F10 entry 0.000 in all three
+difficulties.
+
+**The 0/400 Delver/Wanderer figure from Wave 2 is SUPERSEDED as the
+current measurement** — it was measured on the `4d41ce1` game code,
+before the F6 dose, Arm A/B, F21 dose and Alt1 cap. The current
+measurement on the integrated candidate `d279b8f` is 61/288 Delver
+pooled. **Promotion still FAILED in the strict sense:** the Delver band
+is not statistically confirmed (CI straddles the top) and the
+two-clean-cycles requirement is unmet. No further tuning was done in
+Wave 10, and none is implied by this measurement.
+
+**INT-09-01 CLOSED:** the ws5 re-baseline `b49dec5` (merged `--no-ff` as
+`1676597`) re-derived the Sovereign DPS model with the cap;
+`mc-phase8-ws5` re-run on the merged tip: **98/98, exit 0**.
+
+**Suite:** 14 exit 0 / 27 exit 1 / 3 exit 124 / 1 exit 2 (45 harnesses).
+Moves vs the Wave 9 + ws5-rebase baseline (13/28/4/0), all explained
+and benign: `mc-phase8-ws5` 1 → 0 (INT-09-01 closed);
+`mc-phase8-ws6-cap1200` 124 → 2 (completed: 504 runs, 0 exceptions,
+BANDS FAIL — the honest outcome, same as Wave 3); `mc-phase8-ws4`
+1 → 0 (transient gone). **All 15 key harnesses at exact counts, all
+exit 0** (alt1 25/25, armb 25/25, arma 24/24, f6dose 22/22, f21mech
+25/25, ws5 98/98, ladder 765/765, mc122-125 136/136, mc121 4671/4671,
+mc117-120 139/139, mc126-127 54/54, milestone 125/125, relic-choice
+93/93, mc102 56/56, mc111-113 61/61; ws2 10,000/10,000 ALL PASS).
+No new failure.
+
+## Current combat tuning (Wave 10 candidate `d279b8f` — verified from the tree)
+
+Six parameters, all in `src/combat/combat.js`, all present and intact
+in the merged file (grep-verified in the Wave 10 integration):
+
+- `MC9_F6DOSE_CUT_PERCENT = 10` — F6–F9 incoming-damage dose (Wave 8)
+- `MC9_ARMA_CUT_PERCENT = 28` — F16–19 incoming-damage dose (Arm A, Wave 9)
+- `MC9_F21MECH_CUT_PERCENT = 28` — F21–24 incoming-damage dose (F21, Wave 9)
+- `MC9_ARMB_MAX_ADJ_STRIKES = 2` — max adjacent ordinary melee strikers per enemy phase, F16+ (Arm B, Wave 9)
+- `MC9_ALT1_MAX_ADJ_STRIKES_DELVER = 3` — Delver cap on F16–24 (Alt1, Wave 10)
+- `MC9_ALT1_FLOOR_MAX = 24` — Alt1 scope ends at F24; F25 stays max-2 on all difficulties
+
+All three doses use the same integer-residue aggregate form (deterministic,
+no RNG, resets on floor change, never reduces a hit below 1). Bosses are
+exempt from the striker cap; ranged/aura damage is exempt from the cap
+but passes through the dose funnel. `src/progression/relics.js` is
+unchanged across Waves 8–10 (zero diff vs the Wave 9 tip).
+
+**Known open defects in this tuning (Wave 10 mission §7, MC-129–135,
+verified in source at `d279b8f` — see AUDIT-LEDGER.md):** the three dose
+residues are module-level globals, NOT serialized (MC-129) and NOT reset
+by `resetRun` (MC-130); preconstructed log labels state pre-dose damage
+on dose floors while the float/stats show the scaled damage (MC-131);
+the crowding inference `dmg === e.atk || dmg === e.atk + 2` is still
+numerical, not an explicit attack-kind contract (MC-132); the
+phase-start snapshot can include non-attacking enemies (healing
+acolyte, tunneling molefiend) that consume strike slots (MC-133); the
+phase flag is cleared only on normal completion, not on early
+return/exception/new-run (MC-134); the double-failure boss-floor
+recovery leaves a boss-less floor with no way down (MC-135, documented
+limitation). None of these was fixed in Waves 8–10; all are open P1/P2.

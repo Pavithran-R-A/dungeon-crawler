@@ -4,6 +4,80 @@ All gates OPEN as of Phase 0 (2026-12-04). Two consecutive clean
 verification cycles against the exact final candidate are required before
 any verdict above NOT RELEASE-QUALIFIED.
 
+**Status update 2026-12-08 (Wave 10, `ws-mc9-integrated-wave10`,
+`d279b8f`):** Alt1 integrated + ws5 re-baseline merged (`1676597`,
+`--no-ff`, zero conflicts; 8 files vs the Wave 9 tip, every blob
+verified; all six combat parameters intact; `relics.js` zero diff).
+**§7 Alternate 1 (difficulty-scoped Arm B cap): PARTIAL — 2 of 3
+acceptance criteria met; NOT accepted as a complete fix; KEPT as a
+component (coordinator §13 decision)** (pooled n=192 Delver wins
+31.77% → 20.31%, point estimate in band; Wanderer byte-identical 4.17%;
+F25 deaths 2 → 1; criterion (i) FAILS — pooled Delver F16→F20 only
+0.902 → 0.794 vs bar ≤0.70; falsifier does NOT fire; no second
+mechanism, no escalation to max-4) + **fresh seeds 61–84 (first use of
+the reserved range, 288 runs): the batch alone PASSES bands (driver
+exit 0; Delver 22/96 = 22.92%)** + **POOLED n=288/difficulty (864
+runs) — the CURRENT figures: Delver 61/288 = 21.18% (Wilson [16.9%,
+26.3%] — point estimate in band, CI STILL STRADDLES the 25% top → "in
+band" is NOT confirmed), Wanderer 12/288 = 4.17% (point estimate in
+band), Nightmare 1/288 = 0.35% (CI entirely inside 0–5%, in band
+CONFIRMED)** + seeds 13–24 reproduction EXACT (144/144) + **INT-09-01
+CLOSED** (ws5 re-baseline re-derived the Sovereign DPS model with the
+cap; `mc-phase8-ws5` 98/98). The 0/400 Wave 2 figure is SUPERSEDED as
+the current measurement. Promotion still FAILED in the strict sense
+(Delver not statistically confirmed; two-clean-cycles unmet). No
+further tuning in Wave 10. Suite **14 exit 0 / 27 exit 1 / 3 exit 124 /
+1 exit 2** (45 harnesses); moves vs the Wave 9 + ws5-rebase baseline
+(13/28/4/0) all explained and benign (ws5 1 → 0; cap1200 124 → 2,
+completed with BANDS FAIL; ws4 1 → 0 transient gone). **All 15 key
+harnesses at exact counts, all exit 0** (alt1 25/25, armb 25/25, arma
+24/24, f6dose 22/22, f21mech 25/25, ws5 98/98, ladder 765/765,
+mc122-125 136/136, mc121 4671/4671, mc117-120 139/139, mc126-127 54/54,
+milestone 125/125, relic-choice 93/93, mc102 56/56, mc111-113 61/61;
+ws2 10,000/10,000 ALL PASS). MC-051/MC-084 remain the P0 blockers.
+Verdict remains **NOT RELEASE-QUALIFIED**.
+
+**Status update 2026-12-08 (Wave 9, `ws-mc9-integrated-wave9`,
+`b5c00ec`):** single-line tip (F21 mechanism already contains Wave 8 +
+Arm A + Arm B + F21) plus the owed `mc9-armb.cjs` F21 re-baseline and
+two fresh paired sweeps. **Arm A (F16–19 dose 28%) KEPT as a component**
+(24/24) + **Arm B (max-2 adjacent strikers, F16+) KEPT as a component**
+(armb re-baselined for the F21 dose numbers, 12/13 → 25/25) + **F21
+mechanism (F21–24 dose 28%) KEPT as a component** (tuning seeds 13–24:
+Delver **11/48 = 22.92% (in band)**, Wanderer 1/48, Nightmare 0/48;
+reproduction EXACT, 144/144 cells identical) + **fresh seeds 25–36
+(144 runs): the candidate does NOT reproduce its tuning-set band
+position off the tuning set — Delver 21/48 = 43.75% (ABOVE the 25% band
+top; Wilson [30.7%, 57.7%] entirely above it)**, Wanderer 3/48 = 6.25%
+(IN band — first Wanderer in-band result on any candidate), Nightmare
+1/48 = 2.08% (in band; first Nightmare win on this line). No parameter
+change was made from the fresh measurement. **INT-09-01 (new):
+`mc-phase8-ws5` 89/9 — Sovereign DPS model stale under the Arm B cap**
+(3rd mite crowded out from turn 23; probe 28 = 10 + 2×9) —
+harness-update debt, NOT a game regression, NOT fixed in Wave 9 (closed
+in Wave 10). Suite **12 exit 0 / 29 exit 1 / 4 exit 124 / 0 exit 2**;
+two moves, both dispositioned (`mc-phase8-ws4` suite-only transient;
+`mc-phase8-ws5` genuine INT-09-01). MC-051/MC-084 remain the P0
+blockers. Verdict remains **NOT RELEASE-QUALIFIED**.
+
+**Status update 2026-12-08 (Wave 8, `ws-mc9-integrated-wave8`,
+`14e5875`):** three Wave D round-2 components merged `--no-ff`
+(f6dose-confirm, ladder, mc125-live) + the M2 sweep JSON. **M2 combined
+arm (milestones + §4.4 + weapon accessibility + MC-121 tier limits) —
+FAILS as a balance fix** (Delver 0/48, Wanderer 0/48, Nightmare 0/48 on
+`abb40c0`; Delver mean floors 12.94, below M1 alone 13.02 —
+SUB-ADDITIVE; φ = 0.00) + **§4.6 experiment #2 — F6–F9 damage dose
+10%: KEPT (confirmed)** (Delver F6→F10 0.630 → 0.783; F6–F9 deaths
+42 → 31) + **utility-aware weapon ladder: FIXED (LADDER-STALL closed)**
+(`mc9-ladder.cjs` 765/765) + **INT-07-01 CLOSED** (`mc9-mc122-125.cjs`
+122/130 → 136/136) + **MC-125 live scroll fix FIXED** (A11). Wave 8
+baseline sweep (seeds 13–24, 144 runs): Delver **1/48 = 2.08%**,
+Wanderer 0/48, Nightmare 0/48; tier-4 share at F9/F10 entry 0.000 on
+all difficulties (MC-121 ceiling holds). Suite **14 exit 0 / 27 exit 1
+/ 4 exit 124 / 0 exit 2 — IDENTICAL to the Wave 6 and Wave 7 baselines;
+zero exit-code moves.** MC-051/MC-084 remain the P0 blockers. Verdict
+remains **NOT RELEASE-QUALIFIED**.
+
 **Status update 2026-12-07 (Wave 6, `ws-mc9-integrated-wave6`):** five
 Wave C workstreams integrated onto the Wave 5 tip with zero merge
 conflicts (`ccad855` harness-fix, `93aa415` weaponlag, `cf6da44`
@@ -160,7 +234,7 @@ CONTINUE. Integrated candidate for all future tests: the
 | Deterministic replay | Verified | OPEN — evidence green (seeded mulberry32 RNG; WS-2 determinism re-run clean) |
 | Gameplay progression | Complete and functional | OPEN — evidence green (win/lose paths live; 100 input-driven attempts, 2,016 seeded sims) |
 | Boss encounters | Reachable and winnable | OPEN — evidence green (telegraphed, live boss kills observed; boss DPS re-measured WS-5) |
-| Difficulty | Supported by simulation + playtest evidence | OPEN — **PROMOTION FAILED on the integrated candidate** (Wave 2, 2026-12-06): Delver 0/400, Wanderer 0/400, Nightmare 0/400 (seeds 101–200, bot v1.2). The 23.81% retune-candidate figure is NOT the current figure. **Wave 3 (2026-12-07): MC-074 CONFIRMED as the sole cause (D-1/D-2/D-3a)** — overlay restores Delver 9/48, Wanderer 2/48, F10+→F15+ 61%. Coordinator decision: KEEP the honest MC-074 economy, retune the deep game (W-RETUNE queued, no retune applied yet). Gate stays OPEN. |
+| Difficulty | Supported by simulation + playtest evidence | OPEN — **Wave 10 (2026-12-08, candidate `d279b8f`): pooled n=288/difficulty (864 runs, bot v1.2) — Delver 61/288 = 21.18% (point estimate in band 10–25%, Wilson 95% CI [16.9%, 26.3%] still straddles the 25% top → NOT confirmed), Wanderer 12/288 = 4.17% (point estimate in band 3–10%), Nightmare 1/288 = 0.35% (CI entirely inside 0–5%, in band CONFIRMED).** Fresh seeds 61–84 alone pass bands (driver exit 0; Delver 22/96 = 22.92%). The 0/400 Wave 2 figure is SUPERSEDED as the current measurement (it was measured on the `4d41ce1` game code, before the F6 dose, Arm A/B, F21 dose and Alt1 cap). Promotion still FAILED in the strict sense (Delver not statistically confirmed; two-clean-cycles unmet). Gate stays OPEN. (Earlier history: **PROMOTION FAILED on the integrated candidate** (Wave 2, 2026-12-06): Delver 0/400, Wanderer 0/400, Nightmare 0/400 (seeds 101–200, bot v1.2). The 23.81% retune-candidate figure is NOT the current figure. **Wave 3 (2026-12-07): MC-074 CONFIRMED as the sole cause (D-1/D-2/D-3a)** — overlay restores Delver 9/48, Wanderer 2/48, F10+→F15+ 61%. Coordinator decision: KEEP the honest MC-074 economy, retune the deep game (W-RETUNE queued, no retune applied yet). Gate stays OPEN.) |
 | Persistence | Verified, including failure recovery | OPEN (save system exists, MC-047–051 + MC-084 + MC-087 open, MC-052/085/086 fixed; MC-094–101 persistence-contract fixes landed Wave 1, MC-098 floor-pickup guard pending; no corrupted-save recovery verified) |
 | Visual quality | Independent review passed | OPEN (58 original vector sprites integrated; no human artistic review yet) |
 | Audio quality | Runtime + genuine listening checks passed | OPEN (engine + 24 SFX + music integrated; no human has heard it — V-9 owner listening owed) |
@@ -174,7 +248,7 @@ CONTINUE. Integrated candidate for all future tests: the
 | Marketing assets | Genuine and compliant | PARTIAL (genuine; all existing capsules/screenshots/trailer depict the 5-floor prototype and need rebuild) |
 | Asset licensing | Fully documented | PARTIAL |
 | Release artifacts | Reproducible and hash-verified | PARTIAL (ZIP verified; rebuild not re-run) |
-| Documentation | Accurate and complete | IN PROGRESS (this ledger set updated 2026-12-07 by the Wave 7 integration) |
+| Documentation | Accurate and complete | IN PROGRESS — **re-synced to Wave 10 (2026-12-08, MC-142, W-STAB-E, branch `ws-mc9-docs` from `d279b8f`)**: BALANCE-REPORT, PROGRESS, FINAL-ACCEPTANCE, RELEASE-MATRIX and AUDIT-LEDGER updated with the actual Wave 8–10 implementation and evidence; historical reports preserved as historical evidence. (Previously: this ledger set updated 2026-12-07 by the Wave 7 integration.) |
 
 ## Verdicts (use exactly one)
 
