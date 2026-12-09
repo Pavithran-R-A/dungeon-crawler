@@ -3,7 +3,11 @@
  *
  * Globals defined: MERCHANT_FLOORS, buildMerchantStock, merchantStock,
  *   buyItem, rerollMerchantStock, openMerchant, closeMerchant,
- *   toggleMerchant, renderMerchantOverlay, wireMerchantButtons
+ *   toggleMerchant, renderMerchantOverlay, wireMerchantButtons,
+ *   getRelicOfferSelection, setRelicOfferSelection, moveRelicOfferSelection,
+ *   resetRelicOfferSelection, confirmRelicOfferSelection,
+ *   getMerchantSelection, setMerchantSelection, moveMerchantSelection,
+ *   resetMerchantSelection (MC-136 selection cursors)
  * Globals used: floorNum, player, gold, gameState, WEAPONS, merchant,
  *   merchantOpen, isMerchantAdjacent, logMsg, updateHUD, sfx,
  *   grantRelic (progression/relics.js, WS-4 — optional at call time),
@@ -431,6 +435,10 @@ function openMerchant(){
     }
   }catch(e){}
   merchantOpen = true;
+  // MC-136: opening the merchant resets the buy cursor to slot 0 —
+  // a stale cursor from the last visit must never buy a ware the
+  // player did not pick.
+  resetMerchantSelection();
   renderMerchantOverlay();
   var el = document.getElementById("merchantOverlay");
   if(el && el.classList) el.classList.remove("hidden");
@@ -474,6 +482,70 @@ function closeMerchant(){
 }
 function toggleMerchant(){
   return merchantOpen ? closeMerchant() : openMerchant();
+}
+
+/* MC-136 — controller/keyboard selection state for the relic offer.
+ * The offer is a choice among N+1 options: Keep Build (index -1, the
+ * safe default) or replace carried relic i (index i, inventory order).
+ * Keyboard 1-8 / 0 address options directly; arrow keys and the
+ * gamepad D-pad move this cursor (wrapping), and A / Enter confirms
+ * it. The state lives here, next to the overlay that renders it, so
+ * the render always shows the cursor the input layer moved. */
+var __relicOfferSel = -1;
+function getRelicOfferSelection(){ return __relicOfferSel; }
+function resetRelicOfferSelection(){ __relicOfferSel = -1; }
+function setRelicOfferSelection(i){
+  var n = 0;
+  try{ n = (typeof player !== "undefined" && player && player.relics) ? player.relics.length : 0; }catch(e){}
+  if(typeof i !== "number" || isNaN(i)) i = -1;
+  // Wrap across -1 (Keep) .. n-1 (last carried relic).
+  var span = n + 1;
+  var v = ((Math.floor(i) + 1) % span + span) % span - 1;
+  __relicOfferSel = v;
+  if(typeof renderRelicOfferOverlay === "function"){
+    try{ renderRelicOfferOverlay(); }catch(e){}
+  }
+  return __relicOfferSel;
+}
+function moveRelicOfferSelection(dir){
+  return setRelicOfferSelection(__relicOfferSel + (dir >= 0 ? 1 : -1));
+}
+/* Resolve the option the cursor sits on: Keep (-1) rejects, anything
+ * else replaces that carried relic. Returns the resolveRelicOffer
+ * result ({ok} shape), or {ok:false} when no offer is pending. */
+function confirmRelicOfferSelection(){
+  var sel = __relicOfferSel;
+  if(typeof player === "undefined" || !player || !player.pendingRelicOffer)
+    return {ok:false, reason:"no pending offer"};
+  if(sel < 0){
+    if(typeof dispatchAction === "function")
+      return {ok: dispatchAction("relicOffer", {action:"reject"})};
+    return {ok:false, reason:"no dispatcher"};
+  }
+  var carried = player.relics || [];
+  if(sel >= carried.length) return {ok:false, reason:"selection out of range"};
+  if(typeof dispatchAction === "function")
+    return {ok: dispatchAction("relicOffer", {action:"replace", replaceId:carried[sel]})};
+  return {ok:false, reason:"no dispatcher"};
+}
+
+/* MC-136 — controller/keyboard selection state for the merchant.
+ * Cursor over the three buy slots (0..2), wrapping; A / Enter buys
+ * the selected slot, X re-rolls, B leaves. Rendered as a "▶ " marker
+ * on the selected stock line (renderMerchantOverlay below). */
+var __merchantSel = 0;
+function getMerchantSelection(){ return __merchantSel; }
+function resetMerchantSelection(){ __merchantSel = 0; }
+function setMerchantSelection(i){
+  if(typeof i !== "number" || isNaN(i)) i = 0;
+  __merchantSel = ((Math.floor(i) % 3) + 3) % 3;
+  if(typeof renderMerchantOverlay === "function"){
+    try{ renderMerchantOverlay(); }catch(e){}
+  }
+  return __merchantSel;
+}
+function moveMerchantSelection(dir){
+  return setMerchantSelection(__merchantSel + (dir >= 0 ? 1 : -1));
 }
 
 /* ================= §4.4 relic-offer overlay ================= */
@@ -541,6 +613,11 @@ function renderRelicOfferOverlay(){
     return;
   }
   if(overlay.classList) overlay.classList.remove("hidden");
+  // MC-136: a fresh offer resets the selection cursor to Keep Build
+  // (the safe default) BEFORE the list renders — a stale cursor from
+  // the previous offer must never confirm a replacement the player
+  // did not pick, not even for one paint.
+  if(wasHidden) __relicOfferSel = -1;
   var incoming = (typeof getRelic === "function") ? getRelic(offer.id) : null;
   var incEl = null;
   try{ incEl = document.getElementById("relicOfferIncoming"); }catch(e){}
@@ -579,8 +656,17 @@ function renderRelicOfferOverlay(){
       for(var j = 0; j < carried.length; j++){
         (function(idx, rid){
           var btn = document.createElement("button");
-          btn.textContent = lines[idx] + " — replace";
-          if(btn.classList && btn.classList.add) btn.classList.add("bigbtn");
+          // MC-136: the selection cursor — the option the arrow keys /
+          // D-pad sit on, confirmed by Enter / A. Marked with a "▶ "
+          // prefix and a "selected" class (same marker the merchant
+          // uses), so a controller-only player can see which relic
+          // they are about to give up.
+          var _sel = (typeof __relicOfferSel === "number") ? __relicOfferSel : -1;
+          btn.textContent = (idx === _sel ? "▶ " : "") + lines[idx] + " — replace";
+          if(btn.classList && btn.classList.add){
+            btn.classList.add("bigbtn");
+            if(idx === _sel) btn.classList.add("selected");
+          }
           btn.addEventListener("click", function(){
             if(typeof dispatchAction === "function")
               dispatchAction("relicOffer", { action:"replace", replaceId:rid });
@@ -592,6 +678,17 @@ function renderRelicOfferOverlay(){
       listEl.textContent = lines.join("\n");
     }
   }
+  // MC-136: the Keep Build button carries the cursor too (it is
+  // option -1, the default). Its label always shows the marker when
+  // selected, so the choice is visible without counting buttons.
+  try{
+    var _kb2 = document.getElementById("relicOfferKeepBtn");
+    if(_kb2){
+      var _sel2 = (typeof __relicOfferSel === "number") ? __relicOfferSel : -1;
+      _kb2.textContent = (_sel2 === -1 ? "▶ " : "") + "Keep my build (0)";
+      if(_kb2.classList && _kb2.classList.toggle) _kb2.classList.toggle("selected", _sel2 === -1);
+    }
+  }catch(e){}
   // MC-125: hidden -> visible transition only — trap Tab inside the
   // offer, focus Keep Build (the safe default), and announce the
   // decision assertively so a screen-reader user knows play is
@@ -651,9 +748,13 @@ function renderMerchantOverlay(){
     return;
   }
   var lines = merchant.stock.map(function(entry, i){
-    if(!entry) return (i + 1) + ". — sold out —";
-    if(entry.sold) return (i + 1) + ". " + entry.name + " — SOLD";
-    var line = (i + 1) + ". " + entry.name + " — " + entry.price + " gold — " + entry.desc;
+    // MC-136: the selection cursor — the slot the arrow keys / D-pad
+    // sit on, bought by Enter / A. Same "▶ " marker as the relic
+    // offer, so the selected ware is visible in the text stock list.
+    var _mark = (typeof __merchantSel === "number" && __merchantSel === i) ? "▶ " : "";
+    if(!entry) return _mark + (i + 1) + ". — sold out —";
+    if(entry.sold) return _mark + (i + 1) + ". " + entry.name + " — SOLD";
+    var line = _mark + (i + 1) + ". " + entry.name + " — " + entry.price + " gold — " + entry.desc;
     // MC-122: a weapon offer shows the tactical comparison against
     // what the hero carries — names, specials and the shared utility
     // value on both sides — so the choice is intentional, not a raw
@@ -683,6 +784,16 @@ function renderMerchantOverlay(){
     }
   }catch(e){}
   stockEl.textContent = lines.join("\n");
+  // MC-136: mirror the cursor onto the Buy buttons (the "selected"
+  // class), so the focused ware is visible both in the list and on
+  // the buttons a mouse/touch player reads.
+  try{
+    for(var _bi = 0; _bi < 3; _bi++){
+      var _bb = document.getElementById("merchantBuy" + _bi);
+      if(_bb && _bb.classList && _bb.classList.toggle)
+        _bb.classList.toggle("selected", __merchantSel === _bi);
+    }
+  }catch(e){}
 }
 
 // Wire the overlay's buttons (Buy 1–3, Re-roll, Close). Called once at

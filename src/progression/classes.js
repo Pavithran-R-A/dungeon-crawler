@@ -1,7 +1,7 @@
 /*
  * src/progression/classes.js
  * Defines: CLASS_KEYS, CLASSES, getClass, classStartingWeapon, selectClass,
- *   selectedClassId, classCritChance, classDodgeChance, classBonusAtk,
+ *   cycleClass (MC-136), selectedClassId, classCritChance, classDodgeChance, classBonusAtk,
  *   classHealOnKill, classAttackRange, classRangedPenalty
  * Uses: WEAPONS (core/config.js) — only inside classStartingWeapon, so the
  *   module is safe to load before or after the weapon table exists.
@@ -90,6 +90,20 @@ function selectClass(id){
   selectedClassId = id;
   if(typeof updateClassDisplay === "function") updateClassDisplay();
   return true;
+}
+
+/* MC-136: cycle the start-screen class pick one step (dir +1 forward,
+ * -1 back), wrapping around the four classes. The keyboard (arrow keys)
+ * and gamepad (D-pad left/right) share this one helper so the pick
+ * moves identically on both. Returns the newly selected class id. */
+function cycleClass(dir){
+  var idx = 0;
+  for(var i = 0; i < CLASSES.length; i++){
+    if(CLASSES[i].id === selectedClassId){ idx = i; break; }
+  }
+  var next = (idx + (dir >= 0 ? 1 : -1) + CLASSES.length) % CLASSES.length;
+  selectClass(CLASSES[next].id);
+  return CLASSES[next].id;
 }
 
 /* ---- Passive-effect helpers (pure functions of the class id) ---- */
