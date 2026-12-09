@@ -1,6 +1,7 @@
 /* src/combat/combat.js
  * Globals defined: addFloat, KILL_POTION_DROP_CHANCE, resolveKill,
- *   playerAttack, enemyDamagePlayer, enemyTurn, tryRangedAttack
+ *   playerAttack, enemyDamagePlayer, enemyTurn, _enemyTurnLoop,
+ *   tryRangedAttack
  * Globals used: floats, WEAPONS, player, rnd, sfx, enemies, kills, gold, RNG,
  *   getPlayerAtk, getCritChance, getDodgeChance, getLifesteal, getThorns,
  *   getGoldMult, classHealOnKill, classAttackRange, classRangedPenalty
@@ -393,6 +394,90 @@ function mc9F21Apply(dmg){
   return dmg - cut;
 }
 
+// MC-129 + MC-130 (Wave 10 stabilization, W-STAB-A) — ONE authoritative
+// run-state contract for the three dose residues above. The residues
+// are gameplay-affecting run state, but serializeRun() never wrote
+// them and restoreRun() never read them, so a suspend/restart/resume
+// restarted every residue at zero mid-floor (the resumed run then
+// dealt DIFFERENT damage from the uninterrupted run with the same
+// seed and the same actions — tests/harness/mc9-mc129-130.cjs P3
+// diverges on the very first post-resume step pre-fix), and a new
+// run after death/victory/abandonment inherited the previous run's
+// residues AND floor markers (the lazy floor-change reset keys on
+// floorNum CHANGE as seen by the next hit, so a run that re-enters
+// the stale floor without a landed hit on any other floor first —
+// every swing dodged — inherits the residue outright).
+//   The contract is: explicit initialization (mc9DoseReset), ONE
+//   serialization shape (mc9DoseSerialize), ONE validator
+//   (mc9DoseValidate), ONE restore (mc9DoseRestore). The shape rides
+//   in the EXISTING save path only (save.dose in serialization.js) —
+//   no new persistence backend (MC-051 Option B stays BLOCKED).
+//   Shape: { f6Acc, f6Floor, armaAcc, armaFloor, f21Acc, f21Floor }.
+//   Invariants (all three doses, enforced by mc9DoseValidate):
+//     - every acc is an integer in [0, MC9_DOSE_ACC_MAX];
+//     - every floor marker is an integer in [-1, 25] (-1 = never applied);
+//     - acc > 0 implies its floor marker is inside that dose's band:
+//       the dose only accumulates inside its band, and the
+//       floor-change reset zeroes the acc on any other floor, so a
+//       positive acc with an out-of-band (or -1) marker is corrupt,
+//       not gameplay. (acc == 0 with any marker is legitimate.)
+//   The bound is generous on purpose: a live residue sits in the low
+//   hundreds at most (per-hit add is dmg * percent; the cut removes
+//   100 per whole point, so the residue equilibrates), and only a
+//   pathological run of clamped 1-damage hits — which add without
+//   ever cutting — could push it higher; 999999 is far above any
+//   real run and far below any overflow.
+//   Legacy migration: a save with NO dose block (v1, or a v2 save
+//   written before this fix) restores to ZEROS — the same state a
+//   fresh process starts in — never to whatever residues happen to
+//   be live in the restoring process (restoreRun calls mc9DoseReset
+//   for a dose-less save). New-run reset is mc9DoseReset() from
+//   resetRun(), the single new-run seam (startGame, startDailyRun,
+//   every harness entry). The apply functions above are UNTOUCHED:
+//   an uninterrupted run never calls any of this, so frozen balance
+//   evidence is bit-identical (see MC9_MC129_130_EVIDENCE.md §5).
+var MC9_DOSE_ACC_MAX = 999999;
+function mc9DoseSerialize(){
+  return { f6Acc:_mc9F6DoseAcc, f6Floor:_mc9F6DoseFloor,
+    armaAcc:_mc9ArmaAcc, armaFloor:_mc9ArmaFloor,
+    f21Acc:_mc9F21Acc, f21Floor:_mc9F21Floor };
+}
+function mc9DoseValidate(d){
+  if(!d || typeof d !== "object" || Array.isArray(d)) return "dose block is not an object";
+  var bands = [
+    ["f6Acc", "f6Floor", MC9_F6DOSE_FLOOR_MIN, MC9_F6DOSE_FLOOR_MAX],
+    ["armaAcc", "armaFloor", MC9_ARMA_FLOOR_MIN, MC9_ARMA_FLOOR_MAX],
+    ["f21Acc", "f21Floor", MC9_F21MECH_FLOOR_MIN, MC9_F21MECH_FLOOR_MAX]
+  ];
+  for(var i = 0; i < bands.length; i++){
+    var acc = d[bands[i][0]], fl = d[bands[i][1]];
+    if(typeof acc !== "number" || !isFinite(acc) || Math.floor(acc) !== acc
+       || acc < 0 || acc > MC9_DOSE_ACC_MAX)
+      return "invalid dose " + bands[i][0] + ": " + acc;
+    if(typeof fl !== "number" || !isFinite(fl) || Math.floor(fl) !== fl
+       || fl < -1 || fl > 25)
+      return "invalid dose " + bands[i][1] + ": " + fl;
+    if(acc > 0 && (fl < bands[i][2] || fl > bands[i][3]))
+      return "dose " + bands[i][0] + " is " + acc + " but its floor marker "
+        + fl + " is outside the " + bands[i][2] + "-" + bands[i][3] + " band";
+  }
+  return null;
+}
+function mc9DoseRestore(d){
+  var err = null;
+  try{ err = mc9DoseValidate(d); }catch(e){ err = "dose validation failed: " + e.message; }
+  if(err) return false;
+  _mc9F6DoseAcc = d.f6Acc; _mc9F6DoseFloor = d.f6Floor;
+  _mc9ArmaAcc = d.armaAcc; _mc9ArmaFloor = d.armaFloor;
+  _mc9F21Acc = d.f21Acc; _mc9F21Floor = d.f21Floor;
+  return true;
+}
+function mc9DoseReset(){
+  _mc9F6DoseAcc = 0; _mc9F6DoseFloor = -1;
+  _mc9ArmaAcc = 0; _mc9ArmaFloor = -1;
+  _mc9F21Acc = 0; _mc9F21Floor = -1;
+}
+
 
 // MC9_ARMB_MAX_ADJ_STRIKES adjacent ordinary melee attackers may land a
 // blow in one enemy phase on floors MC9_ARMB_FLOOR_MIN and up (16+).
@@ -500,6 +585,20 @@ function mc9ArmbStrikeSuppressed(e, dmg){
 // Phase 4 WS-1: optional 4th arg sourceKind — "enemy" (default) or
 // "blast" (exploder death blast, passed by onEnemyDeath). It decides
 // the death cause the recap reports; it never changes the damage.
+// MC-131: the optional 3rd arg `label` is a STRING (used verbatim —
+// only for labels that state no damage number) or a FUNCTION of the
+// damage actually applied, returning the label. A label that states a
+// damage number MUST be a function: the number is only known after
+// the doses below have scaled the hit, so a string built at the call
+// site from the unscaled damage would lie (e.g. "shoots you for 10"
+// for a hit the F16 dose cut to 8). The function receives the scaled
+// damage and is called here, after scaling, so the log line, the
+// float, the damageTaken stat and the death attribution all agree —
+// and the log line is the screen-reader announcement (#log is
+// aria-live=polite), so it must state the damage actually dealt.
+// A throwing label falls back to the default line: a label must never
+// lose a hit that was already applied (thorns / the lethal check run
+// below this line).
 function enemyDamagePlayer(e, dmg, label, sourceKind){
   // Phase 6 WS-2: enemyAttack on every attempted enemy strike. It
   // sits BEFORE the dodge roll on purpose: a dodged swing still
@@ -558,7 +657,15 @@ function enemyDamagePlayer(e, dmg, label, sourceKind){
   // Phase 6 WS-2: armor when the player takes a hit (lands here only —
   // a dodged attack returns above, before any damage is dealt).
   if(typeof sfx !== "undefined" && typeof sfx.armor === "function") sfx.armor();
-  logMsg(label || (e.name + " hits you for " + dmg + "."));
+  // MC-131: resolve the label AFTER the doses, from the damage
+  // actually applied (see the header note above).
+  var _hitLabel = null;
+  if(typeof label === "function"){
+    try{ _hitLabel = label(dmg); }catch(err){ _hitLabel = null; }
+  } else if(typeof label === "string" && label){
+    _hitLabel = label;
+  }
+  logMsg(_hitLabel || (e.name + " hits you for " + dmg + "."));
   // WS-4 thorns: retaliation can never land the killing blow (attacker
   // is left at 1 HP); the playerAttack kill path owns kill rewards.
   var th = getThorns();
@@ -656,15 +763,45 @@ function bossRaiseMite(e){
 }
 
 function enemyTurn(){
+  // MC-134: the enemy-phase lifecycle. enemyTurn() is a thin
+  // wrapper now: the loop lives in _enemyTurnLoop() below, and
+  // the try/finally here guarantees the phase flag is cleared on
+  // EVERY exit — normal completion, player death, victory, an
+  // early return from a nested terminal event, AND an exception
+  // thrown anywhere in the phase (an uncaught throw used to skip
+  // the trailing clear and leave the flag set into the next run).
+  // The flag is read only by mc9ArmbStrikeSuppressed, which also
+  // requires gameState === "playing", so clearing it here changes
+  // no observable behaviour in any reachable path — it only makes
+  // the documented invariant true: the flag is set only between
+  // mc9ArmbBeginPhase and the end of enemyTurn.
   // W-PERF-BFS-2: one distance-field BFS from the player for this whole
   // turn (pathfinding.js). The player never moves mid-enemyTurn and the
   // floor never regenerates mid-turn, so the field stays valid for every
   // stepToward() call below; a missing/stale field falls back to the
   // per-enemy BFS inside stepToward().
   if(typeof beginEnemyTurnPathfinding === "function") beginEnemyTurnPathfinding();
-  // MC9 §7.3 Arm B (W-ARMB): snapshot this phase's allowed melee strikers
-  // (top-2 adjacent ordinary attackers by atk) before any enemy acts.
-  if(typeof mc9ArmbBeginPhase === "function") mc9ArmbBeginPhase();
+  try{
+    // MC9 §7.3 Arm B (W-ARMB): snapshot this phase's allowed melee strikers
+    // (top-2 adjacent ordinary attackers by atk) before any enemy acts.
+    if(typeof mc9ArmbBeginPhase === "function") mc9ArmbBeginPhase();
+    _enemyTurnLoop();
+  } finally {
+    // MC9 §7.3 Arm B (W-ARMB): the phase is over — the strike
+    // budget does not carry into the next phase (or onto the
+    // player's turn, where death blasts call enemyDamagePlayer
+    // outside any enemy phase).
+    _mc9ArmbInPhase = false;
+  }
+}
+
+/* _enemyTurnLoop() — MC-134: the enemy-phase loop, extracted
+ * verbatim from enemyTurn() so the wrapper above can guarantee
+ * the phase flag is cleared on every exit. Every `return` in
+ * here exits this function (the finally in enemyTurn still
+ * runs); no return target, no branch and no damage number
+ * changed in the move. */
+function _enemyTurnLoop(){
   // iterate over a copy — enemies may die only on the player's turn, but be safe
   var list = enemies.slice();
   for(var i=0;i<list.length;i++){
@@ -712,7 +849,7 @@ function enemyTurn(){
       else if(d <= 3 && hasLineOfSight(e) && turnCount - e.lastSpit >= 2){
         var spit = 2;
         e.lastSpit = turnCount;
-        enemyDamagePlayer(e, spit, e.name + " spits acid at you for " + spit + ".");
+        enemyDamagePlayer(e, spit, function(d){ return e.name + " spits acid at you for " + d + "."; });
       }
       else { stepToward(e); }
     }
@@ -724,7 +861,7 @@ function enemyTurn(){
       if(d === 1){ enemyDamagePlayer(e, e.atk); }
       else if(d <= 4 && hasLineOfSight(e) && turnCount - e.lastShot >= 2){
         e.lastShot = turnCount;
-        enemyDamagePlayer(e, e.atk, e.name + " shoots you for " + e.atk + ".");
+        enemyDamagePlayer(e, e.atk, function(d){ return e.name + " shoots you for " + d + "."; });
       }
       else { stepToward(e); }
     }
@@ -795,7 +932,7 @@ function enemyTurn(){
       if(turnCount % 2 === 1){
         logMsg("The Crypt Ogre rears up — get clear!");
       } else if(d === 1){
-        enemyDamagePlayer(e, e.atk + 2, "The Crypt Ogre slams you for " + (e.atk+2) + "!");
+        enemyDamagePlayer(e, e.atk + 2, function(d){ return "The Crypt Ogre slams you for " + d + "!"; });
       } else {
         stepToward(e); stepToward(e);
       }
@@ -830,7 +967,7 @@ function enemyTurn(){
       }
       else if(d <= 3 && hasLineOfSight(e) && turnCount - e.lastSpit >= 2){
         e.lastSpit = turnCount;
-        enemyDamagePlayer(e, 3, e.name + " hurls a fireball at you for 3.");
+        enemyDamagePlayer(e, 3, function(d){ return e.name + " hurls a fireball at you for " + d + "."; });
       }
       else { stepToward(e); }
     }
@@ -838,7 +975,7 @@ function enemyTurn(){
       // Aura: at range 1–2 its spores bite for 2 before it acts; adjacent
       // it also lands its melee hit; otherwise it closes in.
       if(d <= 2){
-        enemyDamagePlayer(e, 2, "The Sporefiend's spores choke you for 2.");
+        enemyDamagePlayer(e, 2, function(d){ return "The Sporefiend's spores choke you for " + d + "."; });
         if(gameState !== "playing") return;
       }
       if(d === 1){ enemyDamagePlayer(e, e.atk); }
@@ -912,7 +1049,7 @@ function enemyTurn(){
       // damage is small, logged, and never a burst. A hero killed by
       // the aura stops the turn here, like the sporefiend branch.
       if(e.type === "sporemother" && d === 2){
-        enemyDamagePlayer(e, 2, "The Spore Mother's spores choke you for 2.");
+        enemyDamagePlayer(e, 2, function(d){ return "The Spore Mother's spores choke you for " + d + "."; });
         if(gameState !== "playing") return;
       }
       if(e.telegraph){
@@ -920,7 +1057,7 @@ function enemyTurn(){
           if(bossEscapeExists(e)){
             e.telegraph = false;
             e.lastSpecial = turnCount;
-            enemyDamagePlayer(e, e.atk + e.specialBonus, e.name + " unleashes " + e.specialName + " for " + (e.atk + e.specialBonus) + "!");
+            enemyDamagePlayer(e, e.atk + e.specialBonus, function(d){ return e.name + " unleashes " + e.specialName + " for " + d + "!"; });
             bossDisengage(e); // MC-091: the Duchess ebbs away after a strike
           } else {
             // MC-065 strike-time guard: the hero's escape closed AFTER
@@ -976,7 +1113,7 @@ function enemyTurn(){
           if(e.telegraph){
             e.telegraph = false;
             if(bossEscapeExists(e)){
-              enemyDamagePlayer(e, e.atk + 4, "The Bone King unleashes BONE SHATTER for " + (e.atk+4) + "!");
+              enemyDamagePlayer(e, e.atk + 4, function(d){ return "The Bone King unleashes BONE SHATTER for " + d + "!"; });
             } else {
               // MC-065 strike-time guard (as in the WS-3 branch above):
               // the hero's escape closed after the telegraph was
@@ -1005,10 +1142,4 @@ function enemyTurn(){
       }
     }
   }
-  // MC9 §7.3 Arm B (W-ARMB): the phase is over — the strike budget does
-  // not carry into the next phase (or onto the player's turn, where
-  // death blasts call enemyDamagePlayer outside any enemy phase).
-  // (Early returns inside the loop all imply the run ended, and the gate
-  // also requires gameState === 'playing', so a stale flag is harmless.)
-  _mc9ArmbInPhase = false;
 }
