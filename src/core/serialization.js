@@ -42,6 +42,11 @@
  * restore stays retryable), and keeps an in-process record of
  * consumed fingerprints so a duplicate resume is blocked even when
  * the keys could not be deleted.
+ * MC-129/130 (2026-12-08): the dose residues (combat.js
+ * mc9DoseSerialize / mc9DoseRestore / mc9DoseReset) ride in the save
+ * as save.dose — validated by _validateSave (mc9DoseValidate),
+ * restored transactionally by restoreRun, zeroed for dose-less
+ * legacy saves, and reset by resetRun() for every new run.
  *
  * Phase 7 WS-2 (save v2, D-7.4/D-7.5): SERIAL_VERSION 1 -> 2.
  * serializeRun() now includes shrines, vaults, fountains and
@@ -513,6 +518,11 @@ function serializeRun(){
     genDrunkBefore:genDrunkBefore,
     genWeaponDueIdx:genWeaponDueIdx,
     lastGenAttempts:lastGenAttempts,
+    // MC-129/130: the dose residues are run state (see combat.js
+    // mc9DoseSerialize). Guarded: combat.js may be absent in a
+    // partial harness boot, in which case the field is undefined
+    // and JSON drops it — a dose-less save, which restores to zeros.
+    dose:(typeof mc9DoseSerialize === "function") ? mc9DoseSerialize() : undefined,
     stats:_deepCopy(runStats) || null
   };
   // Content-derived suspend id (MC-052): computed from the finished
@@ -1365,6 +1375,22 @@ function _validateSave(save){
       return "invalid genWeaponDueIdx: " + save.genWeaponDueIdx;
     if(save.lastGenAttempts !== undefined && !_vInt(save.lastGenAttempts, 0, 99999))
       return "invalid lastGenAttempts";
+    // MC-129/130: the dose block. Absent = a pre-fix save (v1, or a
+    // v2 save written before the fix) — migrates to zeros on
+    // restore, never rejected. Present = validated exactly by
+    // mc9DoseValidate (combat.js); when combat.js is absent
+    // (partial harness boot) the block is accepted unvalidated —
+    // the restore cannot apply what is not loaded, and a false
+    // rejection here would be worse than a deferred one.
+    if(save.dose !== undefined){
+      if(typeof mc9DoseValidate === "function"){
+        var doseErr = null;
+        try{ doseErr = mc9DoseValidate(save.dose); }catch(e){ doseErr = "dose validation failed: " + e.message; }
+        if(doseErr) return doseErr;
+      } else if(!save.dose || typeof save.dose !== "object" || Array.isArray(save.dose)){
+        return "invalid dose block";
+      }
+    }
     // ---- internal consistency of the saved dungeon ----
     // Every floor tile is reachable from the player (the grid never
     // changes mid-floor, so this is invariant from generation onward).
@@ -1446,6 +1472,11 @@ function restoreRun(json){
       genDrunkBefore: _isNum(save.genDrunkBefore) ? save.genDrunkBefore : 0,
       genWeaponDueIdx: (save.genWeaponDueIdx === undefined) ? null : save.genWeaponDueIdx,
       lastGenAttempts: _isNum(save.lastGenAttempts) ? save.lastGenAttempts : 0,
+      // MC-129/130: the dose block rides the temp state like every
+      // other field — null when the save has none (a pre-fix save),
+      // a deep copy when it has one. A copy failure fails the
+      // restore before any live global is touched.
+      dose: (save.dose === undefined || save.dose === null) ? null : _deepCopy(save.dose),
       traps: Array.isArray(save.traps) ? _deepCopy(save.traps) : [],
       shrines: Array.isArray(save.shrines) ? _deepCopy(save.shrines) : [],
       vaults: Array.isArray(save.vaults) ? _deepCopy(save.vaults) : [],
@@ -1461,6 +1492,7 @@ function restoreRun(json){
     };
     if(next.player === null || next.enemies === null || next.items === null || next.grid === null ||
        next.floats === null || next.messages === null ||
+       (next.dose === null && save.dose !== undefined && save.dose !== null) ||
        (next.stairs === null && save.stairs !== null && save.stairs !== undefined) ||
        (next.merchant === null && save.merchant !== null && save.merchant !== undefined) ||
        (next.secretRoom === null && save.secretRoom !== null && save.secretRoom !== undefined))
@@ -1502,6 +1534,14 @@ function restoreRun(json){
     if(typeof vaults !== "undefined") vaults = next.vaults;
     if(typeof fountains !== "undefined") fountains = next.fountains;
     if(typeof lastReliefFloor !== "undefined") lastReliefFloor = next.lastReliefFloor;
+    // MC-129/130: restore the dose residues from the same temp state
+    // as everything else. A dose-less save (pre-fix) zeroes them —
+    // a restore must never inherit stale residues from whatever run
+    // lived in this process before. mc9DoseRestore cannot fail here:
+    // _validateSave already ran mc9DoseValidate on this exact block.
+    if(next.dose){
+      if(typeof mc9DoseRestore === "function") mc9DoseRestore(next.dose);
+    } else if(typeof mc9DoseReset === "function") mc9DoseReset();
     // MC-070/071: merchant + secret room are committed from the same
     // temp state as everything else — never left as the boot backdrop.
     if(typeof merchant !== "undefined") merchant = next.merchant;

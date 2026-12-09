@@ -303,21 +303,45 @@ function drinkPotion(){
 
 function onBossKilled(){
   if(floorNum >= LAST_FLOOR){ winGame(); return; }
-  // §4.5 M1 (MC-112): Boss Milestone Boon — granted at the boss floor,
-  // before the descend, so the floor recorded is the boss floor just
-  // cleared. Exactly once per floor (grantMilestoneBoon checks the
-  // claimed set); F25 pays nothing (the run ends on victory above).
-  // The announcement is logged AFTER the descend: the log keeps only
+  // §4.5 M1 (MC-112): Boss Milestone Boon — granted ONLY once the run
+  // has actually LEFT the boss floor (descend() below reports true).
+  // Exactly once per floor (grantMilestoneBoon checks the claimed
+  // set); F25 pays nothing (the run ends on victory above). The
+  // announcement is logged AFTER the descend: the log keeps only
   // the last 4 lines and the descend's own lines would bury it.
-  var _mb = null;
-  if(typeof grantMilestoneBoon === "function")
-    _mb = grantMilestoneBoon(player, floorNum, { quiet: true });
+  // MC-135: the grant used to run BEFORE the descend, so a failed
+  // descend left the run standing on the boss floor WITH the claim
+  // already recorded — and a claim for the floor the run is still on
+  // fails _validateSave (rules 3+5: a claimed floor must be below the
+  // save's floor and below floorsReached), so the recovered run could
+  // never be suspended until the re-kill. Granting after a successful
+  // descend keeps the recovered state a valid save; the re-kill on a
+  // regenerated floor grants it then, exactly once via the claimed
+  // set. On a successful descend the grant is synchronous inside this
+  // call, before any player action — uninterrupted runs see the same
+  // boon at the same moment as before.
+  var _bossFloor = floorNum;
   logMsg("The boss falls! A way down opens before you.");
-  descend();
-  if(_mb && _mb.granted && _mb.message && typeof logMsg === "function") logMsg(_mb.message);
+  var _descended = descend();
+  if(_descended){
+    var _mb = null;
+    if(typeof grantMilestoneBoon === "function")
+      _mb = grantMilestoneBoon(player, _bossFloor, { quiet: true });
+    if(_mb && _mb.granted && _mb.message && typeof logMsg === "function") logMsg(_mb.message);
+  }
 }
 
 function descend(){
+  // MC-134: a floor transition never carries enemy-phase state with
+  // it. Phases end before any descend is called, so this is normally
+  // a no-op — it only fires for a stale flag left by a fault. Guarded:
+  // combat.js may be absent in a partial harness boot.
+  try{ if(typeof _mc9ArmbInPhase !== "undefined") _mc9ArmbInPhase = false; }catch(e){}
+  // MC-135: descend() reports whether the run actually DESCENDED
+  // (true) or is still standing on the floor it started from (false:
+  // generation failed and a recovery ran, or the failure was terminal).
+  // onBossKilled() uses this to decide whether the boss-floor
+  // milestone may be granted yet. completeTileEntry() ignores it.
   floorNum++;
   // MC-126: generate BEFORE any progression is recorded. The old order
   // incremented the floor, synced floorsReached and fired the descend /
@@ -341,11 +365,14 @@ function descend(){
     // floor is boss-less and the player has no way down. Regenerate
     // the same boss floor once, in place, so a live boss returns and
     // the player can re-kill it and retry the descend (the milestone
-    // grant is already claimed, so the re-kill cannot re-grant). If
-    // that regeneration fails too the generator itself is broken and
-    // no floor can be built — the run stays alive in memory on the
-    // restored floor with the failure reported (see the limitation
-    // in MC9_MC126_128_EVIDENCE.md); a new run can still be started.
+    // is NOT claimed yet — onBossKilled grants it only after a
+    // successful descend — so the re-kill grants it then, exactly once
+    // via the claimed set). If that regeneration fails too, build the
+    // static arena (MC-135, genStaticBossFloor): a bare-but-valid boss
+    // floor that needs no generator, so the run always has a boss to
+    // kill and a way down. Only if even the arena fails does the run
+    // stay on the restored floor with the failure reported (the
+    // previous terminal behaviour); a new run can still be started.
     if(typeof isBossFloor === "function" && isBossFloor(floorNum)){
       var _hasBoss = false;
       try{ for(var _bi = 0; _bi < enemies.length; _bi++) if(enemies[_bi].boss){ _hasBoss = true; break; } }catch(e){}
@@ -355,7 +382,14 @@ function descend(){
         if(_regen && _regen.ok){
           if(typeof logMsg === "function") logMsg("The way down crumbles — the crypt reshapes itself and the boss stirs again. Slay it to try the descent once more.");
           if(typeof updateHUD === "function"){ try{ updateHUD(); }catch(e){} }
-          return;
+          return false;
+        }
+        var _arena = null;
+        try{ _arena = (typeof genStaticBossFloor === "function") ? genStaticBossFloor() : { ok:false, reason:"no static arena builder" }; }catch(e){ _arena = { ok:false, reason:"static arena threw: " + (e && e.message ? e.message : String(e)) }; }
+        if(_arena && _arena.ok){
+          if(typeof logMsg === "function") logMsg("The way down crumbles and the crypt cannot rebuild itself — a bare arena forms around you, and the boss stirs again. Slay it to try the descent once more.");
+          if(typeof updateHUD === "function"){ try{ updateHUD(); }catch(e){} }
+          return false;
         }
       }
     } else if(stairs && player && player.x === stairs.x && player.y === stairs.y){
@@ -371,7 +405,7 @@ function descend(){
     }
     if(typeof logMsg === "function") logMsg("The way down crumbles before you — you stay on floor " + floorNum + ". (generation failed: " + ((_gen && _gen.reason) || "unknown") + ")");
     if(typeof updateHUD === "function"){ try{ updateHUD(); }catch(e){} }
-    return;
+    return false;
   }
   // Live-sync floorsReached: achievements (delver / deep-delver /
   // floor-25) test runStats.floorsReached on the descend/floorReach
@@ -411,6 +445,7 @@ function descend(){
     }
   }catch(e){}
   updateHUD();
+  return true;
 }
 
 function endTurn(){

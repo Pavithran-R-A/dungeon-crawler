@@ -42,6 +42,13 @@ var genWeaponCacheTile = null;
    harness can assert it stays false across normal generation, so the
    fallback can never silently mask a systematic generation failure. */
 var lastGenFallback = false;
+/* MC-135: true when the last generation recovery built the static
+   boss-floor arena (genStaticBossFloor, generation.js) because every
+   generator attempt AND the same-floor regeneration had failed. Reset
+   by every genFloor() call (like lastGenFallback); read by harnesses
+   and by any UI that reports the recovery. False after any successful
+   generation — the arena is a recovery marker, not a floor property. */
+var lastGenStaticArena = false;
 /* MC-126: the last total generation failure ({reason, floor, attempts,
    at}), or null when the last genFloor() succeeded. Set only when every
    attempt AND the fallback failed — the previous floor was restored
@@ -58,10 +65,24 @@ var lastGenFailure = null;
 var genVaultPlanned = null;
 
 function resetRun(classId, seedOverride){
+  // MC-134: enemy-phase state never survives into a fresh run. The
+  // Arm B phase flag is cleared by enemyTurn's try/finally on every
+  // exit, but a run that ended abnormally (or a harness that injected
+  // a stale flag) must not carry it into the next run — clear it here,
+  // before any turn can run. Guarded: combat.js may be absent in a
+  // partial harness boot.
+  try{ if(typeof _mc9ArmbInPhase !== "undefined") _mc9ArmbInPhase = false; }catch(e){}
   // Phase 3 (WS-2): the run's class (default Knight). An unknown id falls
   // back to Knight so a bad selection can never break a run.
   classId = (typeof getClass === "function" && getClass(classId)) ? classId : "knight";
   floorNum = 1; kills = 0; gold = 0; turnCount = 0;
+  // MC-129/130: the dose residues are per-run state — a fresh run
+  // never inherits the previous run's residues or floor markers.
+  // resetRun is the single new-run seam (startGame, startDailyRun,
+  // every harness entry), so this one call covers death, victory
+  // and abandonment alike. Guarded: combat.js may be absent in a
+  // partial harness boot.
+  if(typeof mc9DoseReset === "function") mc9DoseReset();
   // WS-5: feature state is floor-scoped — reset per run so a fresh run
   // never inherits a previous run's traps / merchant / secret room.
   // Guarded: features.js may be absent in a partial harness boot.
