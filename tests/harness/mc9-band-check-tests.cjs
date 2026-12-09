@@ -271,6 +271,82 @@ function summaryFor(results, extra) {
   check('cap1200 failure names the missing candidate', r.out.indexOf('no candidate commit recorded') !== -1, '');
 }
 
+// ---- 17. MC-138 --confirm: interval policy (records shape) ----
+{
+  // Flexible builder: attemptsPerDiff runs per difficulty over
+  // `seeds` seeds x 4 classes, bot MC9-1.2, mode validate. Wins are
+  // spread EVENLY across the records (every k-th run) so the
+  // fixture has near-zero seed clustering — the way real sweep data
+  // behaves. (Assigning all wins to the first seeds would create
+  // extreme artificial clustering and the bootstrap would rightly
+  // refuse to confirm.)
+  function buildConfirmRecords(attemptsPerDiff, winsByDiff, seeds) {
+    const results = [];
+    for (const diff of DIFFS) {
+      const wins = winsByDiff[diff];
+      const step = attemptsPerDiff / wins;
+      let i = 0;
+      for (let s = 1; s <= seeds; s++) {
+        for (const cls of CLASSES) {
+          if (i >= attemptsPerDiff) break;
+          // Win on records 0, step, 2*step, ... (evenly spaced).
+          const prev = Math.floor(i * wins / attemptsPerDiff);
+          const next = Math.floor((i + 1) * wins / attemptsPerDiff);
+          const outcome = next > prev ? 'won' : 'dead';
+          results.push({ seed: s, difficulty: diff, class: cls, policy: 'v1.2',
+            botVersion: 'MC9-1.2', mode: 'validate', outcome,
+            gameCommit: COMMIT_A, floorsReached: outcome === 'won' ? 25 : 8,
+            turns: 300, stalledStates: [], deathCause: outcome === 'dead' ? 'melee enemy' : null });
+          i++;
+        }
+      }
+    }
+    return results;
+  }
+  // (a) Pooled-like counts: point in band, intervals straddle -> exit 3.
+  const pA = writeFixture('confirm-straddle.json', { results: buildConfirmRecords(288, { delver: 61, wanderer: 12, nightmare: 1 }, 72) });
+  const rA = runTool(['--confirm', pA]);
+  check('--confirm pooled-like straddle exits 3 (not a pass)', rA.code === 3, 'code=' + rA.code);
+  check('--confirm names Delver NOT_CONFIRMED', rA.out.indexOf('CONFIRM-NOT_CONFIRMED | delver') !== -1, '');
+  check('--confirm names Wanderer NOT_CONFIRMED', rA.out.indexOf('CONFIRM-NOT_CONFIRMED | wanderer') !== -1, '');
+  check('--confirm names Nightmare CONFIRMED', rA.out.indexOf('CONFIRM-CONFIRMED | nightmare') !== -1, '');
+  check('--confirm verdict line says NOT CONFIRMED', rA.out.indexOf('CONFIRM-VERDICT | NOT CONFIRMED') !== -1, '');
+  // Without --confirm the same file exits 0 (point estimates pass) —
+  // the exact gap MC-138 closes.
+  const rA0 = runTool([pA]);
+  check('same file WITHOUT --confirm exits 0 (the MC-138 gap)', rA0.code === 0, 'code=' + rA0.code);
+  // (b) Tight intervals confirm -> exit 0.
+  const pB = writeFixture('confirm-tight.json', { results: buildConfirmRecords(1000, { delver: 210, wanderer: 55, nightmare: 20 }, 250) });
+  const rB = runTool(['--confirm', pB]);
+  check('--confirm tight intervals exits 0', rB.code === 0, 'code=' + rB.code + ' | ' + rB.out.slice(-200));
+  // (c) Point estimate outside the band -> exit 2 (band fail, not 3).
+  const pC = writeFixture('confirm-bandfail.json', { results: buildConfirmRecords(288, { delver: 90, wanderer: 12, nightmare: 1 }, 72) });
+  const rC = runTool(['--confirm', pC]);
+  check('--confirm band fail exits 2', rC.code === 2, 'code=' + rC.code);
+  check('--confirm band fail names Delver FAIL', rC.out.indexOf('CONFIRM-FAIL | delver') !== -1, '');
+}
+
+// ---- 18. MC-138 --confirm: summary-only shape (Wilson only) ----
+{
+  function summaryOnlyConfirm(winsByDiff, attempts) {
+    const byDiff = {};
+    for (const diff of DIFFS) {
+      const wins = winsByDiff[diff];
+      byDiff[diff] = { attempts, wins, deaths: attempts - wins, stalled: 0,
+        allAttemptWinRate: +(wins / attempts).toFixed(4),
+        completedRunWinRate: +(wins / attempts).toFixed(4) };
+    }
+    return { summary: { byDiff, classes: CLASSES.slice(), exceptions: 0, invalidRuns: 0, gameCommit: COMMIT_A } };
+  }
+  const pA = writeFixture('confirm-summary-straddle.json', summaryOnlyConfirm({ delver: 61, wanderer: 12, nightmare: 1 }, 288));
+  const rA = runTool(['--confirm', pA]);
+  check('--confirm summary-only straddle exits 3', rA.code === 3, 'code=' + rA.code);
+  check('--confirm summary-only notes Wilson-only (no bootstrap)', rA.out.indexOf('Wilson interval only') !== -1, '');
+  const pB = writeFixture('confirm-summary-tight.json', summaryOnlyConfirm({ delver: 210, wanderer: 55, nightmare: 20 }, 1000));
+  const rB = runTool(['--confirm', pB]);
+  check('--confirm summary-only tight exits 0', rB.code === 0, 'code=' + rB.code);
+}
+
 console.log('\n' + (failures.length
   ? 'MC-088/089 BAND-CHECK TESTS FAILING: ' + failures.length + ' — ' + failures.join(', ')
   : 'ALL MC-088/089 BAND-CHECK TESTS PASS (' + passes.length + ' checks)'));

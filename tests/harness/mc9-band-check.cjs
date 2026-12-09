@@ -41,6 +41,19 @@
 //   The band verdict is computed from the RECOMPUTED record rates,
 //   never from a summary's declared rates alone.
 //
+// MC-138 — --confirm: the point-estimate band verdict above is NOT
+// a confirmation. With --confirm the tool additionally applies the
+// statistical confirmation policy (tests/harness/mc9-stats.cjs):
+// per difficulty the point estimate must be in band AND the 95%
+// Wilson interval AND the seed-clustered bootstrap interval must
+// lie ENTIRELY inside the band (CONFIRMED); a point in band whose
+// interval crosses a boundary is NOT_CONFIRMED — never a pass.
+// Records shape uses both intervals; summary-only shape uses the
+// Wilson interval only (no per-run records exist to cluster) and
+// says so. Multi-commit pooled populations are adjudicated through
+// mc9-stats.cjs directly, after MC-139 equivalence is proven;
+// this CLI adjudicates single-candidate files (MC-088).
+//
 // Accepts three shapes:
 //   (a) step1-style: { summary: {...}, results: [...] } — verdict is
 //       computed from the per-attempt records (outcome 'won'/'dead'/
@@ -51,11 +64,15 @@
 //       summary's own counts and rates reconcile (see MC-089 above).
 //
 // Exit codes (MC-083, same contract as the sweep drivers, extended
-// by MC-088/MC-089):
+// by MC-088/MC-089 and MC-138):
 //   0 = execution valid AND all D-8.2 bands pass (all-attempt rates)
+//       — with --confirm, all three difficulties CONFIRMED
 //   2 = execution valid but at least one D-8.2 band fails
 //       (execution was valid — the JSON exists and parses, provenance
 //       and coverage check out; the game simply missed a band)
+//   3 = (only with --confirm) execution valid and every point
+//       estimate in band, but confirmation NOT established: at
+//       least one difficulty's 95% interval crosses a band boundary
 //   1 = input / validity problem (missing file, unparseable JSON, no
 //       usable results/summary, missing or disagreeing candidate
 //       commit, --candidate mismatch, coverage shortfall, or any
@@ -69,9 +86,11 @@
 //   node tests/harness/mc9-band-check.cjs verify/mc9-step1/sweep-retune.json
 //   node tests/harness/mc9-band-check.cjs --candidate <40-hex-sha> verify/mc9-step1/sweep-retune.json
 //   node tests/harness/mc9-band-check.cjs verify/mc-phase8-ws6-cap1200-results.json
+//   node tests/harness/mc9-band-check.cjs --confirm verify/mc9-balance/sweep-validate-seeds101-200.json
 const fs = require('fs');
 const path = require('path');
 const measure = require('./mc9-measure.cjs');
+const stats = require('./mc9-stats.cjs'); // MC-138: interval confirmation
 
 // Coverage floors (MC-089). Rationale, not tuning: the D-8.2 bands
 // are percentages, and a verdict on fewer than 100 attempts per
@@ -314,9 +333,12 @@ function coverageLine(results) {
 function main() {
   const args = process.argv.slice(2);
   let expectedCandidate = null;
+  let confirm = false; // MC-138: --confirm applies the interval policy
   const files = [];
   for (let i = 0; i < args.length; i++) {
-    if (args[i] === '--candidate') {
+    if (args[i] === '--confirm') {
+      confirm = true;
+    } else if (args[i] === '--candidate') {
       expectedCandidate = args[++i];
       if (expectedCandidate === undefined) {
         console.error('BAND-CHECK INPUT ERROR | --candidate needs a 40-hex commit SHA');
@@ -329,10 +351,10 @@ function main() {
     }
   }
   if (!files.length) {
-    console.error('Usage: node tests/harness/mc9-band-check.cjs [--candidate <40-hex-sha>] <sweep-json> [...]');
+    console.error('Usage: node tests/harness/mc9-band-check.cjs [--confirm] [--candidate <40-hex-sha>] <sweep-json> [...]');
     process.exit(1);
   }
-  let overallPass = true;
+  let overallCode = measure.EXIT_OK;
   for (const file of files) {
     let data;
     try {
@@ -371,9 +393,33 @@ function main() {
     }
     console.log('VALIDITY | PASS — provenance, coverage and execution validity hold; censored (stalled) runs are in the denominator, never deaths');
     for (const line of measure.formatBandLines(check)) console.log(line);
-    if (!check.pass) overallPass = false;
+    if (confirm) {
+      // MC-138: point estimates in band is not confirmation. Records
+      // shape gets Wilson + seed-clustered bootstrap; summary-only
+      // gets Wilson only (no records to cluster) and says so. The
+      // confirmation verdict is printed even when a point-estimate
+      // band fails (then it reads FAIL); the exit code stays 2.
+      let confirmResult = null;
+      if (isRecords) {
+        confirmResult = stats.confirmFromRecords(data.results);
+      } else {
+        const counts = {};
+        for (const diff of measure.DIFFS) {
+          const d = data.summary.byDiff[diff];
+          counts[diff] = { wins: d.wins, attempts: d.attempts || d.runs };
+        }
+        confirmResult = stats.confirmFromCounts(counts);
+        console.log('CONFIRM | summary-only file: Wilson interval only (no per-run records to cluster-bootstrap)');
+      }
+      for (const line of stats.formatConfirmLines(confirmResult)) console.log(line);
+      if (!check.pass) overallCode = measure.EXIT_BANDS;
+      else if (confirmResult.verdict !== 'CONFIRMED' && overallCode === measure.EXIT_OK)
+        overallCode = 3; // valid + in band, but NOT confirmed (exit 2 keeps precedence)
+    } else if (!check.pass) {
+      overallCode = measure.EXIT_BANDS;
+    }
   }
-  process.exit(overallPass ? measure.EXIT_OK : measure.EXIT_BANDS);
+  process.exit(overallCode);
 }
 
 if (require.main === module) main();

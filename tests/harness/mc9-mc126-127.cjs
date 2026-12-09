@@ -272,11 +272,15 @@ function snapshotIntact(G, snap) {
 }
 
 // ============ MC-126-B2. A failed descend from a boss floor regenerates it in place ============
-// The player is on boss floor 5, the boss is dead (grant already
-// made), and the descend to floor 6 fails — so the player would be
-// stranded on a boss-less boss floor with no stairs. The recovery
-// regenerates floor 5 once, in place, so a live boss returns and the
-// player can re-kill it and retry the descend (without re-granting).
+// The player is on boss floor 5, the boss is dead (grant NOT yet made
+// — MC-135: the milestone is granted only once the run actually leaves
+// the floor, because a claim for the floor the run is still standing
+// on fails _validateSave rules 3+5 and the recovered run could never
+// be suspended), and the descend to floor 6 fails — so the player
+// would be stranded on a boss-less boss floor with no stairs. The
+// recovery regenerates floor 5 once, in place, so a live boss returns
+// and the player can re-kill it and retry the descend (the re-kill
+// grants the milestone then, exactly once, via the claimed set).
 // Injection (harness-only): validateFloor fails for exactly the first
 // generation (11 calls), then delegates to the real validator.
 {
@@ -298,8 +302,13 @@ function snapshotIntact(G, snap) {
     Array.isArray(G.enemies) && G.enemies.some((e) => e && e.boss === true),
     'enemies=' + (G.enemies || []).length + ' boss=' +
     (Array.isArray(G.enemies) && G.enemies.some((e) => e && e.boss === true)));
-  check('MC126-B2-grant-kept-once',
-    JSON.stringify(G.player.milestoneBoons) === JSON.stringify([5]),
+  // MC-135: after the failed descend the run is still standing on
+  // floor 5, so the milestone is NOT claimed yet — claiming it here
+  // would leave a state _validateSave rejects (a claim for the
+  // current floor), and the recovered run could never be suspended.
+  // The re-kill below grants it, exactly once.
+  check('MC126-B2-grant-not-yet-claimed',
+    JSON.stringify(G.player.milestoneBoons) === JSON.stringify([]),
     JSON.stringify(G.player.milestoneBoons));
   const msgs = (G.messages || []).join(' | ');
   check('MC126-B2-regen-message', /stirs again/i.test(msgs), msgs.slice(0, 200));
